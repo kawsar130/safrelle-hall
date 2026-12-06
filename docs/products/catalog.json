@@ -1,0 +1,240 @@
+{
+  "brand": "Saffron Hall — Fine Provisions",
+  "currency": "USD",
+  "units": "Sizes in millimetres. 1 Blender unit = 1 metre.",
+  "notes": "Draft catalog, 2026-12-06. Sizes are typical for each container type and approximate until sizes_verified is true. Label paths are relative to docs/brand/assets/labels/.",
+  "products": [
+    {
+      "id": "saffron-threads",
+      "name": "Saffron Threads",
+      "category": "Spices",
+      "shape": "jar-round",
+      "size_mm": { "height": 55, "diameter": 40 },
+      "weight": "1 g",
+      "price_usd": 24,
+      "origin": "Varies by variant",
+      "fact": "Hand-picked, top-grade threads only",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "glass": "Clear glass, thick base",
+        "contents": "Deep red saffron threads with orange tips, loose",
+        "lid": "Brushed brass lid",
+        "label": "Parchment paper, saffron band #E08A1E, SH monogram in brass foil",
+        "seal": "Small saffron paper seal over the lid with the SH monogram"
+      },
+      "variants": [
+        { "id": "persian", "name": "Persian Sargol", "label": "saffron-persian.svg", "overrides": { "lid": "Brushed brass lid" } },
+        { "id": "la-mancha", "name": "La Mancha", "label": "saffron-la-mancha.svg", "overrides": { "lid": "Oxblood enamel lid" } },
+        { "id": "kashmir", "name": "Kashmir Mongra", "label": "saffron-kashmir.svg", "overrides": { "lid": "Cellar Green enamel lid" } }
+      ]
+    },
+    {
+      "id": "olive-oil-koroneiki",
+      "name": "Koroneiki Extra Virgin Olive Oil",
+      "category": "Olive oil and vinegar",
+      "shape": "bottle-oil-square",
+      "size_mm": { "height": 275, "width": 58, "depth": 58 },
+      "volume": "500 ml",
+      "price_usd": 38,
+      "origin": "Crete, Greece",
+      "fact": "Cold-pressed in October",
+      "hero": true,
+      "sizes_verified": false,
+      "materials": {
+        "glass": "Dark green tinted glass, smooth, slight thickness at the base",
+        "liquid": "Green-gold oil, visible through the glass at the shoulders",
+        "label": "Parchment paper, olive band #5B6B2F, brass foil wordmark",
+        "cap": "Brushed brass screw cap"
+      },
+      "variants": [
+        { "id": "early-harvest", "name": "Early Harvest", "label": "olive-oil-early-harvest.svg", "overrides": { "liquid": "Vivid green-gold" } },
+        { "id": "late-harvest", "name": "Late Harvest", "label": "olive-oil-late-harvest.svg", "overrides": { "liquid": "Warm golden yellow", "label": "Band in Aged Brass #B08D57" } }
+      ]
+    },
+    {
+      "id": "red-wine-reserve",
+      "name": "Cellar Reserve",
+      "category": "Wine and sparkling",
+      "shape": "bottle-bordeaux",
+      "size_mm": { "height": 300, "diameter": 76 },
+      "volume": "750 ml",
+      "price_usd": 64,
+      "origin": "Douro Valley, Portugal",
+      "fact": "Vintage on the label",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "glass": "Dark green glass",
+        "liquid": "Not visible through dark glass",
+        "label": "Parchment paper, oxblood band #6B1E2A, embossed wordmark",
+        "capsule": "Matte oxblood foil",
+        "wax_seal": "Oxblood wax with brass-coloured stamp"
+      },
+      "variants": [
+        { "id": "red-2019", "name": "Red 2019", "label": "wine-red-2019.svg", "overrides": {} },
+        { "id": "white-2022", "name": "White 2022", "label": "wine-white-2022.svg", "overrides": { "glass": "Clear flint glass", "liquid": "Pale straw yellow, visible", "capsule": "Matte parchment foil" } }
+      ]
+    },
+    {
+      "id": "sparkling-blanc-de-blancs",
+      "name": "Blanc de Blancs",
+      "category": "Wine and sparkling",
+      "shape": "bottle-champagne",
+      "size_mm": { "height": 305, "diameter": 88 },
+      "volume": "750 ml",
+      "price_usd": 92,
+      "origin": "Champagne region style, fictional estate",
+      "fact": "Aged 36 months on lees",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "glass": "Very dark green glass",
+        "label": "Parchment paper, brass foil border",
+        "foil": "Brass foil over cork and neck",
+        "wire_cage": "Brass wire cage"
+      },
+      "variants": [
+        { "id": "brut", "name": "Brut", "label": "sparkling-brut.svg", "overrides": {} },
+        { "id": "rose", "name": "Rosé", "label": "sparkling-rose.svg", "overrides": { "foil": "Dusty rose foil", "glass": "Clear glass", "liquid": "Pale salmon pink, visible" } }
+      ]
+    },
+    {
+      "id": "balsamic-aged",
+      "name": "Aged Balsamic Vinegar",
+      "category": "Olive oil and vinegar",
+      "shape": "bottle-vinegar",
+      "size_mm": { "height": 215, "diameter": 57 },
+      "volume": "250 ml",
+      "price_usd": 46,
+      "origin": "Modena, Italy",
+      "fact": "Aged in oak, chestnut and cherry barrels",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "glass": "Clear glass",
+        "liquid": "Near-black, glossy, dark brown at thin edges",
+        "label": "Parchment paper, olive band #5B6B2F",
+        "cork": "Natural cork",
+        "wax_seal": "Wax over the cork"
+      },
+      "variants": [
+        { "id": "aged-12", "name": "Aged 12 years", "label": "balsamic-12.svg", "overrides": { "wax_seal": "Oxblood wax" } },
+        { "id": "aged-25", "name": "Aged 25 years", "label": "balsamic-25.svg", "overrides": { "wax_seal": "Black wax with brass stamp" } }
+      ]
+    },
+    {
+      "id": "tea-loose-leaf",
+      "name": "Loose Leaf Tea",
+      "category": "Tea and coffee",
+      "shape": "tin-round",
+      "size_mm": { "height": 110, "diameter": 76 },
+      "weight": "100 g",
+      "price_usd": 24,
+      "origin": "Varies by variant",
+      "fact": "Harvest season on the label",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "tin_body": "Painted metal, satin finish",
+        "lid": "Embossed metal lid",
+        "label_wrap": "Parchment paper wrap, Cellar Green band"
+      },
+      "variants": [
+        { "id": "darjeeling", "name": "First Flush Darjeeling", "label": "tea-darjeeling.svg", "overrides": { "tin_body": "Cellar Green #1F3A2E" } },
+        { "id": "earl-grey", "name": "Earl Grey with Bergamot", "label": "tea-earl-grey.svg", "overrides": { "tin_body": "Charcoal #1E1E1C" } },
+        { "id": "jasmine", "name": "Jasmine Silver Needle", "label": "tea-jasmine.svg", "overrides": { "tin_body": "Parchment #F4EEE2" } }
+      ]
+    },
+    {
+      "id": "coffee-single-origin",
+      "name": "Single Origin Coffee",
+      "category": "Tea and coffee",
+      "shape": "tin-round",
+      "size_mm": { "height": 140, "diameter": 100 },
+      "weight": "250 g",
+      "price_usd": 28,
+      "origin": "Yirgacheffe, Ethiopia",
+      "fact": "Roast date on the base",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "tin_body": "Matte black metal",
+        "lid": "Brass lid",
+        "label_wrap": "Parchment paper wrap"
+      },
+      "variants": [
+        { "id": "light-roast", "name": "Light Roast", "label": "coffee-light.svg", "overrides": {} },
+        { "id": "dark-roast", "name": "Dark Roast", "label": "coffee-dark.svg", "overrides": { "label_wrap": "Charcoal paper with parchment text" } }
+      ]
+    },
+    {
+      "id": "honey-raw",
+      "name": "Raw Honey",
+      "category": "Honey and preserves",
+      "shape": "jar-round",
+      "size_mm": { "height": 85, "diameter": 68 },
+      "weight": "250 g",
+      "price_usd": 22,
+      "origin": "Varies by variant",
+      "fact": "Unheated, unfiltered",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "glass": "Clear glass",
+        "contents": "Honey, translucent",
+        "lid": "Brass lid",
+        "label": "Parchment paper, pale gold band #D6BE7A",
+        "twine_tag": "Twine with a small paper tag"
+      },
+      "variants": [
+        { "id": "thyme", "name": "Wild Thyme", "label": "honey-thyme.svg", "overrides": { "contents": "Light gold, clear" } },
+        { "id": "chestnut", "name": "Chestnut", "label": "honey-chestnut.svg", "overrides": { "contents": "Deep amber, almost brown" } }
+      ]
+    },
+    {
+      "id": "chocolate-origin",
+      "name": "Origin Chocolate",
+      "category": "Chocolate",
+      "shape": "bar-sleeve",
+      "size_mm": { "width": 78, "height": 160, "depth": 10 },
+      "weight": "100 g",
+      "price_usd": 12,
+      "origin": "Varies by variant",
+      "fact": "Cocoa percentage on the front",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "paper_sleeve": "Uncoated paper, blind-embossed wordmark",
+        "foil_wrap": "Brass-coloured foil, crinkled, visible at the ends"
+      },
+      "variants": [
+        { "id": "dark-72", "name": "72% Ecuador", "label": "chocolate-72.svg", "overrides": { "paper_sleeve": "Cocoa #4A2C21" } },
+        { "id": "dark-85", "name": "85% Madagascar", "label": "chocolate-85.svg", "overrides": { "paper_sleeve": "Charcoal #1E1E1C" } },
+        { "id": "milk-45", "name": "45% Milk, Venezuela", "label": "chocolate-45.svg", "overrides": { "paper_sleeve": "Parchment #F4EEE2" } }
+      ]
+    },
+    {
+      "id": "gift-pantry-collection",
+      "name": "The Pantry Collection",
+      "category": "Gifts",
+      "shape": "box-gift",
+      "size_mm": { "width": 240, "height": 70, "depth": 240 },
+      "weight": "Set of 4",
+      "price_usd": 120,
+      "origin": "Assembled in store",
+      "fact": "Olive oil, balsamic, honey, chocolate",
+      "hero": false,
+      "sizes_verified": false,
+      "materials": {
+        "board": "Cellar Green rigid board, soft-touch",
+        "lid": "Same board, brass foil wordmark",
+        "ribbon": "Oxblood satin ribbon",
+        "wax_seal": "Oxblood wax with brass-coloured stamp"
+      },
+      "variants": [
+        { "id": "standard", "name": "Standard", "label": "gift-pantry.svg", "overrides": {} }
+      ]
+    }
+  ]
+}

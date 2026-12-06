@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Saffron Hall SH monogram (draft)">
+  <!-- Draft monogram for wax seals, lids, favicon. Cormorant Garamond, falls back to Georgia. -->
+  <rect width="200" height="200" fill="#1F3A2E"/>
+  <circle cx="100" cy="100" r="78" fill="none" stroke="#B08D57" stroke-width="3"/>
+  <circle cx="100" cy="100" r="70" fill="none" stroke="#B08D57" stroke-width="1"/>
+  <text x="100" y="122" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="64" font-weight="600" letter-spacing="2" fill="#F4EEE2">SH</text>
+  <circle cx="100" cy="150" r="3" fill="#E08A1E"/>
+</svg>

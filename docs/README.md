@@ -1,0 +1,20 @@
+# Project Docs
+
+A first-person 3D luxury gourmet market, built in the browser as a portfolio piece. The store and brand (Saffron Hall — Fine Provisions) are fictional.
+
+Agents: read this page first, then the doc for the area you are working on. Treat the values in these docs (colours, sizes, positions) as the source of truth, and check your work against the images in `references/` and `targets/`.
+
+| Doc | What it holds |
+| --- | --- |
+| [decisions.md](decisions.md) | Every decision so far and why, newest first |
+| [tooling.md](tooling.md) | The free tools used, and the ones ruled out |
+| [brand/brand-bible.md](brand/brand-bible.md) | Name, palette, fonts, logo, label system, interior language |
+| [references/README.md](references/README.md) | Visual references and what to take from each |
+| [products/README.md](products/README.md) | How products are modelled; catalog fields and shape templates |
+| [products/catalog.json](products/catalog.json) | All products, sizes, materials, variants, prices |
+| [scene/store-layout.md](scene/store-layout.md) | Floor plan, zones, coordinates, human-scale numbers |
+| [scene/lighting.md](scene/lighting.md) | Store and inspection-stage lighting, material settings |
+| [targets/README.md](targets/README.md) | Screenshots each milestone must match |
+| [research/immersive-web-patterns.md](research/immersive-web-patterns.md) | Study of five immersive websites and what to borrow |
+
+Folders still to fill: `brand/assets/labels/` (label SVGs), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).
