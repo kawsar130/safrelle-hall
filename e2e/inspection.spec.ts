@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { bounds, openStage } from './helpers'
 
 const budgets = JSON.parse(readFileSync(new URL('../docs/budgets.json', import.meta.url), 'utf8')).inspectionStage as {
   drawCallsMax: number
@@ -146,4 +147,18 @@ test('keeps a playable frame rate', async ({ page }) => {
   const s = await stats(page)
   test.info().annotations.push({ type: 'frameMs', description: `${s.frameMs.toFixed(2)} ms (quality level ${s.level})` })
   expect(s.frameMs).toBeLessThanOrEqual(budgets.frameMsMax)
+})
+
+test('a fixed yaw turns the bottle', async ({ page }) => {
+  await openStage(page, 'yaw=90')
+  const yaw = await page.evaluate(() => window.scene!.getObjectByName('product')!.rotation.y)
+  expect(Math.abs(yaw - Math.PI / 2)).toBeLessThan(0.001)
+  const b = await bounds(page)
+  expect(b.right).toBeGreaterThan(b.left)
+  expect(b.bottom).toBeGreaterThan(b.top)
+  const canvas = (await page.getByTestId('stage-canvas').boundingBox())!
+  expect(b.left).toBeGreaterThanOrEqual(canvas.x)
+  expect(b.right).toBeLessThanOrEqual(canvas.x + canvas.width)
+  expect(b.top).toBeGreaterThanOrEqual(canvas.y)
+  expect(b.bottom).toBeLessThanOrEqual(canvas.y + canvas.height)
 })

@@ -1,5 +1,6 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { cameraDistanceForFill } from './framing'
+import { cameraDistanceForFill, projectBounds } from './framing'
 import { buildStudioRig } from './studio'
 import { parseTestMode } from './testMode'
 
@@ -18,5 +19,21 @@ describe('inspection stage', () => {
       quality: 2,
     })
     expect(parseTestMode('?tone=sepia')).toEqual({ enabled: false, tone: 'agx' })
+  })
+  it('reads a fixed yaw for test mode', () => {
+    expect(parseTestMode('?test=1&yaw=90').yawDeg).toBe(90)
+    expect(parseTestMode('?test=1&yaw=-45.5').yawDeg).toBe(-45.5)
+    expect(parseTestMode('?test=1&yaw=abc').yawDeg).toBeUndefined()
+  })
+  it('projects the bottle box to screen pixels', () => {
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 10)
+    camera.position.set(0, 0.1375, cameraDistanceForFill(0.275, 30, 0.6))
+    camera.lookAt(0, 0.1375, 0)
+    camera.updateMatrixWorld()
+    const box = new THREE.Box3(new THREE.Vector3(-0.029, 0, -0.029), new THREE.Vector3(0.029, 0.275, 0.029))
+    const b = projectBounds(box, camera, { left: 0, top: 0, width: 1000, height: 1000 })
+    expect((b.left + b.right) / 2).toBeCloseTo(500, 0)
+    expect(b.bottom - b.top).toBeGreaterThan(590)
+    expect(b.bottom - b.top).toBeLessThan(630)
   })
 })

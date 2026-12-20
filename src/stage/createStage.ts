@@ -8,7 +8,7 @@ import { createLoop } from '../engine/loop'
 import { createRotationModel } from '../engine/rotationModel'
 import { createAddToCartAnimation } from './addToCartAnimation'
 import { bottleDimensions } from './bottleGeometry'
-import { cameraDistanceForFill } from './framing'
+import { cameraDistanceForFill, projectBounds, type ScreenRect } from './framing'
 import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
 import { createPointerGesture, type PointerInput } from './pointerGesture'
 import { createBackgroundGradient, createContactShadow, createStudioEnvironment, createStudioLights } from './studio'
@@ -33,6 +33,8 @@ export type Stage = {
   playAddToCart(): void
   resize(): void
   stats(): StageStats
+  /** Bounds of the named object (default 'product') in client CSS pixels. */
+  screenBounds(objectName?: string): ScreenRect
   dispose(): void
 }
 
@@ -164,7 +166,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     update(dt) {
       measureFrame()
       const pose = rotation.update(dt)
-      bottle.rotation.set(pose.pitch, pose.yaw, 0)
+      if (test.enabled) bottle.rotation.set(0, ((test.yawDeg ?? 0) * Math.PI) / 180, 0)
+      else bottle.rotation.set(pose.pitch, pose.yaw, 0)
       if (pose.tick) opts.onTick?.()
     },
     render() {
@@ -215,6 +218,14 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
         level,
         renderer: renderedBy,
       }
+    },
+    screenBounds(objectName = 'product') {
+      const object = scene.getObjectByName(objectName)
+      if (!object) throw new Error(`No object named "${objectName}" in the scene`)
+      scene.updateMatrixWorld(true)
+      camera.updateMatrixWorld()
+      const box = new THREE.Box3().setFromObject(object)
+      return projectBounds(box, camera, canvas.getBoundingClientRect())
     },
     dispose() {
       addToCart.kill()
