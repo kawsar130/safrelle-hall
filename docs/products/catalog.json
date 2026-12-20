@@ -48,8 +48,8 @@
         "cap": "Brushed brass screw cap"
       },
       "variants": [
-        { "id": "early-harvest", "name": "Early Harvest", "label": "olive-oil-early-harvest.svg", "overrides": { "liquid": "Vivid green-gold" } },
-        { "id": "late-harvest", "name": "Late Harvest", "label": "olive-oil-late-harvest.svg", "overrides": { "liquid": "Warm golden yellow", "label": "Band in Aged Brass #B08D57" } }
+        { "id": "early-harvest", "name": "Early Harvest", "label": "olive-oil-early-harvest.svg", "overrides": { "liquid": "Vivid green-gold" }, "colors": { "liquid": "#8FA02A" } },
+        { "id": "late-harvest", "name": "Late Harvest", "label": "olive-oil-late-harvest.svg", "overrides": { "liquid": "Warm golden yellow", "label": "Band in Aged Brass #B08D57" }, "colors": { "liquid": "#C9A227" } }
       ]
     },
     {

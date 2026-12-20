@@ -40,6 +40,7 @@ All sizes are in millimetres. Templates are modelled at real scale (1 Blender un
 | `fact` | The one fact printed at the bottom of the label |
 | `materials` | Material notes per slot (colour, finish), using brand palette values where possible |
 | `variants` | Each variant: `id`, `name`, what changes (label file, material overrides) |
+| `variants[].colors` | Exact hex colours for 3D materials (optional) |
 | `hero` | `true` for the product used to build the inspection stage first |
 | `sizes_verified` | `false` until the sizes are checked against a real product of the same kind |
 
