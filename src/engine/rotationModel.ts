@@ -10,8 +10,6 @@ export const ROTATE = {
   idleSwayPeriodS: 8,
   tickStep: Math.PI / 12,
   tickMinGapS: 0.04,
-  // A notch crossed while barely moving is spring jitter on a boundary (a full turn lands exactly on one).
-  tickMinSpeedRadPerS: 0.05,
   // A spin is over when the shown yaw is this close to the target and this slow.
   spinSettleRad: 0.02,
   spinSettleRadPerS: 0.05,
@@ -35,8 +33,11 @@ export function createRotationModel(opts: { reducedMotion: boolean; idle: boolea
   let swayT = 0
   let sinceTickS = Infinity
   let tickIndex = 0
-  // True from `spin` until the shown yaw settles on the target; no ticks play meanwhile.
+  // True from `spin` until the shown yaw settles on the target.
   let spinActive = false
+  // True from `spin` until the next input. A full turn lands exactly on a notch boundary, so the
+  // jitter of the spring settling there must not tick; spinActive alone ends too early to stop it.
+  let ticksQuiet = false
 
   const canIdle = opts.idle && !opts.reducedMotion
   // Any input ends the sway and leaves the target exactly where it is.
@@ -47,6 +48,7 @@ export function createRotationModel(opts: { reducedMotion: boolean; idle: boolea
   // A grab or a key turn takes the bottle over from a spin.
   const takeOver = () => {
     spinActive = false
+    ticksQuiet = false
     touch()
   }
 
@@ -80,6 +82,7 @@ export function createRotationModel(opts: { reducedMotion: boolean; idle: boolea
     spin(rad: number): void {
       targetYaw += rad
       spinActive = true
+      ticksQuiet = true
       touch()
     },
     update(dt: number): { yaw: number; pitch: number; tick: boolean } {
@@ -98,7 +101,6 @@ export function createRotationModel(opts: { reducedMotion: boolean; idle: boolea
       yaw = stepSpring(yaw, targetYaw, ROTATE.stiffness, ROTATE.damping, dt)
       pitch = stepSpring(pitch, targetPitch, ROTATE.stiffness, ROTATE.damping, dt)
 
-      const quiet = spinActive
       if (
         spinActive &&
         Math.abs(targetYaw - yaw.x) < ROTATE.spinSettleRad &&
@@ -110,7 +112,7 @@ export function createRotationModel(opts: { reducedMotion: boolean; idle: boolea
       let tick = false
       if (index !== tickIndex) {
         tickIndex = index
-        if (!idling && !quiet && Math.abs(yaw.v) > ROTATE.tickMinSpeedRadPerS && sinceTickS >= ROTATE.tickMinGapS) {
+        if (!idling && !ticksQuiet && sinceTickS >= ROTATE.tickMinGapS) {
           tick = true
           sinceTickS = 0
         }

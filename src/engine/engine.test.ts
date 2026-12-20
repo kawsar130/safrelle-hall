@@ -175,4 +175,36 @@ describe('engine core', () => {
     expect(Math.abs(after - before)).toBeLessThan(0.2)
     expect(run(m, 2).yaw).toBeCloseTo(Math.PI * 2 + (before - 0), 0)
   })
+
+  it('a slow drag still ticks', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: false })
+    let ticks = 0
+    m.pointerDown(0, 0)
+    for (let i = 1; i <= 200; i++) {
+      m.pointerMove(i, 0)
+      if (m.update(1 / 60).tick) ticks++
+    }
+    m.pointerUp()
+    ticks += run(m, 1).ticks
+    expect(ticks).toBeGreaterThanOrEqual(5)
+  })
+  it('a slower drag still ticks', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: false })
+    let ticks = 0
+    m.pointerDown(0, 0)
+    for (let i = 1; i <= 400; i++) {
+      if (i % 4 === 0) m.pointerMove(i / 4, 0)
+      if (m.update(1 / 60).tick) ticks++
+    }
+    m.pointerUp()
+    ticks += run(m, 1).ticks
+    expect(ticks).toBeGreaterThanOrEqual(2)
+  })
+  it('stays quiet after a spin until the next input', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: false })
+    m.spin(Math.PI * 2)
+    expect(run(m, 5).ticks).toBe(0)
+    m.turnBy(Math.PI / 6)
+    expect(run(m, 1).ticks).toBeGreaterThanOrEqual(1)
+  })
 })
