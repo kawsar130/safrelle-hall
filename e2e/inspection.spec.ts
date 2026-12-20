@@ -1,0 +1,114 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+
+const budgets = JSON.parse(readFileSync(new URL('../docs/budgets.json', import.meta.url), 'utf8')).inspectionStage as {
+  drawCallsMax: number
+  trianglesMax: number
+  frameMsMax: number
+}
+
+type StageStats = { calls: number; triangles: number; frameMs: number; level: number; renderer: string }
+
+const rendered = (page: Page) => page.locator('canvas[data-rendered="true"]').waitFor()
+const stats = (page: Page) => page.evaluate(() => (window as any).__stage.stats() as StageStats)
+
+test('switches variant and adds twice', async ({ page }) => {
+  await page.goto('/')
+  const late = page.getByRole('radio', { name: 'Late Harvest' })
+  await late.click()
+  await expect(late).toBeChecked()
+  const add = page.getByRole('button', { name: 'Add to cart' })
+  await add.click()
+  await add.click()
+  await expect(page.getByLabel('Cart, 2 items')).toBeVisible()
+})
+
+test('works with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await expect(page.getByLabel('Cart, 1 item')).toBeVisible()
+})
+
+test('survives a missing label', async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', (e) => errors.push(e))
+  await page.route('**/olive-oil-*.svg', (route) => route.abort())
+  await page.goto('/')
+  await rendered(page)
+  await expect(page.getByRole('region', { name: 'Product details' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('falls back when the context is lost', async ({ page }) => {
+  await page.goto('/?test=1')
+  await rendered(page)
+  await page.evaluate(() => (window as any).__renderer__.getContext().getExtension('WEBGL_lose_context').loseContext())
+  await expect(page.getByText('The 3D view needs WebGL. You can still add this product to your cart.')).toBeVisible()
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await expect(page.getByLabel('Cart, 1 item')).toBeVisible()
+})
+
+test('mute is remembered', async ({ page }) => {
+  await page.goto('/')
+  const mute = page.getByRole('button', { name: 'Mute sound' })
+  await mute.click()
+  await expect(mute).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('phone layout does not cover the bottle', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone layout only')
+  await page.goto('/')
+  await rendered(page)
+  const canvas = await page.getByTestId('stage-canvas').boundingBox()
+  const panel = await page.getByRole('region', { name: 'Product details' }).boundingBox()
+  expect(canvas).not.toBeNull()
+  expect(panel).not.toBeNull()
+  expect(canvas!.y + canvas!.height).toBeLessThanOrEqual(panel!.y)
+
+  // A real touch swipe that starts on the canvas; touch-action: pan-y must let the page scroll.
+  const before = await page.evaluate(() => window.scrollY)
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.synthesizeScrollGesture', {
+    x: Math.round(canvas!.x + canvas!.width / 2),
+    y: Math.round(canvas!.y + canvas!.height * 0.75),
+    yDistance: -300,
+    gestureSourceType: 'touch',
+  })
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before)
+})
+
+test('shows the credit line', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('footer')).toHaveText('A concept store.')
+})
+
+test('test mode is repeatable', async ({ page }) => {
+  await page.goto('/?test=1')
+  await rendered(page)
+  const canvas = page.getByTestId('stage-canvas')
+  const first = await canvas.screenshot()
+  await page.waitForTimeout(500)
+  const second = await canvas.screenshot()
+  expect(first.equals(second)).toBe(true)
+})
+
+test('stays inside the render budgets', async ({ page }) => {
+  await page.goto('/?test=1')
+  await rendered(page)
+  const s = await stats(page)
+  test.info().annotations.push({ type: 'render', description: `calls ${s.calls}, triangles ${s.triangles}` })
+  expect(s.calls).toBeLessThanOrEqual(budgets.drawCallsMax)
+  expect(s.triangles).toBeLessThanOrEqual(budgets.trianglesMax)
+})
+
+test('keeps a playable frame rate', async ({ page }) => {
+  await page.goto('/')
+  await rendered(page)
+  await page.waitForTimeout(3000)
+  const s = await stats(page)
+  test.info().annotations.push({ type: 'frameMs', description: `${s.frameMs.toFixed(2)} ms (quality level ${s.level})` })
+  expect(s.frameMs).toBeLessThanOrEqual(budgets.frameMsMax)
+})

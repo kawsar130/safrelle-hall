@@ -1,0 +1,10 @@
+{
+  "inspectionStage": {
+    "drawCallsMax": 20,
+    "trianglesMax": 100000,
+    "frameMsMax": 33,
+    "initialJsGzipKbMax": 500,
+    "distGzipKbMax": 2000,
+    "largestFileMbMax": 25
+  }
+}

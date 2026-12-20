@@ -17,6 +17,10 @@ A target is an image a milestone must match. When a feature is built, an agent t
 | --- | --- | --- | --- | --- |
 | Inspection stage, hero product | 1440 × 900 | `olive-oil-koroneiki`, variant `early-harvest`, front view | Composition and layout of [ciao-product-stage.jpg](../references/moodboard/reels/ciao-product-stage.jpg); buy panel content of [ambar-buy-panel.jpg](../references/moodboard/reels/ambar-buy-panel.jpg); lighting from [../scene/lighting.md](../scene/lighting.md) | Reference only, no screenshot yet |
 
+## Regression baselines
+
+Separate from the targets above. Regression baselines live in `e2e/baselines/` and are compared by `e2e/visual.spec.ts` (run with `npx playwright test e2e/visual.spec.ts --grep @visual`). They are taken in test mode (`?test=1`), on this Mac's GPU, so they are valid on this Mac only. They catch unwanted change; they do not say the look is right. The current baselines show the stand-in bottle. Approved look targets are saved to this folder in plan 1B, on the Blender bottle.
+
 ## Tools
 
 - Screenshots: Playwright (the parallax-threejs plugin's browser) or Chrome DevTools.

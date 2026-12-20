@@ -15,6 +15,7 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [scene/store-layout.md](scene/store-layout.md) | Floor plan, zones, coordinates, human-scale numbers |
 | [scene/lighting.md](scene/lighting.md) | Store and inspection-stage lighting, material settings |
 | [targets/README.md](targets/README.md) | Screenshots each milestone must match |
+| [budgets.json](budgets.json) | The limits the budget checks enforce: draw calls, triangles, frame time, download size |
 | [research/immersive-web-patterns.md](research/immersive-web-patterns.md) | Study of five immersive websites and what to borrow |
 | [research/2026-12-20-aaa-web-game-quality.md](research/2026-12-20-aaa-web-game-quality.md) | What AAA games do and what a browser can do, engine comparison, performance budgets, virality examples, and the recommended engine, roadmap and open decisions |
 | [research/2026-12-20-agentic-development-workflow.md](research/2026-12-20-agentic-development-workflow.md) | How agents should build this: practices, the agent team and its review gates, where swarming helps, which plugins to use |
