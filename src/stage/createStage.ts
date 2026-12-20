@@ -141,6 +141,17 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     opts.onZoomChange?.(closer)
   }
 
+  const turnsOnVariantChange = !opts.reducedMotion && !test.enabled
+  // The variant waiting for the bottle's back to face the camera, and the shown yaw where the turn began.
+  let pendingVariant: Variant | null = null
+  let turnStartYaw = 0
+  let shownYaw = 0
+  const applyPendingVariant = () => {
+    if (!pendingVariant) return
+    setBottleVariant(bottle, pendingVariant, loadTexture)
+    pendingVariant = null
+  }
+
   const addToCart = createAddToCartAnimation(bottle, !opts.reducedMotion && !test.enabled)
 
   // Input: dragging turns the bottle through the spring model.
@@ -239,6 +250,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     update(dt) {
       measureFrame()
       const pose = rotation.update(dt)
+      shownYaw = pose.yaw
+      // Swap at half the turn, or as soon as the turn is over (the visitor took hold of the bottle).
+      if (pendingVariant && (pose.yaw >= turnStartYaw + Math.PI || !rotation.spinning())) applyPendingVariant()
       if (test.enabled) bottle.rotation.set(0, ((test.yawDeg ?? 0) * Math.PI) / 180, 0)
       else bottle.rotation.set(pose.pitch, pose.yaw, 0)
       if (pose.tick) opts.onTick?.()
@@ -288,7 +302,19 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
 
   const stage: Stage = {
     setVariant(v) {
-      setBottleVariant(bottle, v, loadTexture)
+      if (!turnsOnVariantChange) {
+        setBottleVariant(bottle, v, loadTexture)
+        return
+      }
+      if (rotation.spinning()) {
+        // A turn is under way: before the swap the newer variant replaces the pending one, after it, apply at once.
+        if (pendingVariant) pendingVariant = v
+        else setBottleVariant(bottle, v, loadTexture)
+        return
+      }
+      pendingVariant = v
+      turnStartYaw = shownYaw
+      rotation.spin(2 * Math.PI)
     },
     setFrame(next) {
       if (
@@ -331,6 +357,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       return projectBounds(box, camera, canvas.getBoundingClientRect())
     },
     dispose() {
+      pendingVariant = null
       addToCart.kill()
       loop.stop()
       observer.disconnect()

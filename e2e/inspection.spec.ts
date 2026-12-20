@@ -440,3 +440,61 @@ test('idle motion keeps the label in view', async ({ page }, testInfo) => {
   }
   expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.3)
 })
+
+const liquidHex = (page: Page) =>
+  page.evaluate(() => (window.scene!.getObjectByName('liquid') as any).material.color.getHexString() as string)
+
+test('changing variant turns the bottle once and swaps the oil', async ({ page }) => {
+  await page.goto('/')
+  await rendered(page)
+  await page.getByRole('radio', { name: 'Late Harvest' }).click()
+  await expect.poll(() => liquidHex(page), { timeout: 2000 }).toBe('c9a227')
+  await expect.poll(() => productYaw(page), { timeout: 2500 }).toBeGreaterThan(2 * Math.PI - 0.1)
+  await page.waitForTimeout(500)
+  expect(Math.abs((await productYaw(page)) - 2 * Math.PI)).toBeLessThan(0.1)
+})
+
+test('two quick changes end on the last one', async ({ page }) => {
+  await page.goto('/')
+  await rendered(page)
+  await page.getByRole('radio', { name: 'Late Harvest' }).click()
+  await page.waitForTimeout(100)
+  await page.getByRole('radio', { name: 'Early Harvest' }).click()
+  await page.waitForTimeout(2500)
+  expect(await liquidHex(page)).toBe('8fa02a')
+  await expect(page.getByRole('radio', { name: 'Early Harvest' })).toBeChecked()
+  expect(Math.abs((await productYaw(page)) - 2 * Math.PI)).toBeLessThan(0.1)
+})
+
+test('taking hold of the bottle during the turn still swaps the oil', async ({ page }) => {
+  await page.goto('/')
+  await rendered(page)
+  // Click the variant, let React hand it to the stage, then grab the bottle at once; read the yaw at the swap.
+  const yawAtSwap = await page.evaluate(async () => {
+    const hex = () => (window.scene!.getObjectByName('liquid') as any).material.color.getHexString() as string
+    const frame = () => new Promise((r) => requestAnimationFrame(r))
+    const before = hex()
+    const radio = [...document.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find((e) =>
+      e.closest('label')?.textContent?.includes('Late Harvest'),
+    )!
+    radio.click()
+    await frame()
+    await frame()
+    const canvas = document.querySelector('canvas')!
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 300, clientY: 300, bubbles: true }))
+    // Wait for the swap to show; the turn is far from its half.
+    for (let i = 0; i < 60 && hex() === before; i++) await frame()
+    return { changed: hex() !== before, yaw: window.scene!.getObjectByName('product')!.rotation.y }
+  })
+  expect(yawAtSwap.changed).toBe(true)
+  expect(yawAtSwap.yaw).toBeLessThan(Math.PI)
+})
+
+test('reduced motion swaps without turning', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await rendered(page)
+  await page.getByRole('radio', { name: 'Late Harvest' }).click()
+  await expect.poll(() => liquidHex(page), { timeout: 300 }).toBe('c9a227')
+  expect(Math.abs(await productYaw(page))).toBeLessThan(0.01)
+})
