@@ -8,7 +8,6 @@ body,
 body {
   font-family: 'Inter', system-ui, sans-serif;
   font-weight: 400;
-  color: var(--charcoal);
 }
 
 .app {
@@ -39,6 +38,8 @@ body {
   box-sizing: border-box;
   padding: 32px;
   border-radius: 8px;
+  max-height: calc(100% - 48px);
+  overflow: auto;
   background: color-mix(in srgb, var(--parchment) 92%, transparent);
   color: var(--charcoal);
 }
@@ -212,8 +213,9 @@ body {
   color: var(--parchment);
 }
 
-/* Phone: stage on top at 60svh, panel below in normal flow, page scrolls. */
-@media (max-width: 767px) {
+/* Narrow screens and portrait (phones, tablets): stage on top at 60svh, panel below in normal flow,
+   page scrolls. See decisions.md, 2026-12-20 (R13). */
+@media (max-width: 1023px), (orientation: portrait) {
   html,
   body,
   #root {
@@ -237,6 +239,8 @@ body {
     position: static;
     transform: none;
     width: 100%;
+    max-height: none;
+    overflow: visible;
     border-radius: 0;
   }
 

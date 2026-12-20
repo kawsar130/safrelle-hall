@@ -5,6 +5,8 @@ export type Sound = {
   play(name: SoundName): void
   setMuted(muted: boolean): void
   unlocked(): boolean
+  /** True once the browser lets the context play; until then, gestures keep trying to unlock it. */
+  running(): boolean
 }
 
 const MASTER_GAIN = 0.8
@@ -108,6 +110,9 @@ export function createSound(makeContext: () => AudioContext = () => new AudioCon
     },
     unlocked() {
       return ctx !== null
+    },
+    running() {
+      return ctx?.state === 'running'
     },
   }
 }

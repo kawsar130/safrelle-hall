@@ -116,4 +116,15 @@ describe('sound', () => {
     expect(resumes).toBe(2)
     await new Promise((r) => setTimeout(r, 0))
   })
+  it('reports a running context only once the browser has resumed it', () => {
+    const f = fake()
+    const c = f.ctx as unknown as { state: string }
+    c.state = 'suspended'
+    const s = createSound(() => f.ctx)
+    expect(s.running()).toBe(false)
+    s.unlock()
+    expect(s.running()).toBe(false)
+    c.state = 'running'
+    expect(s.running()).toBe(true)
+  })
 })

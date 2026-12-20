@@ -30,3 +30,12 @@ export function categoryBand(category: string): string {
 export function stageBackground(category: string): { inner: string; outer: string } {
   return { inner: categoryBand(category), outer: PALETTE.charcoal }
 }
+
+/**
+ * The stage background as a CSS gradient, for the stage container and the no-WebGL fallback.
+ * `createBackgroundGradient` in src/stage/studio.ts draws the same gradient for the 3D scene; keep them in step.
+ */
+export function stageBackgroundCss(category: string): string {
+  const { inner, outer } = stageBackground(category)
+  return `radial-gradient(circle at 50% 45%, ${inner}, ${outer} 75%)`
+}

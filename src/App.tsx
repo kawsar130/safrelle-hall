@@ -34,14 +34,16 @@ export default function App() {
   const product = getProduct(productId)
 
   useEffect(() => {
-    // Browsers allow sound only after a gesture, so the first press or key unlocks it.
-    const unlock = () => sound.unlock()
-    document.addEventListener('pointerdown', unlock, { once: true })
-    document.addEventListener('keydown', unlock, { once: true })
-    return () => {
-      document.removeEventListener('pointerdown', unlock)
-      document.removeEventListener('keydown', unlock)
+    // Browsers allow sound only after a gesture. A touch pointerdown does not count as one on every
+    // browser (pointerup and click do), so every gesture tries until the context is running.
+    const events = ['pointerdown', 'pointerup', 'click', 'keydown'] as const
+    const stopListening = () => events.forEach((name) => document.removeEventListener(name, unlock))
+    function unlock() {
+      sound.unlock()
+      if (sound.running()) stopListening()
     }
+    events.forEach((name) => document.addEventListener(name, unlock))
+    return stopListening
   }, [])
 
   useEffect(() => {

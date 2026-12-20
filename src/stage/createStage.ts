@@ -10,6 +10,7 @@ import { createAddToCartAnimation } from './addToCartAnimation'
 import { bottleDimensions } from './bottleGeometry'
 import { cameraDistanceForFill } from './framing'
 import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
+import { createPointerGesture, type PointerInput } from './pointerGesture'
 import { createBackgroundGradient, createContactShadow, createStudioEnvironment, createStudioLights } from './studio'
 import type { TestMode } from './testMode'
 
@@ -103,17 +104,34 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
 
   // Input: dragging turns the bottle through the spring model.
   const rotation = createRotationModel({ reducedMotion: opts.reducedMotion, idle: !test.enabled })
+  // The gesture picks the one pointer that holds the bottle and when the grab and release sounds play.
   canvas.style.touchAction = 'pan-y'
+  const gesture = createPointerGesture()
+  const input = (e: PointerEvent): PointerInput => ({
+    pointerId: e.pointerId,
+    pointerType: e.pointerType,
+    button: e.button,
+    x: e.clientX,
+    y: e.clientY,
+  })
   const onPointerDown = (e: PointerEvent) => {
+    const { accepted, grab } = gesture.down(input(e))
+    if (!accepted) return
     canvas.setPointerCapture?.(e.pointerId)
     rotation.pointerDown(e.clientX, e.clientY)
-    opts.onGrab?.()
+    if (grab) opts.onGrab?.()
   }
-  const onPointerMove = (e: PointerEvent) => rotation.pointerMove(e.clientX, e.clientY)
-  const onPointerUp = () => {
-    if (!rotation.dragging()) return
+  const onPointerMove = (e: PointerEvent) => {
+    const { accepted, grab } = gesture.move(input(e))
+    if (!accepted) return
+    rotation.pointerMove(e.clientX, e.clientY)
+    if (grab) opts.onGrab?.()
+  }
+  const onPointerUp = (e: PointerEvent) => {
+    const { accepted, release } = gesture.end(input(e))
+    if (!accepted) return
     rotation.pointerUp()
-    opts.onRelease?.()
+    if (release) opts.onRelease?.()
   }
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', onPointerMove)

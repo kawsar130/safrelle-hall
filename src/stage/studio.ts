@@ -1,6 +1,10 @@
 import * as THREE from 'three'
 
 type Vec3 = [number, number, number]
+
+// Light colours, shared by the environment panels and the direct lights.
+const KEY_WARM = '#FFB46B' // about 3000 K
+const RIM_COOL = '#E8F0FF'
 /** `along` is the direction of the panel's long side; default is straight up. */
 type Panel = { name: string; colour: string; intensity: number; width: number; height: number; at: Vec3; along?: Vec3 }
 
@@ -8,9 +12,9 @@ type Panel = { name: string; colour: string; intensity: number; width: number; h
 const PANELS: Panel[] = [
   // Warm (3000 K) key, upper left: a long thin strip that sweeps from front-left at eye level
   // (reflected in the left glass edge) up and back over the top (reflected in the left shoulder).
-  { name: 'key', colour: '#FFB46B', intensity: 8, width: 0.35, height: 4.2, at: [-1.34, 0.88, 0.1], along: [0.19, 0.42, -0.88] },
+  { name: 'key', colour: KEY_WARM, intensity: 8, width: 0.35, height: 4.2, at: [-1.34, 0.88, 0.1], along: [0.19, 0.42, -0.88] },
   // Cool-neutral thin strip behind, to the right, to outline the glass edge.
-  { name: 'rim', colour: '#E8F0FF', intensity: 8, width: 1, height: 4, at: [1.6, 0.4, -2] },
+  { name: 'rim', colour: RIM_COOL, intensity: 8, width: 1, height: 4, at: [1.6, 0.4, -2] },
   // Low white fill from the front.
   { name: 'fill', colour: '#FFFFFF', intensity: 1.1, width: 10, height: 6, at: [0, 0.3, 2.6] },
 ]
@@ -81,7 +85,7 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
 
 /**
  * The stage gradient as a scene background, so the glass has something to refract.
- * Same as the container's CSS: a circle centred at 50% / 45%, `inner` in the middle, `outer` from 75%.
+ * Same as the container's CSS (`stageBackgroundCss` in src/brand/theme.ts): a circle centred at 50% / 45%, `inner` in the middle, `outer` from 75%.
  * Built for one aspect ratio; make a new one when the canvas changes shape.
  */
 export function createBackgroundGradient(colours: { inner: string; outer: string }, aspect: number): THREE.CanvasTexture {
@@ -113,10 +117,10 @@ export function createBackgroundGradient(colours: { inner: string; outer: string
 export function createStudioLights(): THREE.Group {
   const lights = new THREE.Group()
   lights.name = 'studio-lights'
-  const key = new THREE.DirectionalLight('#FFB46B', 0.3)
+  const key = new THREE.DirectionalLight(KEY_WARM, 0.3)
   key.name = 'key-light'
   key.position.set(-1, 1.5, 0.8)
-  const rim = new THREE.DirectionalLight('#E8F0FF', 2)
+  const rim = new THREE.DirectionalLight(RIM_COOL, 2)
   rim.name = 'rim-light'
   rim.position.set(1, 0.5, -1.2)
   lights.add(key, rim)

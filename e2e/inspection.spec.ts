@@ -33,11 +33,19 @@ test('works with reduced motion', async ({ page }) => {
 test('survives a missing label', async ({ page }) => {
   const errors: Error[] = []
   page.on('pageerror', (e) => errors.push(e))
-  await page.route('**/olive-oil-*.svg', (route) => route.abort())
+  let aborted = 0
+  // In dev the label URL carries a query, and the same file is also imported as a module for its
+  // URL; only the image load itself is aborted.
+  await page.route(/\/olive-oil-[^/?]*\.svg/, (route) => {
+    if (route.request().resourceType() !== 'image') return route.continue()
+    aborted += 1
+    return route.abort()
+  })
   await page.goto('/')
   await rendered(page)
   await expect(page.getByRole('region', { name: 'Product details' })).toBeVisible()
   expect(errors).toEqual([])
+  expect(aborted).toBeGreaterThan(0)
 })
 
 test('falls back when the context is lost', async ({ page }) => {
@@ -78,6 +86,33 @@ test('phone layout does not cover the bottle', async ({ page }, testInfo) => {
     gestureSourceType: 'touch',
   })
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before)
+})
+
+test('tablet portrait stacks the panel below the bottle', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop browser at a tablet size')
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.goto('/')
+  await rendered(page)
+  const canvas = await page.getByTestId('stage-canvas').boundingBox()
+  const panel = await page.getByRole('region', { name: 'Product details' }).boundingBox()
+  expect(canvas).not.toBeNull()
+  expect(panel).not.toBeNull()
+  expect(canvas!.y + canvas!.height).toBeLessThanOrEqual(panel!.y)
+})
+
+test('phone landscape keeps the add button reachable', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop browser at a phone-landscape size')
+  await page.setViewportSize({ width: 812, height: 375 })
+  await page.goto('/')
+  await rendered(page)
+  // The panel is taller than the screen; its top must not be cut off either.
+  const panel = page.getByRole('region', { name: 'Product details' })
+  await panel.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(0)
+  const add = page.getByRole('button', { name: 'Add to cart' })
+  await add.scrollIntoViewIfNeeded()
+  await add.click()
+  await expect(page.getByLabel('Cart, 1 item')).toBeVisible()
 })
 
 test('shows the credit line', async ({ page }) => {
