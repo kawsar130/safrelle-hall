@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { stageBackground } from '../brand/theme'
 import type { Product, Variant } from '../data/catalog'
 import type { DeviceTier } from '../device/deviceTier'
 import { createQualityScaler, qualityLevels } from '../device/qualityScaler'
@@ -8,7 +9,7 @@ import { createRotationModel } from '../engine/rotationModel'
 import { bottleDimensions } from './bottleGeometry'
 import { cameraDistanceForFill } from './framing'
 import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
-import { createContactShadow, createStudioEnvironment } from './studio'
+import { createBackgroundGradient, createContactShadow, createStudioEnvironment, createStudioLights } from './studio'
 import type { TestMode } from './testMode'
 
 export type StageOptions = {
@@ -36,6 +37,8 @@ export type Stage = {
 const FOV_DEG = 30
 const FILL = 0.6
 const FRAME_WINDOW = 60
+// AgX compresses highlights more than Neutral, so it needs more exposure for the same paper white.
+const EXPOSURE = { agx: 1.6, neutral: 1.15 }
 
 function gpuName(renderer: THREE.WebGLRenderer): string {
   const gl = renderer.getContext()
@@ -48,6 +51,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
   renderer.toneMapping = test.tone === 'neutral' ? THREE.NeutralToneMapping : THREE.AgXToneMapping
+  renderer.toneMappingExposure = EXPOSURE[test.tone]
 
   const levels = qualityLevels(opts.tier)
   let level = test.enabled ? Math.min(test.quality ?? 0, levels.length - 1) : 0
@@ -59,6 +63,10 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   scene.name = 'inspection'
   const environment = createStudioEnvironment(renderer)
   scene.environment = environment
+  const backgroundColours = stageBackground(product.category)
+  let background: THREE.Texture | null = null
+  const lights = createStudioLights()
+  scene.add(lights)
 
   // The label load is tracked so the ready signal waits for it, whether it succeeds or fails.
   const loader = new THREE.TextureLoader()
@@ -152,6 +160,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    background?.dispose()
+    background = createBackgroundGradient(backgroundColours, width / height)
+    scene.background = background
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
@@ -195,6 +206,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       delete canvas.dataset.rendered
       disposeBottle(bottle)
       environment.dispose()
+      background?.dispose()
       const shadowMaterial = shadow.material as THREE.MeshBasicMaterial
       shadowMaterial.map?.dispose()
       shadowMaterial.dispose()

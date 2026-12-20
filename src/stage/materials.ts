@@ -30,8 +30,16 @@ export function createGlassMaterial(quality: { transmission: boolean }): THREE.M
   return glass
 }
 
+/** A faint glow in the oil's own colour, suggesting light passing through it. */
+export const LIQUID_GLOW = 0.15
+
 export function createBottleMaterials(quality: { transmission: boolean }, liquidHex: string): BottleMaterials {
-  const liquid = new THREE.MeshPhysicalMaterial({ color: liquidHex, roughness: 0.15 })
+  const liquid = new THREE.MeshPhysicalMaterial({
+    color: liquidHex,
+    roughness: 0.15,
+    emissive: liquidHex,
+    emissiveIntensity: LIQUID_GLOW,
+  })
   liquid.name = 'liquid'
   const label = new THREE.MeshPhysicalMaterial({ color: PALETTE.parchment, roughness: 0.85 })
   label.name = 'label'

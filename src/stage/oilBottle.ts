@@ -83,6 +83,7 @@ export function createOilBottle(
 export function setBottleVariant(bottle: THREE.Group, variant: Variant, loadTexture: LoadTexture): void {
   const liquid = part(bottle, 'liquid').material as THREE.MeshPhysicalMaterial
   liquid.color.set(variant.colors?.liquid ?? DEFAULT_LIQUID)
+  liquid.emissive.copy(liquid.color)
   resetLabel(part(bottle, 'label').material as THREE.MeshPhysicalMaterial)
   loadLabel(bottle, variant, loadTexture)
 }
