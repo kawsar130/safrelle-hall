@@ -1,0 +1,72 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import gsap from 'gsap'
+import * as THREE from 'three'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { cartStore } from './state/cart'
+import { createAddToCartAnimation } from './stage/addToCartAnimation'
+
+// jsdom has no WebGL, so the 3D canvas is stubbed.
+const webgl = vi.hoisted(() => ({ available: true }))
+vi.mock('./stage/StageCanvas', () => ({ StageCanvas: () => <div data-testid="stage" /> }))
+vi.mock('./device/webgl', () => ({ isWebGLAvailable: () => webgl.available }))
+
+beforeEach(() => {
+  cartStore.getState().reset()
+  webgl.available = true
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('add to cart in the app', () => {
+  it('updates the badge at once on every click', async () => {
+    render(<App />)
+    const btn = screen.getByRole('button', { name: 'Add to cart' })
+    await userEvent.click(btn)
+    await userEvent.click(btn)
+    expect(screen.getByLabelText('Cart, 2 items')).toBeInTheDocument()
+  })
+})
+
+describe('add-to-cart animation', () => {
+  it('does not animate when disabled', () => {
+    const spy = vi.spyOn(gsap, 'timeline')
+    createAddToCartAnimation(new THREE.Group(), false).play()
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('restarts cleanly when played again mid-way', () => {
+    const kill = vi.fn()
+    const chain = { to: () => chain, kill }
+    vi.spyOn(gsap, 'timeline').mockReturnValue(chain as never)
+    const a = createAddToCartAnimation(new THREE.Group(), true)
+    a.play()
+    a.play()
+    expect(kill).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the target back at its rest pose when it finishes', () => {
+    const group = new THREE.Group()
+    group.position.set(0.1, 0.2, 0.3)
+    group.scale.setScalar(1.5)
+    const a = createAddToCartAnimation(group, true)
+    a.play()
+    gsap.globalTimeline.getChildren().forEach((t) => t.progress(1))
+    expect(group.position.toArray()).toEqual([0.1, 0.2, 0.3])
+    expect(group.scale.toArray()).toEqual([1.5, 1.5, 1.5])
+  })
+
+  it('resets the pose when restarted mid-way and when killed', () => {
+    const group = new THREE.Group()
+    const a = createAddToCartAnimation(group, true)
+    a.play()
+    gsap.globalTimeline.getChildren().forEach((t) => t.progress(0.5))
+    expect(group.position.y).not.toBe(0)
+    a.kill()
+    expect(group.position.toArray()).toEqual([0, 0, 0])
+    expect(group.scale.toArray()).toEqual([1, 1, 1])
+  })
+})

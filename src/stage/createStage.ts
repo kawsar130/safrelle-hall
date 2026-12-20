@@ -6,6 +6,7 @@ import { createQualityScaler, qualityLevels } from '../device/qualityScaler'
 import { frozenClock, realClock } from '../engine/clock'
 import { createLoop } from '../engine/loop'
 import { createRotationModel } from '../engine/rotationModel'
+import { createAddToCartAnimation } from './addToCartAnimation'
 import { bottleDimensions } from './bottleGeometry'
 import { cameraDistanceForFill } from './framing'
 import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
@@ -98,6 +99,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   camera.position.set(0, midHeight, cameraDistanceForFill(dims.heightM, FOV_DEG, FILL))
   camera.lookAt(0, midHeight, 0)
 
+  const addToCart = createAddToCartAnimation(bottle, !opts.reducedMotion && !test.enabled)
+
   // Input: dragging turns the bottle through the spring model.
   const rotation = createRotationModel({ reducedMotion: opts.reducedMotion, idle: !test.enabled })
   canvas.style.touchAction = 'pan-y'
@@ -182,7 +185,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       setBottleVariant(bottle, v, loadTexture)
     },
     playAddToCart() {
-      // Task 10 adds the add-to-cart animation.
+      addToCart.play()
     },
     resize,
     stats() {
@@ -196,6 +199,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       }
     },
     dispose() {
+      addToCart.kill()
       loop.stop()
       observer.disconnect()
       canvas.removeEventListener('pointerdown', onPointerDown)
