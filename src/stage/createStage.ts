@@ -6,9 +6,10 @@ import { createQualityScaler, qualityLevels } from '../device/qualityScaler'
 import { frozenClock, realClock } from '../engine/clock'
 import { createLoop } from '../engine/loop'
 import { createRotationModel } from '../engine/rotationModel'
+import { createZoomModel } from '../engine/zoomModel'
 import { createAddToCartAnimation } from './addToCartAnimation'
 import { bottleDimensions } from './bottleGeometry'
-import { cameraDistanceForFill, projectBounds, type ScreenRect } from './framing'
+import { cameraPose, projectBounds, type ScreenRect } from './framing'
 import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
 import { createPointerGesture, type PointerInput } from './pointerGesture'
 import { createBackgroundGradient, createContactShadow, createStudioEnvironment, createStudioLights } from './studio'
@@ -24,6 +25,8 @@ export type StageOptions = {
   onRelease?(): void
   onTick?(): void
   onContextLost?(): void
+  /** Called when the closer view is turned on or off, from any input. */
+  onZoomChange?(closer: boolean): void
 }
 
 export type StageStats = { calls: number; triangles: number; frameMs: number; level: number; renderer: string }
@@ -36,6 +39,9 @@ export type Stage = {
   /** Moves the camera so the bottle fills `fill` of the height and shifts the picture so its centre is at `centerX`. */
   setFrame(frame: StageFrame): void
   playAddToCart(): void
+  /** Turns the closer view of the label on or off. */
+  setZoom(closer: boolean): void
+  zoomed(): boolean
   resize(): void
   stats(): StageStats
   /** Bounds of the named object (default 'product') in client CSS pixels. */
@@ -108,10 +114,24 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
 
   const camera = new THREE.PerspectiveCamera(FOV_DEG, 1, 0.01, 10)
   camera.name = 'inspection-camera'
-  const midHeight = dims.heightM / 2
   let frame: StageFrame = { centerX: 0.5, fill: FILL }
-  camera.position.set(0, midHeight, cameraDistanceForFill(dims.heightM, FOV_DEG, frame.fill))
-  camera.lookAt(0, midHeight, 0)
+
+  // The closer view. In test mode it is exactly what the URL says and changes jump, never ease.
+  const zoom = createZoomModel({ reducedMotion: opts.reducedMotion || test.enabled })
+  zoom.set(test.enabled && test.zoom === true)
+  let zoomValue = zoom.update(0)
+  // Moving the camera leaves its projection, and so the view offset from `resize`, untouched.
+  function placeCamera(): void {
+    const pose = cameraPose(dims, FOV_DEG, frame.fill, zoomValue)
+    camera.position.set(0, pose.y, pose.z)
+    camera.lookAt(0, pose.y, 0)
+  }
+  placeCamera()
+  function setZoom(closer: boolean): void {
+    if (zoom.closer() === closer) return
+    zoom.set(closer)
+    opts.onZoomChange?.(closer)
+  }
 
   const addToCart = createAddToCartAnimation(bottle, !opts.reducedMotion && !test.enabled)
 
@@ -150,6 +170,25 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   canvas.addEventListener('pointermove', onPointerMove)
   canvas.addEventListener('pointerup', onPointerUp)
   canvas.addEventListener('pointercancel', onPointerUp)
+
+  // A double-click toggles the closer view. The second press must not start a text selection.
+  const onMouseDown = (e: MouseEvent) => {
+    if (e.detail > 1) e.preventDefault()
+  }
+  const onDoubleClick = () => setZoom(!zoom.closer())
+  // The wheel moves closer or back only where it cannot scroll the page (or with ctrl, a pinch on a
+  // trackpad); only then does it keep the event from the page.
+  const onWheel = (e: WheelEvent) => {
+    const page = document.scrollingElement
+    const pageCannotScroll = !page || page.scrollHeight <= window.innerHeight
+    if (!e.ctrlKey && !pageCannotScroll) return
+    if (e.deltaY === 0) return
+    e.preventDefault()
+    setZoom(e.deltaY < 0)
+  }
+  canvas.addEventListener('mousedown', onMouseDown)
+  canvas.addEventListener('dblclick', onDoubleClick)
+  canvas.addEventListener('wheel', onWheel, { passive: false })
 
   // Real frame intervals, for stats and the quality scaler. They never move anything on screen.
   const frameTimes: number[] = []
@@ -193,6 +232,11 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       if (test.enabled) bottle.rotation.set(0, ((test.yawDeg ?? 0) * Math.PI) / 180, 0)
       else bottle.rotation.set(pose.pitch, pose.yaw, 0)
       if (pose.tick) opts.onTick?.()
+      const nextZoom = zoom.update(dt)
+      if (nextZoom !== zoomValue) {
+        zoomValue = nextZoom
+        placeCamera()
+      }
     },
     render() {
       const labelsSettled = labelsPending === 0
@@ -236,12 +280,14 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     setFrame(next) {
       if (next.centerX === frame.centerX && next.fill === frame.fill) return
       frame = { ...next }
-      camera.position.z = cameraDistanceForFill(dims.heightM, FOV_DEG, frame.fill)
+      placeCamera()
       resize()
     },
     playAddToCart() {
       addToCart.play()
     },
+    setZoom,
+    zoomed: () => zoom.closer(),
     resize,
     stats() {
       const frameMs = frameTimes.length ? frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length : 0
@@ -269,6 +315,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('pointercancel', onPointerUp)
+      canvas.removeEventListener('mousedown', onMouseDown)
+      canvas.removeEventListener('dblclick', onDoubleClick)
+      canvas.removeEventListener('wheel', onWheel)
       canvas.removeEventListener('webglcontextlost', onContextLost)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       delete canvas.dataset.rendered

@@ -6,6 +6,26 @@ export function cameraDistanceForFill(objectHeightM: number, fovDeg: number, fil
   return objectHeightM / fill / 2 / Math.tan(halfFov)
 }
 
+/** How many times closer the camera is in the closer view. */
+export const ZOOM_FACTOR = 2.4
+
+/**
+ * Where the camera sits for a zoom value from 0 (normal) to 1 (closer). Normal: far enough for the
+ * bottle to fill `fill` of the view, level with its middle. Closer: `ZOOM_FACTOR` times nearer,
+ * level with the label's centre. Both move linearly in `zoom`; the camera looks straight ahead at (0, y, 0).
+ */
+export function cameraPose(
+  dims: { heightM: number; labelCenterYM: number },
+  fovDeg: number,
+  fill: number,
+  zoom: number,
+): { y: number; z: number } {
+  const far = cameraDistanceForFill(dims.heightM, fovDeg, fill)
+  const near = far / ZOOM_FACTOR
+  const midY = dims.heightM / 2
+  return { y: midY + (dims.labelCenterYM - midY) * zoom, z: far + (near - far) * zoom }
+}
+
 /**
  * Where the bottle's centre goes, as a share (0–1) of the canvas width: halfway across the part
  * the panel leaves free. `insetLeftPx` is how much of the canvas the panel covers from the left.

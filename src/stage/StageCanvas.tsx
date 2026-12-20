@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { stageBackgroundCss } from '../brand/theme'
 import { getProduct, getVariant } from '../data/catalog'
 import { readDeviceTier } from '../device/deviceTier'
@@ -6,6 +6,7 @@ import { usePrefersReducedMotion } from '../device/useReducedMotion'
 import { sound } from '../audio/sound'
 import { cartStore } from '../state/cart'
 import { selectionStore, useSelection } from '../state/selection'
+import { ZoomButton } from '../ui/ZoomButton'
 import { createStage, type Stage } from './createStage'
 import { frameCenterX } from './framing'
 import { parseTestMode } from './testMode'
@@ -22,6 +23,13 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const onContextLostRef = useRef(onContextLost)
+  const liveStage = useRef<Stage | null>(null)
+  // Test mode can start in the closer view (`zoom=1`); the stage reads the same option.
+  const [closer, setCloser] = useState(() => {
+    const test = parseTestMode(window.location.search)
+    return test.enabled && test.zoom === true
+  })
+  const closerRef = useRef(closer)
   const reducedMotion = usePrefersReducedMotion()
   const productId = useSelection((s) => s.productId)
   const background = stageBackgroundCss(getProduct(productId).category, STAGE_CENTER_X)
@@ -29,6 +37,10 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
   useEffect(() => {
     onContextLostRef.current = onContextLost
   }, [onContextLost])
+
+  useEffect(() => {
+    closerRef.current = closer
+  }, [closer])
 
   useEffect(() => {
     const canvas = canvasRef.current!
@@ -49,6 +61,7 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
         onGrab: () => sound.play('grab'),
         onRelease: () => sound.play('release'),
         onTick: () => sound.play('tick'),
+        onZoomChange: setCloser,
       })
     } catch {
       // The probe passed but the renderer could not get a context (memory pressure, too many
@@ -56,6 +69,9 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
       onContextLostRef.current()
       return
     }
+    liveStage.current = stage
+    // A stage made again (new product, reduced motion switched) keeps the view the button shows.
+    stage.setZoom(closerRef.current)
     const stopSelection = selectionStore.subscribe((state, prev) => {
       if (state.variantId !== prev.variantId) stage.setVariant(getVariant(product, state.variantId))
     })
@@ -77,6 +93,7 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
       layoutObserver.disconnect()
       stopSelection()
       stopCart()
+      liveStage.current = null
       stage.dispose()
     }
   }, [productId, reducedMotion])
@@ -84,6 +101,13 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
   return (
     <div ref={stageRef} className="stage" style={{ background }}>
       <canvas ref={canvasRef} data-testid="stage-canvas" className="stage-canvas" />
+      <ZoomButton
+        closer={closer}
+        onToggle={() => {
+          const stage = liveStage.current
+          if (stage) stage.setZoom(!stage.zoomed())
+        }}
+      />
     </div>
   )
 }

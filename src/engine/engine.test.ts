@@ -3,6 +3,7 @@ import { frozenClock } from './clock'
 import { createLoop } from './loop'
 import { createRotationModel } from './rotationModel'
 import { stepSpring } from './spring'
+import { createZoomModel } from './zoomModel'
 
 const run = (m: ReturnType<typeof createRotationModel>, seconds: number) => {
   let out = m.update(0),
@@ -83,5 +84,26 @@ describe('engine core', () => {
   it('never turns by itself with reduced motion', () => {
     const m = createRotationModel({ reducedMotion: true, idle: true })
     expect(run(m, 6).yaw).toBeCloseTo(0, 6)
+  })
+  it('eases closer and back without overshoot', () => {
+    const z = createZoomModel({ reducedMotion: false })
+    z.set(true)
+    let v = 0,
+      peak = 0
+    for (let i = 0; i < 120; i++) {
+      v = z.update(1 / 60)
+      peak = Math.max(peak, v)
+    }
+    expect(v).toBeCloseTo(1, 2)
+    expect(peak).toBeLessThanOrEqual(1)
+    z.toggle()
+    for (let i = 0; i < 120; i++) v = z.update(1 / 60)
+    expect(v).toBeCloseTo(0, 2)
+    expect(z.closer()).toBe(false)
+  })
+  it('jumps when motion is reduced', () => {
+    const z = createZoomModel({ reducedMotion: true })
+    z.set(true)
+    expect(z.update(0)).toBe(1)
   })
 })

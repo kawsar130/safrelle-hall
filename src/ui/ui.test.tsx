@@ -5,6 +5,7 @@ import { getHeroProduct } from '../data/catalog'
 import { CartBadge } from './CartBadge'
 import { MuteButton } from './MuteButton'
 import { ProductPanel } from './ProductPanel'
+import { ZoomButton } from './ZoomButton'
 
 const p = getHeroProduct()
 
@@ -58,6 +59,17 @@ describe('cart badge and mute button', () => {
     const onToggle = vi.fn()
     render(<MuteButton muted={true} onToggle={onToggle} />)
     const b = screen.getByRole('button', { name: 'Mute sound' })
+    expect(b).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(b)
+    expect(onToggle).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('zoom button', () => {
+  it('shows whether the view is closer', async () => {
+    const onToggle = vi.fn()
+    render(<ZoomButton closer={true} onToggle={onToggle} />)
+    const b = screen.getByRole('button', { name: 'Look closer' })
     expect(b).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(b)
     expect(onToggle).toHaveBeenCalledTimes(1)

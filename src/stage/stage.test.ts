@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { cameraDistanceForFill, frameCenterX, projectBounds } from './framing'
+import { cameraDistanceForFill, cameraPose, frameCenterX, projectBounds } from './framing'
 import { buildStudioRig } from './studio'
 import { parseTestMode } from './testMode'
 
@@ -41,5 +41,18 @@ describe('inspection stage', () => {
     expect(frameCenterX(1440, 444)).toBeCloseTo(0.654, 3)
     expect(frameCenterX(375, 0)).toBe(0.5)
     expect(frameCenterX(500, 444)).toBe(0.85)
+  })
+  it('moves the camera closer and to the label when zoomed', () => {
+    const dims = { heightM: 0.275, labelCenterYM: 0.0891 }
+    const far = cameraPose(dims, 30, 0.6, 0),
+      near = cameraPose(dims, 30, 0.6, 1)
+    expect(far.y).toBeCloseTo(0.1375, 6)
+    expect(far.z).toBeCloseTo(cameraDistanceForFill(0.275, 30, 0.6), 6)
+    expect(near.z).toBeCloseTo(far.z / 2.4, 6)
+    expect(near.y).toBeCloseTo(0.0891, 6)
+  })
+  it('reads the zoom test option', () => {
+    expect(parseTestMode('?test=1&zoom=1').zoom).toBe(true)
+    expect(parseTestMode('?test=1').zoom).toBeUndefined()
   })
 })

@@ -282,3 +282,49 @@ test('everything needed to buy is on the first phone screen', async ({ page }, t
     expect(box.height).toBeGreaterThanOrEqual(44)
   }
 })
+
+const height = (b: { top: number; bottom: number }) => b.bottom - b.top
+
+test('looking closer enlarges the label', async ({ page }) => {
+  await page.goto('/')
+  await rendered(page)
+  const first = height(await bounds(page, 'label'))
+  const closer = page.getByRole('button', { name: 'Look closer' })
+  await closer.click()
+  await page.waitForTimeout(1200)
+  expect(height(await bounds(page, 'label'))).toBeGreaterThanOrEqual(first * 2)
+  await expect(closer).toHaveAttribute('aria-pressed', 'true')
+  await closer.click()
+  await page.waitForTimeout(1200)
+  expect(Math.abs(height(await bounds(page, 'label')) - first)).toBeLessThanOrEqual(2)
+  await expect(closer).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('double-click toggles the closer view', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  await page.getByTestId('stage-canvas').dblclick()
+  await expect(page.getByRole('button', { name: 'Look closer' })).toHaveAttribute('aria-pressed', 'true')
+  // The double-click selects no text.
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
+})
+
+test('the closer view survives a layout change', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await openStage(page, 'zoom=1')
+  await page.setViewportSize({ width: 800, height: 1000 })
+  await nextFrame(page)
+  expectInside(await bounds(page, 'label'), await canvasBox(page))
+})
+
+test('reduced motion jumps to the closer view', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await rendered(page)
+  const first = height(await bounds(page, 'label'))
+  await page.getByRole('button', { name: 'Look closer' }).click()
+  await page.waitForTimeout(100)
+  expect(height(await bounds(page, 'label'))).toBeGreaterThanOrEqual(first * 2)
+})
