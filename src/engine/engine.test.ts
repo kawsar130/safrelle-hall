@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { frozenClock } from './clock'
+import { createLoop } from './loop'
+import { createRotationModel } from './rotationModel'
+import { stepSpring } from './spring'
+
+const run = (m: ReturnType<typeof createRotationModel>, seconds: number) => {
+  let out = m.update(0),
+    ticks = 0
+  for (let i = 0; i < seconds * 60; i++) {
+    out = m.update(1 / 60)
+    if (out.tick) ticks++
+  }
+  return { ...out, ticks }
+}
+
+describe('engine core', () => {
+  it('ticks the loop with a clamped dt', () => {
+    let t = 0
+    const dts: number[] = []
+    const loop = createLoop({ clock: { now: () => t }, update: (dt) => dts.push(dt), render() {} })
+    loop.tick()
+    t = 0.016
+    loop.tick()
+    t = 5
+    loop.tick()
+    expect(dts[1]).toBeCloseTo(0.016, 5)
+    expect(dts[2]).toBe(0.1)
+  })
+  it('gives dt 0 on a frozen clock', () => {
+    const dts: number[] = []
+    const loop = createLoop({ clock: frozenClock(), update: (dt) => dts.push(dt), render() {} })
+    loop.tick()
+    loop.tick()
+    expect(dts).toEqual([0, 0])
+  })
+  it('springs to the target with a small overshoot and settles', () => {
+    let s = { x: 0, v: 0 },
+      peak = 0
+    for (let i = 0; i < 120; i++) {
+      s = stepSpring(s, 1, 120, 14, 1 / 60)
+      peak = Math.max(peak, s.x)
+    }
+    expect(peak).toBeGreaterThan(1)
+    expect(peak).toBeLessThan(1.15)
+    expect(s.x).toBeCloseTo(1, 2)
+  })
+  it('stays finite on a huge step and unchanged on a zero step', () => {
+    expect(stepSpring({ x: 0, v: 0 }, 1, 120, 14, 0)).toEqual({ x: 0, v: 0 })
+    const s = stepSpring({ x: 0, v: 0 }, 1, 120, 14, 1)
+    expect(Math.abs(s.x - 1)).toBeLessThan(1)
+  })
+  it('follows a drag and holds the yaw after release', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: false })
+    m.pointerDown(0, 0)
+    m.pointerMove(100, 0)
+    m.pointerUp()
+    expect(run(m, 2).yaw).toBeCloseTo(0.8, 2)
+  })
+  it('limits pitch while held and returns it to level on release', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: false })
+    m.pointerDown(0, 0)
+    m.pointerMove(0, 100)
+    expect(run(m, 2).pitch).toBeCloseTo(0.2, 2)
+    m.pointerUp()
+    expect(run(m, 2).pitch).toBeCloseTo(0, 2)
+  })
+  it('ticks once per 15 degrees of turn', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: false })
+    m.pointerDown(0, 0)
+    m.pointerMove(100, 0)
+    m.pointerUp()
+    expect(run(m, 2).ticks).toBeGreaterThanOrEqual(3)
+    expect(run(m, 2).ticks).toBe(0)
+  })
+  it('turns by itself after 3 idle seconds, silently', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: true })
+    expect(run(m, 2.5).yaw).toBeCloseTo(0, 6)
+    const later = run(m, 2)
+    expect(later.yaw).toBeGreaterThan(0.1)
+    expect(later.ticks).toBe(0)
+  })
+  it('never turns by itself with reduced motion', () => {
+    const m = createRotationModel({ reducedMotion: true, idle: true })
+    expect(run(m, 6).yaw).toBeCloseTo(0, 6)
+  })
+})
