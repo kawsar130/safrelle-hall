@@ -115,3 +115,35 @@ export function clientToWorld(
   if (!(t >= 0) || !Number.isFinite(t)) return fallback.clone()
   return near.addScaledVector(direction, t)
 }
+
+/** How far inside the visible stage, in CSS pixels, the flight ends when the badge is out of view. */
+export const FLIGHT_MARGIN_PX = 40
+
+/**
+ * Where on screen (client CSS pixels) the add-to-cart flight should end. Normally the badge's centre.
+ * If the badge has no size (hidden), or no part of the canvas is on screen, there is no target: the
+ * caller plays the flight without one. If the badge's centre is outside the part of the canvas that
+ * is on screen (a phone scrolled down, say), the point is moved into that part, `FLIGHT_MARGIN_PX`
+ * from its edges, so the bottle never flies off the screen.
+ */
+export function flightPoint(
+  badge: { left: number; top: number; width: number; height: number } | null,
+  canvas: { left: number; top: number; right: number; bottom: number },
+  viewport: { width: number; height: number },
+): { x: number; y: number } | undefined {
+  if (!badge || (badge.width === 0 && badge.height === 0)) return undefined
+  const left = Math.max(canvas.left, 0)
+  const right = Math.min(canvas.right, viewport.width)
+  const top = Math.max(canvas.top, 0)
+  const bottom = Math.min(canvas.bottom, viewport.height)
+  if (right <= left || bottom <= top) return undefined
+  const x = badge.left + badge.width / 2
+  const y = badge.top + badge.height / 2
+  if (x >= left && x <= right && y >= top && y <= bottom) return { x, y }
+  // A visible part narrower than two margins gets its middle.
+  const clamp = (v: number, lo: number, hi: number) => {
+    const m = Math.min(FLIGHT_MARGIN_PX, (hi - lo) / 2)
+    return Math.min(hi - m, Math.max(lo + m, v))
+  }
+  return { x: clamp(x, left, right), y: clamp(y, top, bottom) }
+}

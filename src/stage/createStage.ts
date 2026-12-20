@@ -338,23 +338,27 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       rotation.turnBy(rad)
     },
     playAddToCart(toClient) {
+      const parent = bottle.parent ?? scene
+      parent.updateMatrixWorld()
+      camera.updateMatrixWorld()
+      const restWorld = parent.localToWorld(restPosition.clone())
+      // The arriving bottle has the same size on screen in every view: in the closer view the camera
+      // is nearer, so the bottle arrives smaller in the scene by the ratio of the two distances.
+      const normalZ = cameraPose(dims, FOV_DEG, frame.fill, closerFill, camera.aspect, 0).z
+      const arrivalScale = (ARRIVAL_SCALE * (camera.position.z - restWorld.z)) / (normalZ - restWorld.z)
       if (!toClient) {
-        addToCart.play()
+        addToCart.play(undefined, arrivalScale)
         return
       }
       // The flight ends where the screen point meets the plane through the bottle's rest position,
       // facing the camera. The bottle's position is in its parent's space (the scene, at identity
       // today), so the world point is converted into it.
-      const parent = bottle.parent ?? scene
-      parent.updateMatrixWorld()
-      camera.updateMatrixWorld()
-      const restWorld = parent.localToWorld(restPosition.clone())
       const fallbackWorld = restWorld.clone().add(new THREE.Vector3(0.25, 0.3, 0))
       const world = clientToWorld(camera, canvas.getBoundingClientRect(), toClient.x, toClient.y, restWorld.z, fallbackWorld)
       // Aim the bottle's centre, not its base, at the point: the base goes half the arrival height lower.
       const base = parent.worldToLocal(world)
-      base.y -= (restHeight * ARRIVAL_SCALE) / 2
-      addToCart.play(base)
+      base.y -= (restHeight * arrivalScale) / 2
+      addToCart.play(base, arrivalScale)
     },
     setZoom,
     zoomed: () => zoom.closer(),

@@ -1,6 +1,14 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { cameraDistanceForFill, cameraPose, clientToWorld, closerLabelFill, frameCenterX, projectBounds } from './framing'
+import {
+  cameraDistanceForFill,
+  cameraPose,
+  clientToWorld,
+  closerLabelFill,
+  flightPoint,
+  frameCenterX,
+  projectBounds,
+} from './framing'
 import { buildStudioRig } from './studio'
 import { parseTestMode } from './testMode'
 
@@ -80,5 +88,28 @@ describe('inspection stage', () => {
       near = cameraPose(dims, 30, 0.84, 0.05, 0.8, 1)
     expect(near.z).toBe(far.z)
     expect(near.y).toBe(far.y)
+  })
+
+  describe('where the add-to-cart flight ends on screen', () => {
+    const phone = { width: 375, height: 812 }
+    const badge = { left: 323, top: 0, width: 44, height: 44 }
+    it('is the badge centre while the badge is over the visible stage', () => {
+      expect(flightPoint(badge, { left: 0, top: 0, right: 375, bottom: 471 }, phone)).toEqual({ x: 345, y: 22 })
+    })
+    it('moves into the visible stage, 40 px from its edges, when the badge is above the screen', () => {
+      const scrolled = { ...badge, top: -142 }
+      const canvas = { left: 0, top: -136, right: 375, bottom: 335 }
+      expect(flightPoint(scrolled, canvas, phone)).toEqual({ x: 335, y: 40 })
+    })
+    it('takes the middle of a visible part narrower than two margins', () => {
+      const canvas = { left: 0, top: -400, right: 375, bottom: 30 }
+      expect(flightPoint({ ...badge, top: -500 }, canvas, phone)).toEqual({ x: 335, y: 15 })
+    })
+    it('has no target for a hidden badge, no badge, or a stage wholly off screen', () => {
+      const canvas = { left: 0, top: 0, right: 375, bottom: 471 }
+      expect(flightPoint({ left: 0, top: 0, width: 0, height: 0 }, canvas, phone)).toBeUndefined()
+      expect(flightPoint(null, canvas, phone)).toBeUndefined()
+      expect(flightPoint(badge, { left: 0, top: -600, right: 375, bottom: -129 }, phone)).toBeUndefined()
+    })
   })
 })

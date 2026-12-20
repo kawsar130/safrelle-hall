@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { cartStore } from './state/cart'
-import { createAddToCartAnimation } from './stage/addToCartAnimation'
+import { ARRIVAL_SCALE, createAddToCartAnimation } from './stage/addToCartAnimation'
 
 // jsdom has no WebGL, so the 3D canvas is stubbed.
 const webgl = vi.hoisted(() => ({ available: true }))
@@ -96,6 +96,23 @@ describe('add-to-cart animation', () => {
     a.kill()
     expect(group.position.toArray()).toEqual([0, 0, 0])
     expect(group.scale.toArray()).toEqual([1, 1, 1])
+  })
+
+  it('arrives at the size it is given, or at ARRIVAL_SCALE by default', () => {
+    // The flight phase ends 0.53 s into the 0.99 s timeline, just before the drop into the cart.
+    const arrivalProgress = 0.52 / 0.99
+    for (const [given, expected] of [
+      [undefined, ARRIVAL_SCALE],
+      [0.07, 0.07],
+    ] as const) {
+      const group = new THREE.Group()
+      const a = createAddToCartAnimation(group, shadowMesh(), true)
+      a.play(new THREE.Vector3(0.3, 0.3, 0), given)
+      // Top-level timelines only: seeking each nested tween on its own would mix the steps.
+      gsap.globalTimeline.getChildren(false, false, true).forEach((t) => t.progress(arrivalProgress))
+      expect(group.scale.x).toBeCloseTo(expected, 2)
+      a.kill()
+    }
   })
 
   it('restores the shadow when the flight is killed', () => {

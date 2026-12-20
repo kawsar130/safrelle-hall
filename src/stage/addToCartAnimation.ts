@@ -1,19 +1,22 @@
 import gsap from 'gsap'
 import * as THREE from 'three'
 
-export type AddToCartAnimation = { play(to?: THREE.Vector3): void; kill(): void }
+export type AddToCartAnimation = {
+  /** `arrivalScale` is the bottle's size at the cart, as a share of its rest scale (default ARRIVAL_SCALE). */
+  play(to?: THREE.Vector3, arrivalScale?: number): void
+  kill(): void
+}
 
 /** Where the flight goes when no target is given: up and to the right of the rest position. */
 const DEFAULT_OFFSET = new THREE.Vector3(0.25, 0.3, 0)
-/** The bottle's size, as a share of its rest scale, when it reaches the cart. */
+/** The bottle's size, as a share of its rest scale, when it reaches the cart from the normal view. */
 export const ARRIVAL_SCALE = 0.16
 /** Length of the jump from the cart back to the rest position: one millisecond, so in effect a cut. */
 const SNAP_S = 0.001
 
 /**
  * The bottle lifts a little, then shrinks and arcs so that its origin ends at `to` (in the target's
- * parent space) while its
- * shadow fades; then a bottle settles back in place and the shadow returns.
+ * parent space) while its shadow fades; then a bottle settles back in place and the shadow returns.
  * Only position and scale move: the frame loop owns the rotation.
  * The pose the target has, and the opacity the shadow has, when this is created are the rest values.
  */
@@ -41,7 +44,7 @@ export function createAddToCartAnimation(
   const scaled = (k: number) => ({ x: rest.scale.x * k, y: rest.scale.y * k, z: rest.scale.z * k })
 
   return {
-    play(to) {
+    play(to, arrivalScale = ARRIVAL_SCALE) {
       if (!enabled) return
       stop()
       restore()
@@ -60,7 +63,7 @@ export function createAddToCartAnimation(
       tl.to(target.position, { x: end.x, duration: 0.45, ease: 'power1.out' })
       tl.to(target.position, { y: end.y, duration: 0.45, ease: 'power2.in' }, '<')
       tl.to(target.position, { z: end.z, duration: 0.45, ease: 'power1.out' }, '<')
-      tl.to(target.scale, { ...scaled(ARRIVAL_SCALE), duration: 0.45, ease: 'power2.out' }, '<')
+      tl.to(target.scale, { ...scaled(arrivalScale), duration: 0.45, ease: 'power2.out' }, '<')
       tl.to(shadowMaterial, { opacity: 0, duration: 0.45 }, '<')
       // Into the cart.
       tl.to(target.scale, { ...scaled(0.01), duration: 0.06 })

@@ -8,7 +8,7 @@ import { cartStore } from '../state/cart'
 import { selectionStore, useSelection } from '../state/selection'
 import { ZoomButton } from '../ui/ZoomButton'
 import { createStage, type Stage } from './createStage'
-import { frameCenterX } from './framing'
+import { flightPoint, frameCenterX } from './framing'
 import { parseTestMode } from './testMode'
 
 // The gradient's centre comes from the layout, so the glow sits behind the bottle wherever it is framed.
@@ -17,6 +17,15 @@ const STAGE_CENTER_X = 'var(--stage-center-x, 50%)'
 const KEY_TURN_RAD = Math.PI / 12
 const HINT_SHOWN_MS = 8000
 const HINT_FADE_MS = 600
+
+/** Where the add-to-cart flight ends on screen: the cart badge, kept inside the part of the stage on screen. */
+const flightTarget = (canvas: HTMLCanvasElement) => {
+  const badge = document.querySelector('[data-cart-target]')
+  return flightPoint(badge ? badge.getBoundingClientRect() : null, canvas.getBoundingClientRect(), {
+    width: window.innerWidth,
+    height: window.innerHeight,
+  })
+}
 
 const hintText = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? 'Swipe to turn' : 'Drag to turn'
@@ -108,14 +117,7 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
     })
     const stopCart = cartStore.subscribe((state, prev) => {
       if (state.addCount <= prev.addCount) return
-      // The bottle flies to the cart badge's centre, if there is a badge on the page.
-      const badge = document.querySelector('[data-cart-target]')
-      if (!badge) {
-        stage.playAddToCart()
-        return
-      }
-      const box = badge.getBoundingClientRect()
-      stage.playAddToCart({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
+      stage.playAddToCart(flightTarget(canvas))
     })
     const stageElement = stageRef.current!
     const applyFrame = () => {

@@ -610,6 +610,42 @@ test('adding while looking closer still ends at rest', async ({ page }, testInfo
   expectAtRest(await sample(page), rest)
 })
 
+test('the arriving bottle is small in the closer view too', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  const rest = await sample(page)
+  await page.getByRole('button', { name: 'Look closer' }).click()
+  await page.waitForTimeout(1200)
+  const canvas = (await page.getByTestId('stage-canvas').boundingBox())!
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  const small = (await sampleBoxes(page)).filter(({ scale }) => scale < 0.3 * rest.scale)
+  const arriving = small.filter(({ box }) => box.bottom - box.top <= 140 && box.top >= canvas.y - 8)
+  expect(arriving.length).toBeGreaterThanOrEqual(1)
+})
+
+test('a phone scrolled to the end keeps the flight on screen', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone only')
+  await page.goto('/')
+  await rendered(page)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForTimeout(300)
+  // The page must really be scrolled, with the badge above the screen, for this test to mean anything.
+  expect((await page.locator('[data-cart-target]').boundingBox())!.y).toBeLessThan(0)
+  await page.getByRole('button', { name: 'Add to cart' }).tap()
+  const viewport = page.viewportSize()!
+  const flying = (await sampleBoxes(page)).filter(({ scale }) => scale > 0.05)
+  expect(flying.length).toBeGreaterThanOrEqual(1)
+  for (const { box } of flying) {
+    const x = (box.left + box.right) / 2
+    const y = (box.top + box.bottom) / 2
+    expect(x).toBeGreaterThanOrEqual(0)
+    expect(x).toBeLessThanOrEqual(viewport.width)
+    expect(y).toBeGreaterThanOrEqual(0)
+    expect(y).toBeLessThanOrEqual(viewport.height)
+  }
+})
+
 test('adding during a variant turn still ends at rest', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'desktop only')
   await page.goto('/')
