@@ -175,7 +175,7 @@ test('the label is filtered for sharp angles', async ({ page }, testInfo) => {
 test('no face of the bottle is blown out to white', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'desktop only')
   for (const variant of ['early-harvest', 'late-harvest']) {
-    for (const yaw of [0, 60, 110, 180, 250, 300]) {
+    for (const yaw of [0, 70, 110, 160, 250, 340]) {
       await openStage(page, `variant=${variant}&yaw=${yaw}`)
       const fraction = await blownFraction(page)
       test.info().annotations.push({ type: 'blown', description: `${variant} yaw ${yaw}: ${(fraction * 100).toFixed(2)}%` })

@@ -15,11 +15,11 @@ export function bounds(page: Page, objectName?: string): Promise<ScreenRect> {
 
 /**
  * Renders one frame and returns the share of pixels inside the bottle's screen bounds whose red,
- * green and blue are all 250 or more. Read straight from the WebGL context, right after the render.
+ * green and blue are all at or above `threshold`. Read straight from the WebGL context, right after the render.
  */
-export async function blownFraction(page: Page): Promise<number> {
+export async function blownFraction(page: Page, threshold = 235): Promise<number> {
   const rect = await bounds(page)
-  return page.evaluate((b) => {
+  return page.evaluate(({ b, threshold }) => {
     const renderer = window.__renderer__!
     renderer.render(window.scene!, window.__THREE_CAMERA__!)
     const gl = renderer.getContext()
@@ -38,8 +38,8 @@ export async function blownFraction(page: Page): Promise<number> {
     gl.readPixels(left, canvas.height - bottom, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
     let blown = 0
     for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] >= 250 && pixels[i + 1] >= 250 && pixels[i + 2] >= 250) blown += 1
+      if (pixels[i] >= threshold && pixels[i + 1] >= threshold && pixels[i + 2] >= threshold) blown += 1
     }
     return blown / (width * height)
-  }, rect)
+  }, { b: rect, threshold })
 }
