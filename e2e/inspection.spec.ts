@@ -209,3 +209,55 @@ test('no face of the bottle is blown out to white', async ({ page }, testInfo) =
     }
   }
 })
+
+const nextFrame = (page: Page) =>
+  page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+
+const canvasBox = async (page: Page) => (await page.getByTestId('stage-canvas').boundingBox())!
+
+function expectInside(b: { left: number; top: number; right: number; bottom: number }, box: { x: number; y: number; width: number; height: number }) {
+  expect(b.left).toBeGreaterThanOrEqual(box.x)
+  expect(b.right).toBeLessThanOrEqual(box.x + box.width)
+  expect(b.top).toBeGreaterThanOrEqual(box.y)
+  expect(b.bottom).toBeLessThanOrEqual(box.y + box.height)
+}
+
+test('the bottle sits in the middle of the free space', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await openStage(page, '')
+  const b = await bounds(page)
+  expect(Math.abs((b.left + b.right) / 2 - 942)).toBeLessThanOrEqual(12)
+  const fill = (b.bottom - b.top) / 900
+  expect(fill).toBeGreaterThanOrEqual(0.6)
+  expect(fill).toBeLessThanOrEqual(0.67)
+})
+
+test('the bottle fills the phone stage', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone only')
+  await openStage(page, '')
+  const b = await bounds(page)
+  const box = await canvasBox(page)
+  const fill = (b.bottom - b.top) / box.height
+  expect(fill).toBeGreaterThanOrEqual(0.8)
+  expect(fill).toBeLessThanOrEqual(0.9)
+  expectInside(b, box)
+  expect(Math.abs((b.left + b.right) / 2 - (box.x + box.width / 2))).toBeLessThanOrEqual(6)
+  expect(Math.abs((b.top + b.bottom) / 2 - (box.y + box.height / 2))).toBeLessThanOrEqual(6)
+})
+
+test('re-frames when the layout changes', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await openStage(page, '')
+  await page.setViewportSize({ width: 800, height: 1000 })
+  await nextFrame(page)
+  const stacked = await bounds(page)
+  const box = await canvasBox(page)
+  expectInside(stacked, box)
+  expect(Math.abs((stacked.left + stacked.right) / 2 - (box.x + box.width / 2))).toBeLessThanOrEqual(8)
+  expect(Math.abs((stacked.top + stacked.bottom) / 2 - (box.y + box.height / 2))).toBeLessThanOrEqual(8)
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await nextFrame(page)
+  const wide = await bounds(page)
+  expect(Math.abs((wide.left + wide.right) / 2 - 942)).toBeLessThanOrEqual(12)
+})

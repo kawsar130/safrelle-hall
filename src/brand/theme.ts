@@ -34,8 +34,9 @@ export function stageBackground(category: string): { inner: string; outer: strin
 /**
  * The stage background as a CSS gradient, for the stage container and the no-WebGL fallback.
  * `createBackgroundGradient` in src/stage/studio.ts draws the same gradient for the 3D scene; keep them in step.
+ * `centerX` is any CSS length or percentage; the stage passes `var(--stage-center-x, 50%)` so the glow follows the bottle.
  */
-export function stageBackgroundCss(category: string): string {
+export function stageBackgroundCss(category: string, centerX = '50%'): string {
   const { inner, outer } = stageBackground(category)
-  return `radial-gradient(circle at 50% 45%, ${inner}, ${outer} 75%)`
+  return `radial-gradient(circle at ${centerX} 45%, ${inner}, ${outer} 75%)`
 }

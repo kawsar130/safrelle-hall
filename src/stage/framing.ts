@@ -6,6 +6,17 @@ export function cameraDistanceForFill(objectHeightM: number, fovDeg: number, fil
   return objectHeightM / fill / 2 / Math.tan(halfFov)
 }
 
+/**
+ * Where the bottle's centre goes, as a share (0–1) of the canvas width: halfway across the part
+ * the panel leaves free. `insetLeftPx` is how much of the canvas the panel covers from the left.
+ * Kept between 0.5 and 0.85 so the bottle never leaves the right side of a narrow canvas.
+ */
+export function frameCenterX(canvasWidthPx: number, insetLeftPx: number): number {
+  if (canvasWidthPx <= 0) return 0.5
+  const centre = (insetLeftPx + canvasWidthPx) / 2 / canvasWidthPx
+  return Math.min(0.85, Math.max(0.5, centre))
+}
+
 export type ScreenRect = { left: number; top: number; right: number; bottom: number }
 
 /** Projects the eight corners of `box` through `camera` and returns their bounds in the pixel space of `rect`. */

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { cameraDistanceForFill, projectBounds } from './framing'
+import { cameraDistanceForFill, frameCenterX, projectBounds } from './framing'
 import { buildStudioRig } from './studio'
 import { parseTestMode } from './testMode'
 
@@ -36,5 +36,10 @@ describe('inspection stage', () => {
     expect((b.left + b.right) / 2).toBeCloseTo(500, 0)
     expect(b.bottom - b.top).toBeGreaterThan(590)
     expect(b.bottom - b.top).toBeLessThan(630)
+  })
+  it('centres the bottle in the space the panel leaves free', () => {
+    expect(frameCenterX(1440, 444)).toBeCloseTo(0.654, 3)
+    expect(frameCenterX(375, 0)).toBe(0.5)
+    expect(frameCenterX(500, 444)).toBe(0.85)
   })
 })

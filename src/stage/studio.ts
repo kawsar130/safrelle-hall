@@ -86,17 +86,22 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
 
 /**
  * The stage gradient as a scene background, so the glass has something to refract.
- * Same as the container's CSS (`stageBackgroundCss` in src/brand/theme.ts): a circle centred at 50% / 45%, `inner` in the middle, `outer` from 75%.
- * Built for one aspect ratio; make a new one when the canvas changes shape.
+ * Same as the container's CSS (`stageBackgroundCss` in src/brand/theme.ts): a circle centred at `centerX` / 45%,
+ * `inner` in the middle, `outer` from 75%. `centerX` is a share (0–1) of the width and follows the bottle.
+ * Built for one aspect ratio and centre; make a new one when either changes.
  */
-export function createBackgroundGradient(colours: { inner: string; outer: string }, aspect: number): THREE.CanvasTexture {
+export function createBackgroundGradient(
+  colours: { inner: string; outer: string },
+  aspect: number,
+  centerX = 0.5,
+): THREE.CanvasTexture {
   const width = 512
   const height = Math.max(1, Math.round(width / aspect))
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')!
-  const cx = width * 0.5
+  const cx = width * centerX
   const cy = height * 0.45
   // CSS `circle` defaults to `farthest-corner`.
   const radius = Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))

@@ -28,8 +28,13 @@ export type StageOptions = {
 
 export type StageStats = { calls: number; triangles: number; frameMs: number; level: number; renderer: string }
 
+/** Where the bottle sits: its centre at `centerX` (0–1) of the canvas width, its height `fill` (0–1) of the canvas height. */
+export type StageFrame = { centerX: number; fill: number }
+
 export type Stage = {
   setVariant(v: Variant): void
+  /** Moves the camera so the bottle fills `fill` of the height and shifts the picture so its centre is at `centerX`. */
+  setFrame(frame: StageFrame): void
   playAddToCart(): void
   resize(): void
   stats(): StageStats
@@ -104,7 +109,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const camera = new THREE.PerspectiveCamera(FOV_DEG, 1, 0.01, 10)
   camera.name = 'inspection-camera'
   const midHeight = dims.heightM / 2
-  camera.position.set(0, midHeight, cameraDistanceForFill(dims.heightM, FOV_DEG, FILL))
+  let frame: StageFrame = { centerX: 0.5, fill: FILL }
+  camera.position.set(0, midHeight, cameraDistanceForFill(dims.heightM, FOV_DEG, frame.fill))
   camera.lookAt(0, midHeight, 0)
 
   const addToCart = createAddToCartAnimation(bottle, !opts.reducedMotion && !test.enabled)
@@ -195,15 +201,19 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     },
   })
 
+  // Sizes the renderer and applies the current frame. The view offset slides the picture sideways
+  // without turning the camera, so the bottle is still seen straight on, just off-centre; it lives in
+  // the projection matrix, so projected bounds stay true. The gradient behind it moves with it.
   function resize(): void {
     const width = canvas.clientWidth
     const height = canvas.clientHeight
     if (width === 0 || height === 0) return
     renderer.setSize(width, height, false)
     camera.aspect = width / height
+    camera.setViewOffset(width, height, (0.5 - frame.centerX) * width, 0, width, height)
     camera.updateProjectionMatrix()
     background?.dispose()
-    background = createBackgroundGradient(backgroundColours, width / height)
+    background = createBackgroundGradient(backgroundColours, width / height, frame.centerX)
     scene.background = background
   }
   const observer = new ResizeObserver(resize)
@@ -222,6 +232,12 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const stage: Stage = {
     setVariant(v) {
       setBottleVariant(bottle, v, loadTexture)
+    },
+    setFrame(next) {
+      if (next.centerX === frame.centerX && next.fill === frame.fill) return
+      frame = { ...next }
+      camera.position.z = cameraDistanceForFill(dims.heightM, FOV_DEG, frame.fill)
+      resize()
     },
     playAddToCart() {
       addToCart.play()

@@ -16,9 +16,15 @@ body {
   overflow: hidden;
 }
 
+/* The stage tells the 3D view where the bottle goes: the panel covers the first 444 px
+   (left 32 + width 380 + a 32 px gap), the bottle sits halfway across the rest and fills 62% of the
+   height. The background gradient is centred at the same x. */
 .stage {
   position: absolute;
   inset: 0;
+  --stage-inset-left: 444px;
+  --stage-fill: 0.62;
+  --stage-center-x: calc((444px + 100%) / 2);
 }
 
 .stage-canvas {
@@ -233,6 +239,9 @@ body {
     position: relative;
     inset: auto;
     height: 60svh;
+    --stage-inset-left: 0px;
+    --stage-fill: 0.84;
+    --stage-center-x: 50%;
   }
 
   .panel {
