@@ -1,13 +1,24 @@
-export function CartBadge({ count }: { count: number }) {
-  // The key restarts the CSS bump on every change of the count.
+import type { Ref } from 'react'
+
+type Props = { count: number; open: boolean; onToggle: () => void; ref?: Ref<HTMLButtonElement> }
+
+/** The button stays mounted when the count changes, so it keeps focus and the stage can aim at it. */
+export function CartBadge({ count, open, onToggle, ref }: Props) {
   return (
-    <div
-      key={count}
+    <button
+      ref={ref}
+      type="button"
       data-cart-target
-      className={count > 0 ? 'cart-badge cart-badge-bump' : 'cart-badge'}
+      className="cart-badge"
       aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
+      aria-expanded={open}
+      aria-controls="cart-panel"
+      onClick={onToggle}
     >
-      <span aria-hidden="true">{count}</span>
-    </div>
+      {/* The key restarts the CSS bump on every change of the count. */}
+      <span key={count} className={count > 0 ? 'cart-badge-face cart-badge-bump' : 'cart-badge-face'} aria-hidden="true">
+        {count}
+      </span>
+    </button>
   )
 }

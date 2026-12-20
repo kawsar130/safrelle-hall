@@ -643,3 +643,31 @@ test('the add motion is visible on a phone', async ({ page }, testInfo) => {
     expect(canvas.bottom).toBeLessThanOrEqual(viewport.height)
   }
 })
+
+test('the cart shows, changes and empties', async ({ page }, testInfo) => {
+  await page.goto('/')
+  await rendered(page)
+  const add = page.getByRole('button', { name: 'Add to cart' })
+  await add.click()
+  await add.click()
+  await page.getByRole('button', { name: 'Cart, 2 items' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Cart' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('$76.00').first()).toBeVisible()
+  if (testInfo.project.name === 'phone') {
+    const box = (await dialog.boundingBox())!
+    const viewport = page.viewportSize()!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+  }
+  await dialog.getByRole('button', { name: 'Increase quantity' }).click()
+  await expect(dialog.getByText('$114.00').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cart, 3 items' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Remove' }).click()
+  await expect(dialog.getByText('Your cart is empty.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cart, 0 items' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})

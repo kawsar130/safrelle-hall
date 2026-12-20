@@ -9,8 +9,16 @@ export type CartState = {
   /** Goes up by one on every successful add; the stage watches it to play the animation. */
   addCount: number
   add(productId: string, variantId: string): void
+  /** Sets a line's quantity: 0 removes it, above 99 becomes 99, a line not in the cart is left alone. Throws RangeError unless the quantity is an integer of 0 or more. */
+  setQuantity(productId: string, variantId: string, quantity: number): void
+  remove(productId: string, variantId: string): void
   reset(): void
 }
+
+export const MAX_QUANTITY = 99
+
+const isLine = (l: CartLine, productId: string, variantId: string): boolean =>
+  l.productId === productId && l.variantId === variantId
 
 export const cartStore = createStore<CartState>()((set, get) => ({
   lines: [],
@@ -28,6 +36,25 @@ export const cartStore = createStore<CartState>()((set, get) => ({
         : [...lines, { productId, variantId, quantity: 1 }],
       addCount: addCount + 1,
     })
+  },
+  setQuantity(productId, variantId, quantity) {
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      throw new RangeError(`Quantity must be a whole number of 0 or more, got ${quantity}`)
+    }
+    const capped = Math.min(quantity, MAX_QUANTITY)
+    const { lines } = get()
+    if (!lines.some((l) => isLine(l, productId, variantId))) return
+    set({
+      lines:
+        capped === 0
+          ? lines.filter((l) => !isLine(l, productId, variantId))
+          : lines.map((l) => (isLine(l, productId, variantId) ? { ...l, quantity: capped } : l)),
+    })
+  },
+  remove(productId, variantId) {
+    const { lines } = get()
+    if (!lines.some((l) => isLine(l, productId, variantId))) return
+    set({ lines: lines.filter((l) => !isLine(l, productId, variantId)) })
   },
   reset() {
     set({ lines: [], addCount: 0 })

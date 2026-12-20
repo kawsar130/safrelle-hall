@@ -1,14 +1,15 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import './App.css'
 import { sound } from './audio/sound'
 import { PALETTE } from './brand/theme'
 import { getProduct } from './data/catalog'
 import { isWebGLAvailable } from './device/webgl'
-import { cartStore, selectCount, useCart } from './state/cart'
+import { cartStore, selectCount, selectSubtotalUsd, useCart } from './state/cart'
 import { selectionStore, useSelection } from './state/selection'
 import { settingsStore, useSettings } from './state/settings'
 import { StageCanvas } from './stage/StageCanvas'
 import { CartBadge } from './ui/CartBadge'
+import { CartPanel } from './ui/CartPanel'
 import { MuteButton } from './ui/MuteButton'
 import { NoWebGLFallback } from './ui/NoWebGLFallback'
 import { ProductPanel } from './ui/ProductPanel'
@@ -27,6 +28,10 @@ export default function App() {
   const productId = useSelection((s) => s.productId)
   const variantId = useSelection((s) => s.variantId)
   const count = useCart(selectCount)
+  const lines = useCart((s) => s.lines)
+  const subtotalUsd = useCart(selectSubtotalUsd)
+  const [cartOpen, setCartOpen] = useState(false)
+  const badge = useRef<HTMLButtonElement>(null)
   const muted = useSettings((s) => s.muted)
   // The check makes a throwaway WebGL context, so it runs once per page load.
   const [hasWebGL] = useState(isWebGLAvailable)
@@ -45,6 +50,30 @@ export default function App() {
     events.forEach((name) => document.addEventListener(name, unlock))
     return stopListening
   }, [])
+
+  const closeCart = useCallback(() => {
+    setCartOpen(false)
+    badge.current?.focus()
+  }, [])
+
+  // Escape and a press outside close the cart. Both listeners exist only while it is open, and the
+  // press listener neither prevents the default nor stops propagation: a press on the bottle still starts a drag.
+  useEffect(() => {
+    if (!cartOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeCart()
+    }
+    const onPress = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest('#cart-panel, [data-cart-target]')) return
+      closeCart()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPress)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPress)
+    }
+  }, [cartOpen, closeCart])
 
   useEffect(() => {
     sound.setMuted(settingsStore.getState().muted)
@@ -69,7 +98,16 @@ export default function App() {
       />
       <div className="top-right">
         <MuteButton muted={muted} onToggle={() => settingsStore.getState().toggleMuted()} />
-        <CartBadge count={count} />
+        <CartBadge ref={badge} count={count} open={cartOpen} onToggle={() => (cartOpen ? closeCart() : setCartOpen(true))} />
+        {cartOpen && (
+          <CartPanel
+            lines={lines}
+            subtotalUsd={subtotalUsd}
+            onSetQuantity={(p, v, q) => cartStore.getState().setQuantity(p, v, q)}
+            onRemove={(p, v) => cartStore.getState().remove(p, v)}
+            onClose={closeCart}
+          />
+        )}
       </div>
       <footer className="credit">A concept store.</footer>
     </main>
