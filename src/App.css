@@ -25,6 +25,8 @@ body {
   --stage-inset-left: 444px;
   --stage-fill: 0.62;
   --stage-center-x: calc((444px + 100%) / 2);
+  /* Space the label keeps clear at the stage's top and bottom in the closer view. */
+  --stage-closer-inset: 0px;
 }
 
 .stage-canvas {
@@ -263,6 +265,8 @@ body {
     --stage-inset-left: 0px;
     --stage-fill: 0.84;
     --stage-center-x: 50%;
+    /* The top buttons end about 60 px down; 8 px of air below them. */
+    --stage-closer-inset: 68px;
   }
 
   .panel {

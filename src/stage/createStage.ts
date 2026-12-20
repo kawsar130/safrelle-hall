@@ -9,7 +9,7 @@ import { createRotationModel } from '../engine/rotationModel'
 import { createZoomModel } from '../engine/zoomModel'
 import { createAddToCartAnimation } from './addToCartAnimation'
 import { bottleDimensions } from './bottleGeometry'
-import { cameraPose, projectBounds, type ScreenRect } from './framing'
+import { cameraPose, closerLabelFill, projectBounds, type ScreenRect } from './framing'
 import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
 import { createPointerGesture, type PointerInput } from './pointerGesture'
 import { createBackgroundGradient, createContactShadow, createStudioEnvironment, createStudioLights } from './studio'
@@ -31,8 +31,12 @@ export type StageOptions = {
 
 export type StageStats = { calls: number; triangles: number; frameMs: number; level: number; renderer: string }
 
-/** Where the bottle sits: its centre at `centerX` (0–1) of the canvas width, its height `fill` (0–1) of the canvas height. */
-export type StageFrame = { centerX: number; fill: number }
+/**
+ * Where the bottle sits: its centre at `centerX` (0–1) of the canvas width, its height `fill` (0–1) of
+ * the canvas height. In the closer view the label keeps `closerInsetPx` (default 0) clear at the
+ * canvas's top and bottom, for the buttons laid over the stage.
+ */
+export type StageFrame = { centerX: number; fill: number; closerInsetPx?: number }
 
 export type Stage = {
   setVariant(v: Variant): void
@@ -121,8 +125,10 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   zoom.set(test.enabled && test.zoom === true)
   let zoomValue = zoom.update(0)
   // Moving the camera leaves its projection, and so the view offset from `resize`, untouched.
+  // The label's share of the height in the closer view; set from the canvas's height by resize() and setFrame().
+  let closerFill = closerLabelFill(canvas.clientHeight, frame.closerInsetPx ?? 0)
   function placeCamera(): void {
-    const pose = cameraPose(dims, FOV_DEG, frame.fill, camera.aspect, zoomValue)
+    const pose = cameraPose(dims, FOV_DEG, frame.fill, closerFill, camera.aspect, zoomValue)
     camera.position.set(0, pose.y, pose.z)
     camera.lookAt(0, pose.y, 0)
   }
@@ -257,6 +263,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     camera.setViewOffset(width, height, (0.5 - frame.centerX) * width, 0, width, height)
     camera.updateProjectionMatrix()
     // The closer view depends on the stage's shape.
+    closerFill = closerLabelFill(height, frame.closerInsetPx ?? 0)
     placeCamera()
     background?.dispose()
     background = createBackgroundGradient(backgroundColours, width / height, frame.centerX)
@@ -280,9 +287,15 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       setBottleVariant(bottle, v, loadTexture)
     },
     setFrame(next) {
-      if (next.centerX === frame.centerX && next.fill === frame.fill) return
+      if (
+        next.centerX === frame.centerX &&
+        next.fill === frame.fill &&
+        (next.closerInsetPx ?? 0) === (frame.closerInsetPx ?? 0)
+      )
+        return
       frame = { ...next }
       // Placed here too, as resize() does nothing while the canvas has no size.
+      closerFill = closerLabelFill(canvas.clientHeight, frame.closerInsetPx ?? 0)
       placeCamera()
       resize()
     },

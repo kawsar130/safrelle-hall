@@ -83,8 +83,9 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
       const style = getComputedStyle(stageElement)
       const insetLeft = parseFloat(style.getPropertyValue('--stage-inset-left')) || 0
       const fill = parseFloat(style.getPropertyValue('--stage-fill'))
+      const closerInsetPx = parseFloat(style.getPropertyValue('--stage-closer-inset')) || 0
       if (!(fill > 0 && fill <= 1)) return
-      stage.setFrame({ centerX: frameCenterX(canvas.clientWidth, insetLeft), fill })
+      stage.setFrame({ centerX: frameCenterX(canvas.clientWidth, insetLeft), fill, closerInsetPx })
     }
     const layoutObserver = new ResizeObserver(applyFrame)
     layoutObserver.observe(stageElement)
