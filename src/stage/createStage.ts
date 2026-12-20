@@ -7,7 +7,7 @@ import { frozenClock, realClock } from '../engine/clock'
 import { createLoop } from '../engine/loop'
 import { createRotationModel } from '../engine/rotationModel'
 import { createZoomModel } from '../engine/zoomModel'
-import { createAddToCartAnimation } from './addToCartAnimation'
+import { ARRIVAL_SCALE, createAddToCartAnimation } from './addToCartAnimation'
 import { bottleDimensions } from './bottleGeometry'
 import { cameraPose, clientToWorld, closerLabelFill, projectBounds, type ScreenRect } from './framing'
 import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
@@ -155,6 +155,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
 
   // The bottle's rest position, in its parent's space: the flight starts and ends here.
   const restPosition = bottle.position.clone()
+  // The group's origin is the bottle's base, and it scales about it. Its height at rest, in its parent's units.
+  const restHeight = dims.heightM * bottle.scale.y
   const addToCart = createAddToCartAnimation(bottle, shadow, !opts.reducedMotion && !test.enabled)
 
   // Input: dragging turns the bottle through the spring model.
@@ -349,7 +351,10 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       const restWorld = parent.localToWorld(restPosition.clone())
       const fallbackWorld = restWorld.clone().add(new THREE.Vector3(0.25, 0.3, 0))
       const world = clientToWorld(camera, canvas.getBoundingClientRect(), toClient.x, toClient.y, restWorld.z, fallbackWorld)
-      addToCart.play(parent.worldToLocal(world))
+      // Aim the bottle's centre, not its base, at the point: the base goes half the arrival height lower.
+      const base = parent.worldToLocal(world)
+      base.y -= (restHeight * ARRIVAL_SCALE) / 2
+      addToCart.play(base)
     },
     setZoom,
     zoomed: () => zoom.closer(),

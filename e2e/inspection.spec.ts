@@ -518,11 +518,13 @@ const sample = (page: Page) =>
 /** Samples the flight every 50 ms for 600 ms, in the page, with the canvas's box each time. */
 const sampleFlight = (page: Page) =>
   page.evaluate(async () => {
-    const out: { s: FlightSample; canvas: { left: number; top: number; right: number; bottom: number } }[] = []
+    type Rect = { left: number; top: number; right: number; bottom: number }
+    const out: { s: FlightSample; canvas: Rect; box: Rect }[] = []
     for (let t = 0; t <= 600; t += 50) {
       const product = window.scene!.getObjectByName('product')!
       const shadow = window.scene!.getObjectByName('contact-shadow') as any
       const box = document.querySelector('canvas')!.getBoundingClientRect()
+      const productBox = window.__stage!.screenBounds()
       out.push({
         s: {
           x: product.position.x,
@@ -532,6 +534,7 @@ const sampleFlight = (page: Page) =>
           shadow: shadow.material.opacity,
         },
         canvas: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
+        box: productBox,
       })
       await new Promise((r) => setTimeout(r, 50))
     }
@@ -555,6 +558,39 @@ test('the bottle flies toward the cart and comes back', async ({ page }, testInf
   // The sampling took about 600 ms; wait until 1.6 s after the click.
   await page.waitForTimeout(1000)
   expectAtRest(await sample(page), rest)
+})
+
+/** Samples the product's on-screen box and scale every 30 ms for 520 ms, in the page. */
+const sampleBoxes = (page: Page) =>
+  page.evaluate(async () => {
+    const out: { scale: number; box: { left: number; top: number; right: number; bottom: number } }[] = []
+    for (let t = 0; t <= 520; t += 30) {
+      out.push({ scale: window.scene!.getObjectByName('product')!.scale.x, box: window.__stage!.screenBounds() })
+      await new Promise((r) => setTimeout(r, 30))
+    }
+    return out
+  })
+
+test('the flying bottle stays in frame and reaches the badge', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  const canvas = (await page.getByTestId('stage-canvas').boundingBox())!
+  const badge = (await page.locator('[data-cart-target]').boundingBox())!
+  const badgeX = badge.x + badge.width / 2
+  const badgeY = badge.y + badge.height / 2
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  const samples = await sampleBoxes(page)
+  for (const { scale, box } of samples) {
+    if (scale <= 0.05) continue
+    expect(box.top).toBeGreaterThanOrEqual(canvas.y - 8)
+    expect(box.right).toBeLessThanOrEqual(canvas.x + canvas.width + 8)
+  }
+  const near = samples.filter(({ scale, box }) => {
+    if (scale < 0.14 || scale > 0.3) return false
+    return Math.hypot((box.left + box.right) / 2 - badgeX, (box.top + box.bottom) / 2 - badgeY) <= 80
+  })
+  expect(near.length).toBeGreaterThanOrEqual(1)
 })
 
 test('adding while looking closer still ends at rest', async ({ page }, testInfo) => {
@@ -593,9 +629,12 @@ test('the add motion is visible on a phone', async ({ page }, testInfo) => {
   await page.goto('/')
   await rendered(page)
   await page.evaluate(() => window.scrollTo(0, 0))
+  const canvasTop = (await page.getByTestId('stage-canvas').boundingBox())!.y
   await page.getByRole('button', { name: 'Add to cart' }).click()
   const flight = await sampleFlight(page)
   expect(Math.min(...flight.map((f) => f.s.scale))).toBeLessThan(0.3)
+  // The flying bottle stays inside the top of the stage.
+  for (const f of flight) if (f.s.scale > 0.05) expect(f.box.top).toBeGreaterThanOrEqual(canvasTop - 8)
   const viewport = page.viewportSize()!
   for (const { canvas } of flight) {
     expect(canvas.left).toBeGreaterThanOrEqual(0)
