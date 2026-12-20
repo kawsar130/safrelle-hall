@@ -22,7 +22,7 @@ The tasks below are kept as they were written. These are the places where the bu
 - Q7: in the stacked layout a 68 px inset (`--stage-closer-inset`) keeps the label clear of the top buttons. Tests check a gap of at least 6 px.
 - Q8: the smallest print on the label stays unreadable on a phone, even in the closer view. Pinch zoom is out of scope.
 - Q9: the inset is ignored when it would leave the label less than half the stage height. The camera then does not pan either.
-- Q10: the frame-rate test fails on this Mac at low battery (about 33.3 ms against 33 ms). It is the machine, not the code. Run it on mains power.
+- Q10: on low battery the full browser ran even a blank page at about 33.3 ms per frame (most likely its battery saver; likely, not proven). The frame-rate test used to fail then. Since the final review's fix wave, it compares the stage with the display's own frame interval, so it passes there with a "display capped" note. One run on mains power is still wanted, to confirm the stage holds the 33 ms budget at a full 60 frames per second.
 - Q11: a variant turn is quiet (no ticks) until the visitor's next input. The plan's speed gate was removed.
 - Q12: in "Add to cart" the bottle's centre is aimed at the badge. It shrinks early and rises late (scale `power2.out`, y `power2.in`, x `power1.out`). A test requires it to stay in frame.
 - Q13: a press outside the cart returns focus to the badge only when focus would otherwise be lost.
