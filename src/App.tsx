@@ -9,6 +9,7 @@ import { selectionStore, useSelection } from './state/selection'
 import { settingsStore, useSettings } from './state/settings'
 import { StageCanvas } from './stage/StageCanvas'
 import { CartBadge } from './ui/CartBadge'
+import { cartLabel } from './ui/cartLabel'
 import { CartPanel } from './ui/CartPanel'
 import { MuteButton } from './ui/MuteButton'
 import { NoWebGLFallback } from './ui/NoWebGLFallback'
@@ -31,6 +32,8 @@ export default function App() {
   const lines = useCart((s) => s.lines)
   const subtotalUsd = useCart(selectSubtotalUsd)
   const [cartOpen, setCartOpen] = useState(false)
+  // What the status region says: empty on the first render, then the badge's name after each change of the count.
+  const [cartStatus, setCartStatus] = useState('')
   const badge = useRef<HTMLButtonElement>(null)
   const muted = useSettings((s) => s.muted)
   // The check makes a throwaway WebGL context, so it runs once per page load.
@@ -85,6 +88,16 @@ export default function App() {
     }
   }, [cartOpen, closeCart])
 
+  // A button whose name changes is not announced, so a status region outside the badge says the new count.
+  useEffect(
+    () =>
+      cartStore.subscribe((state, prev) => {
+        const next = selectCount(state)
+        if (next !== selectCount(prev)) setCartStatus(cartLabel(next))
+      }),
+    [],
+  )
+
   useEffect(() => {
     sound.setMuted(settingsStore.getState().muted)
     return settingsStore.subscribe((state) => sound.setMuted(state.muted))
@@ -119,6 +132,9 @@ export default function App() {
           />
         )}
       </div>
+      <span role="status" className="visually-hidden">
+        {cartStatus}
+      </span>
       <footer className="credit">A concept store.</footer>
     </main>
   )

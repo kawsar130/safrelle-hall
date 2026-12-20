@@ -438,6 +438,21 @@ body {
   color: var(--parchment);
 }
 
+/* Read by screen readers, never seen: the cart status and the stage's key help. Out of the layout
+   flow, so the page looks exactly the same with or without it. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Narrow screens and portrait (phones, tablets): stage on top at 58svh, panel below in normal flow,
    page scrolls. The buy block stays fixed at the bottom of the screen; the details scroll under it.
    See decisions.md, 2026-12-20 (R13). */

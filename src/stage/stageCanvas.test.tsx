@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -60,5 +60,43 @@ describe('stage canvas', () => {
     await userEvent.keyboard('{ArrowRight}')
     expect(turnBy).toHaveBeenCalledWith(Math.PI / 12)
     expect(screen.queryByTestId('stage-hint')).not.toBeInTheDocument()
+  })
+
+  it('tells keyboard users what the keys do, and a held Enter or Space toggles only once', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const turnBy = vi.fn()
+    const setZoom = vi.fn()
+    createStageMock.mockImplementation(() => ({
+      setVariant: vi.fn(),
+      setFrame: vi.fn(),
+      playAddToCart: vi.fn(),
+      turnBy,
+      setZoom,
+      zoomed: () => false,
+      resize: vi.fn(),
+      stats: vi.fn(),
+      screenBounds: vi.fn(),
+      dispose: vi.fn(),
+    }))
+    render(<App />)
+    const canvas = screen.getByRole('application', { name: 'Koroneiki Extra Virgin Olive Oil, 3D view' })
+    expect(canvas).toHaveAccessibleDescription('Arrow keys turn the bottle. Enter or Space looks closer.')
+    // Mounting the stage sets the starting view once.
+    setZoom.mockClear()
+    fireEvent.keyDown(canvas, { key: 'Enter' })
+    expect(setZoom).toHaveBeenCalledTimes(1)
+    fireEvent.keyDown(canvas, { key: 'Enter', repeat: true })
+    fireEvent.keyDown(canvas, { key: ' ', repeat: true })
+    expect(setZoom).toHaveBeenCalledTimes(1)
+    // Arrow keys keep turning while held.
+    fireEvent.keyDown(canvas, { key: 'ArrowRight' })
+    fireEvent.keyDown(canvas, { key: 'ArrowRight', repeat: true })
+    expect(turnBy).toHaveBeenCalledTimes(2)
   })
 })

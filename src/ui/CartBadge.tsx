@@ -1,4 +1,5 @@
 import type { Ref } from 'react'
+import { cartLabel } from './cartLabel'
 
 type Props = { count: number; open: boolean; onToggle: () => void; ref?: Ref<HTMLButtonElement> }
 
@@ -10,7 +11,7 @@ export function CartBadge({ count, open, onToggle, ref }: Props) {
       type="button"
       data-cart-target
       className="cart-badge"
-      aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
+      aria-label={cartLabel(count)}
       aria-expanded={open}
       aria-controls="cart-panel"
       onClick={onToggle}

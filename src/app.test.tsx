@@ -35,6 +35,25 @@ describe('add to cart in the app', () => {
   })
 })
 
+describe('the cart count for screen readers', () => {
+  it('is silent at first, then announces every change of the count', async () => {
+    render(<App />)
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+    // The region is not part of the badge, so the badge's name stays its own.
+    expect(screen.getByRole('button', { name: 'Cart, 0 items' })).not.toContainElement(status)
+    await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
+    expect(status).toHaveTextContent(/^Cart, 1 item$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
+    expect(status).toHaveTextContent(/^Cart, 2 items$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Cart, 2 items' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
+    expect(status).toHaveTextContent(/^Cart, 1 item$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(status).toHaveTextContent(/^Cart, 0 items$/)
+  })
+})
+
 const note = 'The 3D view needs WebGL. You can still add this product to your cart.'
 
 describe('WebGL fallback in the app', () => {

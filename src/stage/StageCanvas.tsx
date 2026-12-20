@@ -153,6 +153,8 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
       dismissHint()
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
+      // A held key toggles once; arrow keys, above, keep turning while held.
+      if (e.repeat) return
       toggleCloser()
     }
   }
@@ -165,9 +167,13 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
         className="stage-canvas"
         role="application"
         aria-label={`${getProduct(productId).name}, 3D view`}
+        aria-describedby="stage-keys"
         tabIndex={0}
         onKeyDown={onKeyDown}
       />
+      <p id="stage-keys" className="visually-hidden">
+        Arrow keys turn the bottle. Enter or Space looks closer.
+      </p>
       {hint !== 'gone' && (
         <p className="stage-hint" data-testid="stage-hint" data-fading={hint === 'fading' ? 'true' : undefined}>
           {hintLabel}
