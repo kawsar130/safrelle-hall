@@ -19,7 +19,17 @@ A target is an image a milestone must match. When a feature is built, an agent t
 
 ## Regression baselines
 
-Separate from the targets above. Regression baselines live in `e2e/baselines/` and are compared by `e2e/visual.spec.ts` (run with `npx playwright test e2e/visual.spec.ts --grep @visual`). They are taken in test mode (`?test=1`), on this Mac's GPU, so they are valid on this Mac only. They catch unwanted change; they do not say the look is right. The current baselines show the stand-in bottle. Approved look targets are saved to this folder in plan 1B, on the Blender bottle.
+Separate from the targets above. Regression baselines live in `e2e/baselines/` and are compared by `e2e/visual.spec.ts` (run with `npx playwright test e2e/visual.spec.ts --grep @visual`). They are taken in test mode (`?test=1`), on this Mac's GPU, so they are valid on this Mac only. They catch unwanted change; they do not say the look is right. The current baselines show the stand-in bottle. Each exists for the `desktop` (1440 × 900) and `phone` projects, as `<name>-desktop.png` and `<name>-phone.png`:
+
+| Name | View |
+| --- | --- |
+| `inspection-standin-early-harvest` | Front, early harvest |
+| `inspection-standin-late-harvest` | Front, late harvest |
+| `inspection-side` | Early harvest, turned 90° (`yaw=90`) |
+| `inspection-back` | Early harvest, turned 180° (`yaw=180`) |
+| `inspection-closer` | Early harvest, the closer view (`zoom=1`) |
+
+They were re-made on 2026-12-20 after the refinement pass and are not committed until the owner has looked. Approved look targets are saved to this folder in plan 1B, on the Blender bottle.
 
 ## Tools
 

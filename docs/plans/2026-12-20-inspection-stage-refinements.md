@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** not started. Written 2026-12-20 after the owner and the lead session both tried the Phase 1A build on desktop and phone sizes.
+**Status:** implemented, awaiting the owner's review. Written 2026-12-20 after the owner and the lead session both tried the Phase 1A build on desktop and phone sizes.
 
 **Goal:** Make the inspection stage feel finished to use: truer colour, a sharper label, a balanced layout, a way to look closer, clear hints that the bottle can be turned, an add-to-cart motion that goes to the cart, a cart you can open, and a phone layout that fits one screen.
 
@@ -11,6 +11,21 @@
 **Tech Stack:** As Phase 1A: Node 24, TypeScript, Vite, three 0.187.0 (`WebGLRenderer`), React 19 (interface only), Zustand, GSAP (authored timelines only), Vitest + Testing Library, Playwright on the real GPU.
 
 **Spec:** The twelve findings in the table below, plus the documents Phase 1A was built from: [the Phase 1A plan](2026-12-06-inspection-stage.md) (its Global Constraints still bind), [the Phase 1A review notes](2026-12-20-phase-1a-review-notes.md), [decisions.md](../decisions.md), [brand-bible.md](../brand/brand-bible.md), [lighting.md](../scene/lighting.md) and sections 1.5 and 1.6 of [the game-quality research](../research/2026-12-20-aaa-web-game-quality.md).
+
+## As built: differences from this plan
+
+The tasks below are kept as they were written. These are the places where the build differs from them (rulings Q4 to Q13 in the progress ledger).
+
+- Q4: the white-face test uses a channel threshold of 235 (not 250) and yaws 0, 70, 110, 160, 250 and 340. The plan's test could not fail on the defect.
+- Q5: the rim panel is at × 2 (it was × 8). A pale band on one side face near 160° and 340°, and a fainter front rim, are accepted until plan 1B.
+- Q6: the closer view is not "2.4 ×". It frames the label: 74% of the stage height and at most 85% of its width. Its tests check ratios of the canvas height, not a fixed factor.
+- Q7: in the stacked layout a 68 px inset (`--stage-closer-inset`) keeps the label clear of the top buttons. Tests check a gap of at least 6 px.
+- Q8: the smallest print on the label stays unreadable on a phone, even in the closer view. Pinch zoom is out of scope.
+- Q9: the inset is ignored when it would leave the label less than half the stage height. The camera then does not pan either.
+- Q10: the frame-rate test fails on this Mac at low battery (about 33.3 ms against 33 ms). It is the machine, not the code. Run it on mains power.
+- Q11: a variant turn is quiet (no ticks) until the visitor's next input. The plan's speed gate was removed.
+- Q12: in "Add to cart" the bottle's centre is aimed at the badge. It shrinks early and rises late (scale `power2.out`, y `power2.in`, x `power1.out`). A test requires it to stay in frame.
+- Q13: a press outside the cart returns focus to the badge only when focus would otherwise be lost.
 
 ## What this plan fixes
 

@@ -1,19 +1,31 @@
 import { expect, test } from '@playwright/test'
+import { openStage } from './helpers'
 
 // Regression screenshots in test mode, on this Mac's GPU. Run with --grep @visual.
 for (const variant of ['early-harvest', 'late-harvest']) {
   test(`inspection stand-in, ${variant} @visual`, async ({ page }) => {
-    await page.goto(`/?test=1&variant=${variant}`)
-    await page.locator('canvas[data-rendered="true"]').waitFor()
+    await openStage(page, `variant=${variant}`)
     await expect(page).toHaveScreenshot(`inspection-standin-${variant}.png`)
+  })
+}
+
+// Other views of the early-harvest bottle: turned to the side, to the back, and the closer view.
+const views = [
+  { name: 'side', query: 'yaw=90' },
+  { name: 'back', query: 'yaw=180' },
+  { name: 'closer', query: 'zoom=1' },
+]
+for (const view of views) {
+  test(`inspection ${view.name} view @visual`, async ({ page }) => {
+    await openStage(page, `variant=early-harvest&${view.query}`)
+    await expect(page).toHaveScreenshot(`inspection-${view.name}.png`)
   })
 }
 
 // Not a comparison: saves both tone mappers for the owner to look at. The choice is made in plan 1B.
 test('saves tone previews @visual', async ({ page }, testInfo) => {
   for (const tone of ['agx', 'neutral']) {
-    await page.goto(`/?test=1&tone=${tone}`)
-    await page.locator('canvas[data-rendered="true"]').waitFor()
+    await openStage(page, `tone=${tone}`)
     await page.screenshot({ path: `test-results/provisional/tone-${tone}-${testInfo.project.name}.png` })
   }
 })

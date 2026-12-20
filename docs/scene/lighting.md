@@ -13,7 +13,7 @@ Status: draft, 2026-12-06. The store is lit like a cellar at evening: warm, low,
 | Ceiling | Few, small spotlights, aimed at products | Pools of light, no flat even light |
 | Reflections | One interior HDRI from Poly Haven as the environment map | Gives glass and brass believable reflections |
 | Shadows | Baked; no real-time shadows in the store | Performance |
-| Tone mapping | AgX or ACES Filmic in Three.js | Keeps highlights on glass and brass from blowing out |
+| Tone mapping | (Inspection stage: Neutral, provisional until plan 1B.) AgX or ACES Filmic in Three.js | Keeps highlights on glass and brass from blowing out |
 | Post effects | Subtle bloom on brass and lights, light vignette | No depth of field while walking |
 
 Contrast target: the brightest product shelf about 4 stops brighter than the darkest aisle floor. The store should never look evenly lit.
@@ -26,11 +26,11 @@ The inspection stage is a separate lit "studio", following [ciao-product-stage.j
 | --- | --- |
 | Background | Soft gradient in the product's category colour (see the brand bible) |
 | Key light | Warm (3000 K) soft area light, upper left |
-| Rim light | Cool-neutral strip light behind, to outline glass edges |
+| Rim light | Cool-neutral strip light behind, to outline glass edges. After the 2026-12-20 retune: the environment panel `rim` is × 2 (it was × 8) and the direct `rim-light` is 2. A pale band on one side face near 160° and 340° and a fainter front rim are accepted until plan 1B |
 | Fill | Low, from the environment map |
 | Shadows | Soft contact shadow under the product (drei `ContactShadows` or baked) |
 | Depth of field | Allowed, very light, focused on the product |
-| Product size on screen | About 55–65% of screen height |
+| Product size on screen | The bottle is framed in the space beside the panel: 62% of the stage height side by side, 84% stacked (phones and portrait). The closer view fills 74% of the stage height with the label |
 
 ## Materials that sell "luxury"
 

@@ -48,22 +48,19 @@ Each one was a place where the plan was silent, wrong, or could not be followed.
 
 ## Left for later
 
+Items fixed by the [refinement pass](2026-12-20-inspection-stage-refinements.md) were removed from this list: the add button below the first phone screen, the floating badge and mute button, the favicon, the cart badge's missing role (it is now a button), and the cap passing behind the credit line (the old drop was replaced by the flight to the badge). New leftovers are in the section "Refinement pass (2026-12-20)" below.
+
 None of these blocks the merge. Each was judged "fix later" by the whole-branch review.
 
 **Look and feel (your call)**
 
-- "Add to cart" is below the first screen on a 375 × 812 phone; you scroll to it.
-- On phones the cart badge and mute button stay fixed and float over the light panel while scrolling.
 - The small row labels (VOLUME, ORIGIN, NOTE) are Stone on Parchment at about 3.2:1 contrast, below the 4.5:1 guideline.
-- During the add-to-cart drop, the bottle's cap passes behind the credit line.
 - The colour of the plain (non-transmission) glass, `#2F4A26`, was the implementer's choice.
-- The favicon is still the Vite template's logo.
 
 **Robustness**
 
 - If a pointer-up event is ever lost, the bottle cannot be grabbed again until reload (`src/stage/pointerGesture.ts`).
 - If the stage fails half-way through starting, the part that was built is not cleaned up, and the error is not logged (`src/stage/StageCanvas.tsx`).
-- The cart badge does not announce its count to screen readers; it needs `role="status"` (`src/ui/CartBadge.tsx`).
 - In iPhone Low Power Mode the screen runs at 30 frames a second, and the quality scaler will read that as "slow" and lower the resolution.
 - `validateCatalog` does not check that name, origin, fact and sizes exist.
 - The variant listener in `StageCanvas` assumes the product never changes; guard it when product switching arrives.
@@ -82,3 +79,104 @@ None of these blocks the merge. Each was judged "fix later" by the whole-branch 
 - `deno task checkpoint -- <label>` records the label as `--`; use `deno task checkpoint <label>`.
 
 **Dropped** (judged not worth doing): the lint config from the template; float arithmetic on whole-dollar prices; a shadowed `window` option name; a looser assertion in the labels test; a possible tick stutter exactly on a 15° boundary; error text for a geometry merge that plan 1B replaces; a texture loader that throws synchronously (the real one never does); a unit test for the background gradient (the screenshots guard it); asserting the placeholder sound numbers (recordings replace them).
+
+## Refinement pass (2026-12-20)
+
+The [refinement plan](2026-12-20-inspection-stage-refinements.md) changed colour, label sharpness, layout, the closer view, hints, the variant turn, the add-to-cart flight, the cart panel and the phone layout. Each of its 11 tasks was built by one implementer agent and checked by a reviewer.
+
+### Rulings Q1 to Q13
+
+| # | What was decided | Why | Cost if wrong |
+| --- | --- | --- | --- |
+| Q1 | Node 24 through the path prefix, as in Phase 1A | You asked for Node 24 for this project only | None |
+| Q2 | Visual checks use a throwaway Playwright script and screenshots in the work folder | The implementer agents have no browser window | None |
+| Q3 | Nobody listens to the sounds; you do, at the end | An agent cannot hear | A wrong-sounding change is found late; it is cheap to fix |
+| Q4 | The white-face test uses a channel threshold of 235 (not 250) and yaws 0, 70, 110, 160, 250 and 340 | The plan's version could not fail on the defect it was written for. The limit stays at 3% | None |
+| Q5 | The rim panel stays at × 2. The pale band that remains near 160° and 340° is accepted until plan 1B | It is a soft light reflected in a flat glass face. The real bottle's shape will change it. Dimming more loses the rim | The stand-in still flashes pale on one face. The front rim is fainter |
+| Q6 | The closer view frames the label (74% of the stage height, at most 85% of its width), not a fixed 2.4 × | A fixed factor over-zooms on phones, where the bottle already fills 84% | The plan's text is out of date; the docs record the real rule |
+| Q7 | In the stacked layout a 68 px inset keeps the label clear of the top buttons. Tests check a gap of at least 6 px | A gap of under one pixel would fail on smaller phones | The label is slightly smaller in the phone closer view |
+| Q8 | The smallest print on the label stays unreadable on a phone, even in the closer view | A toggle cannot fix it. Free pinch zoom is out of scope | You may want pinch zoom or a second zoom step later |
+| Q9 | The inset is ignored when it would leave the label under half the stage height. The camera then does not pan either | The inset exists to clear the top buttons, which sit far to the side on a short, wide stage | None known |
+| Q10 | The frame-rate failure is the machine, not the code | The Mac is on low battery. Full Chromium runs a blank page at 33.3 ms per frame; the headless shell runs it at 16.7 ms. The test also failed with Task 8's changes reverted. Most likely the browser's battery saver; likely, not proven | The frame-rate test cannot pass until the Mac is on mains power |
+| Q11 | A variant turn is quiet (no ticks) until the visitor's next input. The plan's speed gate was removed | The gate also dropped ticks for slow drags. The fix stays inside the spin path | A spring still settling after a spin never ticks. That is intended |
+| Q12 | The flight aims the bottle's centre at the badge. It shrinks early and rises late (scale `power2.out`, y `power2.in`, x `power1.out`). A test keeps it in frame and within 80 px of the badge | The plan's easing raised a full-size bottle out of the window | The plan's easing text is out of date; the docs record the real values |
+| Q13 | A press outside the cart returns focus to the badge only when focus would be lost (it is on `body`) | A browser test first proved the loss. A press on another control keeps focus there | None known |
+
+### Left for later
+
+A final review of the whole branch still follows. It may fix some of these items.
+
+**Rotation and sound**
+
+- The yaw option in the URL accepts forms such as `0x10` and `1e2`, and there is no test that a missing yaw leaves the key absent.
+- A grab followed by a variant change starts a second turn while the bottle is held.
+- On a touch screen the compatibility mouse-down event may arrive after the zero timeout, so a tap on plain ground could still leave focus on `body`. This is unverified, because the browser tests run on desktop only.
+
+**Closer view**
+
+- `applyFrame` falls back silently when the CSS custom properties are missing or invalid.
+- No test checks that the in-scene gradient and the CSS gradient share a centre, and there is no unit test for the `centerX` arguments.
+- The footer credit line is still centred on the window, not on the free space. In the desktop closer view it touches the bottle's edge.
+- The mouse wheel rule has no test. Ctrl + wheel over the canvas also blocks the browser's page zoom there.
+- Touch double-tap depends on the browser sending `dblclick`. The button is the fallback.
+- A new stage starts at zoom 0 for one frame before a carried-over closer view applies.
+- A mouse double-click plays the grab and release sounds twice.
+- The label's share of the stage jumps from 0.5 to 0.74 at a stage height of about 272 px (by ruling Q9).
+
+**Hint and keyboard**
+
+- Enter and Space on the canvas repeat while held, so the closer view flickers.
+- The `dismissHintRef` indirection is awkward, and the hint timer restarts if reduced motion flips.
+- No tests cover Enter and Space, the modifier-key guard, or `data-dragging` clearing on pointer cancel and on dispose. No failing test was run first for this task.
+
+**Add to cart**
+
+- A hidden badge (a 0 × 0 box) sends the flight to the top-left corner of the page, and a badge scrolled off the screen sends it out of frame. A 0 × 0 box should mean "no badge", and the target could be clamped to the canvas.
+- The 0.45 s badge bump delay also applies when nothing flies (fallback page, test mode).
+- `clientToWorld`'s default fallback only suits a bottle at the origin.
+- The `SNAP_S` comment should say it exists so the timeline can be seeked, and a JSDoc comment has a stray line wrap.
+- A resize or zoom during the flight leaves it aimed at the old point.
+- The in-frame test's sampling window is narrow and could be flaky on a slow machine.
+- No unit test plays two real `play` calls in a row.
+
+**Cart**
+
+- `add` is not capped at 99, and "Increase quantity" becomes disabled while it has focus at 99.
+- Escape ignores `defaultPrevented`.
+- No tests cover listener removal, focus staying put when the count changes with the panel open, or a `NaN` in the store.
+- `aria-controls` names an id that is absent while the panel is closed.
+
+**Phone layout**
+
+- The fixed buy block's last 8 px of padding sit below the fold on an 812 × 375 screen. The button is still reachable.
+- The favicon's "SH" falls back to Georgia, because favicons cannot load web fonts. Convert it to paths when the labels are done.
+- `index.html` has no `viewport-fit=cover`, so the safe-area padding is always 16 px.
+
+**Tests**
+
+- The white-face test runs 12 cases in one test and stops at the first failure.
+- The quality scaler has no unit test for a fast streak that completes at level 0, or for `reset()` clearing the fast streak.
+- The hidden-tab browser test could be flaky on a very slow machine.
+- The two slow-drag tests move faster than the removed speed gate, so they would not catch it coming back.
+- A second test call in `ui.test.tsx` gained the new required props. No assertion changed, but the implementer did not report it.
+- A unit test uses a 20 ms time-based wait.
+- No test covers a variant change after the swap but before the spin settles, or a sway after a turn. One test uses a loose `toBeCloseTo` and one has `before - 0` noise.
+
+### For the owner to check
+
+Look items the reviews marked for your look:
+
+- The front rim of the stand-in is fainter than before (ruling Q5), and one side face still shows a pale band near 160° and 340°.
+- The fixed buy block on a phone is opaque Parchment, while the panel is 92%, so it reads as a slightly lighter band.
+- On a phone the drag hint overlaps the bottle's base and its shadow slightly.
+- The add-to-cart flight goes sideways first and then up, an L-shaped curve. Is it what you want?
+- On a phone the cart panel is 92% Parchment, so the bottle shows through faintly and the panel covers the top half of it.
+
+Things nobody could check:
+
+- The sounds. Nobody has heard them: grab, release, the ticks while turning, "Add to cart". Check mute, and mute after a reload.
+- A real phone: frame rate, swipe to rotate, scroll past the bottle, double-tap, the closer view, the cart panel, sound after the first tap.
+- Neutral is the default tone mapper only provisionally. Plan 1B confirms it on the real bottle.
+- The smallest print on the label (about 4 CSS px tall on a phone) stays unreadable even in the closer view (ruling Q8). Decide if you want pinch zoom or a second zoom step.
+- Re-run the tests on mains power. The test `keeps a playable frame rate` fails on this Mac at low battery (about 33.3 ms against a 33 ms budget, on both projects). The browser caps itself at 30 frames per second (ruling Q10).
+- The regression baselines in `e2e/baselines/` are not committed. Look at them first.
