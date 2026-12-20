@@ -16,5 +16,7 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [scene/lighting.md](scene/lighting.md) | Store and inspection-stage lighting, material settings |
 | [targets/README.md](targets/README.md) | Screenshots each milestone must match |
 | [research/immersive-web-patterns.md](research/immersive-web-patterns.md) | Study of five immersive websites and what to borrow |
-
+| [research/2026-12-20-aaa-web-game-quality.md](research/2026-12-20-aaa-web-game-quality.md) | What AAA games do and what a browser can do, engine comparison, performance budgets, virality examples, and the recommended engine, roadmap and open decisions |
+| [research/2026-12-20-agentic-development-workflow.md](research/2026-12-20-agentic-development-workflow.md) | How agents should build this: practices, the agent team and its review gates, where swarming helps, which plugins to use |
+| [prerequisites.md](prerequisites.md) | Checklist of software, packages, MCP servers and settings, with what is installed on this Mac and the install command for what is missing |
 Folders still to fill: `brand/assets/labels/` (label SVGs), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).
