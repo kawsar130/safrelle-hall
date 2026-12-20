@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { cameraDistanceForFill, cameraPose, frameCenterX, projectBounds } from './framing'
+import { cameraDistanceForFill, cameraPose, closerLabelFill, frameCenterX, projectBounds } from './framing'
 import { buildStudioRig } from './studio'
 import { parseTestMode } from './testMode'
 
@@ -59,5 +59,18 @@ describe('inspection stage', () => {
   it('reads the zoom test option', () => {
     expect(parseTestMode('?test=1&zoom=1').zoom).toBe(true)
     expect(parseTestMode('?test=1').zoom).toBeUndefined()
+  })
+  it('keeps the closer label clear of the top buttons only where the stage has room', () => {
+    expect(closerLabelFill(429, 68)).toBeCloseTo(293 / 429, 6)
+    expect(closerLabelFill(217, 68)).toBe(0.74)
+    expect(closerLabelFill(429, 0)).toBe(0.74)
+    expect(closerLabelFill(0, 68)).toBeGreaterThan(0)
+  })
+  it('neither zooms nor pans when the closer view would not be closer', () => {
+    const dims = { heightM: 0.275, labelCenterYM: 0.0891, labelHeightM: 0.1188, labelWidthM: 0.054, depthM: 0.058 }
+    const far = cameraPose(dims, 30, 0.84, 0.05, 0.8, 0),
+      near = cameraPose(dims, 30, 0.84, 0.05, 0.8, 1)
+    expect(near.z).toBe(far.z)
+    expect(near.y).toBe(far.y)
   })
 })

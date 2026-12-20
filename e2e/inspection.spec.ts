@@ -336,6 +336,30 @@ test('reduced motion jumps to the closer view', async ({ page }, testInfo) => {
   expect(share).toBeLessThanOrEqual(0.78)
 })
 
+const intersects = (r: ScreenRectLike, box: { x: number; y: number; width: number; height: number }) =>
+  r.left < box.x + box.width && r.right > box.x && r.top < box.y + box.height && r.bottom > box.y
+
+type ScreenRectLike = { left: number; top: number; right: number; bottom: number }
+
+test('the closer view works on a landscape phone', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop browser at a phone-landscape size')
+  await page.setViewportSize({ width: 812, height: 375 })
+  await openStage(page, '')
+  const first = height(await bounds(page, 'label'))
+  await page.getByRole('button', { name: 'Look closer' }).click()
+  await page.waitForTimeout(1200)
+  const label = await bounds(page, 'label')
+  const share = height(label) / (await canvasBox(page)).height
+  test.info().annotations.push({ type: 'share', description: `812x375: ${share.toFixed(3)}` })
+  expect(share).toBeGreaterThanOrEqual(0.66)
+  expect(share).toBeLessThanOrEqual(0.78)
+  expect(height(label)).toBeGreaterThanOrEqual(first * 1.5)
+  for (const target of [page.getByRole('button', { name: 'Mute sound' }), page.getByLabel(/^Cart, /)]) {
+    const box = (await target.boundingBox())!
+    expect(intersects(label, box), `label ${JSON.stringify(label)} against ${JSON.stringify(box)}`).toBe(false)
+  }
+})
+
 test('the closer view clears the top buttons', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'phone only')
   await openStage(page, 'zoom=1')
@@ -343,6 +367,7 @@ test('the closer view clears the top buttons', async ({ page }, testInfo) => {
     const label = await bounds(page, 'label')
     for (const target of [page.getByRole('button', { name: 'Mute sound' }), page.getByLabel(/^Cart, /)]) {
       const box = (await target.boundingBox())!
+      expect(intersects(label, box), `${size}: label ${JSON.stringify(label)} against ${JSON.stringify(box)}`).toBe(false)
       const sideways = label.left < box.x + box.width && label.right > box.x
       if (!sideways) continue
       const gap = label.top - (box.y + box.height)

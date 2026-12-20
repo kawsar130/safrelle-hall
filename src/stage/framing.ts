@@ -15,9 +15,10 @@ export const CLOSER_LABEL_WIDTH_FILL = 0.85
  * Where the camera sits for a zoom value from 0 (normal) to 1 (closer). Normal: far enough for the
  * bottle to fill `fill` of the view, level with its middle. Closer: level with the label's centre and
  * near enough for the label to fill `closerFill` of the height (see `closerLabelFill`), or
- * CLOSER_LABEL_WIDTH_FILL of the width on a tall narrow stage, whichever is farther; never farther than
- * the normal view. `aspect` is the stage's width over its height. Both move linearly in `zoom`; the
- * camera looks straight ahead at (0, y, 0).
+ * CLOSER_LABEL_WIDTH_FILL of the width on a tall narrow stage, whichever is farther. `aspect` is the
+ * stage's width over its height. Both move linearly in `zoom`; the camera looks straight ahead at
+ * (0, y, 0). If that would not be closer than the normal view, the camera stays at the normal view for
+ * every `zoom`: no zoom, so no pan either.
  */
 export function cameraPose(
   dims: { heightM: number; labelCenterYM: number; labelHeightM: number; labelWidthM: number; depthM: number },
@@ -32,19 +33,23 @@ export function cameraPose(
   const byHeight = cameraDistanceForFill(dims.labelHeightM, fovDeg, closerFill)
   const byWidth = dims.labelWidthM / CLOSER_LABEL_WIDTH_FILL / 2 / (tanHalfFov * aspect)
   // Distances are measured from the label, which sits on the bottle's front face.
-  const near = Math.min(far, dims.depthM / 2 + Math.max(byHeight, byWidth))
+  const near = dims.depthM / 2 + Math.max(byHeight, byWidth)
   const midY = dims.heightM / 2
+  if (near >= far) return { y: midY, z: far }
   return { y: midY + (dims.labelCenterYM - midY) * zoom, z: far + (near - far) * zoom }
 }
 
 /**
  * How much of the stage's height the label may fill in the closer view: CLOSER_LABEL_FILL, less when
  * `closerInsetPx` at the top and bottom (kept clear for the buttons over the stage) leaves less room.
- * The label is centred, so it then ends exactly `closerInsetPx` from each edge.
+ * The label is centred, so it then ends exactly `closerInsetPx` from each edge. The inset applies only
+ * while it leaves the label at least half the stage: a stage that short is a wide landscape one,
+ * where the buttons sit far to the side of the label.
  */
 export function closerLabelFill(stageHeightPx: number, closerInsetPx: number): number {
   if (stageHeightPx <= 0) return CLOSER_LABEL_FILL
   const room = (stageHeightPx - 2 * closerInsetPx) / stageHeightPx
+  if (room < 0.5) return CLOSER_LABEL_FILL
   // A stage too short for the inset still gets a small label rather than a camera behind the bottle.
   return Math.max(0.05, Math.min(CLOSER_LABEL_FILL, room))
 }
