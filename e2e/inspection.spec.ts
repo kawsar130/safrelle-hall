@@ -671,3 +671,36 @@ test('the cart shows, changes and empties', async ({ page }, testInfo) => {
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
 })
+
+test('a press outside closes the cart and keeps focus', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await page.getByRole('button', { name: 'Cart, 1 item' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Cart' })
+  await expect(dialog).toBeVisible()
+  // The credit line ignores pointer events, so a press there lands on the focusable canvas; the product name is plain ground.
+  await page.getByRole('heading', { name: 'Koroneiki Extra Virgin Olive Oil' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Cart, 1 item' })).toBeFocused()
+})
+
+test('a press on another control closes the cart and leaves focus there', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await page.getByRole('button', { name: 'Cart, 1 item' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Cart' })
+  await expect(dialog).toBeVisible()
+  const late = page.getByRole('radio', { name: 'Late Harvest' })
+  await late.click()
+  await expect(dialog).toBeHidden()
+  await expect(late).toBeChecked()
+  const focus = await page.evaluate(() => ({
+    badge: document.activeElement?.hasAttribute('data-cart-target'),
+    body: document.activeElement === document.body,
+  }))
+  expect(focus).toEqual({ badge: false, body: false })
+})

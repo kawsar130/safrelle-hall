@@ -51,6 +51,10 @@ export default function App() {
     return stopListening
   }, [])
 
+  // The delayed focus after a press outside must outlive the effect below, which ends when the cart closes.
+  const pendingFocus = useRef<number>(undefined)
+  useEffect(() => () => window.clearTimeout(pendingFocus.current), [])
+
   const closeCart = useCallback(() => {
     setCartOpen(false)
     badge.current?.focus()
@@ -65,7 +69,13 @@ export default function App() {
     }
     const onPress = (e: PointerEvent) => {
       if (e.target instanceof Element && e.target.closest('#cart-panel, [data-cart-target]')) return
-      closeCart()
+      // Close at once. The browser's own focus change for this press runs after this handler, so the
+      // badge gets focus afterwards, and only if the press left focus on the page itself.
+      setCartOpen(false)
+      window.clearTimeout(pendingFocus.current)
+      pendingFocus.current = window.setTimeout(() => {
+        if (!document.activeElement || document.activeElement === document.body) badge.current?.focus()
+      }, 0)
     }
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onPress)

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import gsap from 'gsap'
 import * as THREE from 'three'
@@ -164,5 +164,21 @@ describe('the cart panel in the app', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
     expect(screen.getByText('Your cart is empty.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Close cart' })).toHaveFocus()
+  })
+
+  it('returns focus to the badge after a press on non-focusable ground, but not after a press on a control', async () => {
+    render(<App />)
+    const badge = screen.getByRole('button', { name: 'Cart, 0 items' })
+    await userEvent.click(badge)
+    await userEvent.click(document.body)
+    expect(screen.queryByRole('dialog', { name: 'Cart' })).not.toBeInTheDocument()
+    await waitFor(() => expect(badge).toHaveFocus())
+
+    await userEvent.click(badge)
+    const late = screen.getByRole('radio', { name: 'Late Harvest' })
+    await userEvent.click(late)
+    expect(screen.queryByRole('dialog', { name: 'Cart' })).not.toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(late).toHaveFocus()
   })
 })
