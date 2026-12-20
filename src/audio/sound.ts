@@ -70,6 +70,11 @@ export function createSound(makeContext: () => AudioContext = () => new AudioCon
     source.stop(start + 0.012)
   }
 
+  // Touch browsers may refuse the first resume, so every play tries again.
+  function resumeIfNeeded(): void {
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {})
+  }
+
   return {
     unlock() {
       try {
@@ -82,7 +87,7 @@ export function createSound(makeContext: () => AudioContext = () => new AudioCon
           master = out
         }
         // Browsers keep a new context suspended until a gesture; a refusal just leaves it silent.
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+        resumeIfNeeded()
       } catch {
         ctx = null
         master = null
@@ -91,6 +96,7 @@ export function createSound(makeContext: () => AudioContext = () => new AudioCon
     play(name) {
       if (!ctx || muted) return
       try {
+        resumeIfNeeded()
         if (name === 'tick') noiseBurst()
         else TONES[name].forEach(tone)
       } catch {

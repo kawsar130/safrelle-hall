@@ -89,9 +89,31 @@ describe('sound', () => {
   })
   it('survives a rejected resume without an unhandled rejection', async () => {
     const f = fake()
-    ;(f.ctx as unknown as { resume: () => Promise<void> }).resume = () => Promise.reject(new Error('blocked'))
+    const c = f.ctx as unknown as { state: string; resume: () => Promise<void> }
+    c.state = 'suspended'
+    let resumes = 0
+    c.resume = () => {
+      resumes++
+      return Promise.reject(new Error('blocked'))
+    }
     const s = createSound(() => f.ctx)
     expect(() => s.unlock()).not.toThrow()
+    expect(resumes).toBe(1)
+    await new Promise((r) => setTimeout(r, 0))
+  })
+  it('retries resume on play while the context is not running', async () => {
+    const f = fake()
+    const c = f.ctx as unknown as { state: string; resume: () => Promise<void> }
+    c.state = 'suspended'
+    let resumes = 0
+    c.resume = () => {
+      resumes++
+      return Promise.reject(new Error('blocked'))
+    }
+    const s = createSound(() => f.ctx)
+    s.unlock()
+    expect(() => s.play('grab')).not.toThrow()
+    expect(resumes).toBe(2)
     await new Promise((r) => setTimeout(r, 0))
   })
 })
