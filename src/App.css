@@ -196,3 +196,58 @@ body {
     animation: none;
   }
 }
+
+.stage-fallback {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.fallback-note {
+  max-width: 28ch;
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--parchment);
+}
+
+/* Phone: stage on top at 60svh, panel below in normal flow, page scrolls. */
+@media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+
+  .app {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+    background: var(--charcoal);
+  }
+
+  .stage {
+    position: relative;
+    inset: auto;
+    height: 60svh;
+  }
+
+  .panel {
+    position: static;
+    transform: none;
+    width: 100%;
+    border-radius: 0;
+  }
+
+  .top-right {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+  }
+
+  .credit {
+    position: static;
+    padding: 16px;
+  }
+}

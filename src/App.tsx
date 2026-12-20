@@ -1,14 +1,16 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import './App.css'
 import { sound } from './audio/sound'
 import { PALETTE } from './brand/theme'
 import { getProduct } from './data/catalog'
+import { isWebGLAvailable } from './device/webgl'
 import { cartStore, selectCount, useCart } from './state/cart'
 import { selectionStore, useSelection } from './state/selection'
 import { settingsStore, useSettings } from './state/settings'
 import { StageCanvas } from './stage/StageCanvas'
 import { CartBadge } from './ui/CartBadge'
 import { MuteButton } from './ui/MuteButton'
+import { NoWebGLFallback } from './ui/NoWebGLFallback'
 import { ProductPanel } from './ui/ProductPanel'
 
 // Brand colours reach the stylesheet as custom properties, so hex codes live only in theme.ts.
@@ -26,6 +28,10 @@ export default function App() {
   const variantId = useSelection((s) => s.variantId)
   const count = useCart(selectCount)
   const muted = useSettings((s) => s.muted)
+  // The check makes a throwaway WebGL context, so it runs once per page load.
+  const [hasWebGL] = useState(isWebGLAvailable)
+  const [contextLost, setContextLost] = useState(false)
+  const product = getProduct(productId)
 
   useEffect(() => {
     // Browsers allow sound only after a gesture, so the first press or key unlocks it.
@@ -45,9 +51,13 @@ export default function App() {
 
   return (
     <main className="app" style={themeVars}>
-      <StageCanvas onContextLost={() => {}} />
+      {hasWebGL && !contextLost ? (
+        <StageCanvas onContextLost={() => setContextLost(true)} />
+      ) : (
+        <NoWebGLFallback category={product.category} />
+      )}
       <ProductPanel
-        product={getProduct(productId)}
+        product={product}
         variantId={variantId}
         onSelectVariant={(id) => selectionStore.getState().selectVariant(id)}
         onAddToCart={() => {

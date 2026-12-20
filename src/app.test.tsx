@@ -9,7 +9,11 @@ import { createAddToCartAnimation } from './stage/addToCartAnimation'
 
 // jsdom has no WebGL, so the 3D canvas is stubbed.
 const webgl = vi.hoisted(() => ({ available: true }))
-vi.mock('./stage/StageCanvas', () => ({ StageCanvas: () => <div data-testid="stage" /> }))
+vi.mock('./stage/StageCanvas', () => ({
+  StageCanvas: (props: { onContextLost(): void }) => (
+    <button data-testid="stage" onClick={props.onContextLost} />
+  ),
+}))
 vi.mock('./device/webgl', () => ({ isWebGLAvailable: () => webgl.available }))
 
 beforeEach(() => {
@@ -28,6 +32,27 @@ describe('add to cart in the app', () => {
     await userEvent.click(btn)
     await userEvent.click(btn)
     expect(screen.getByLabelText('Cart, 2 items')).toBeInTheDocument()
+  })
+})
+
+const note = 'The 3D view needs WebGL. You can still add this product to your cart.'
+
+describe('WebGL fallback in the app', () => {
+  it('keeps the panel working without WebGL', async () => {
+    webgl.available = false
+    render(<App />)
+    expect(screen.getByText(note)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
+    expect(screen.getByLabelText('Cart, 1 item')).toBeInTheDocument()
+  })
+
+  it('falls back when the WebGL context is lost', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByTestId('stage'))
+    expect(screen.getByText(note)).toBeInTheDocument()
+    expect(screen.queryByTestId('stage')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
+    expect(screen.getByLabelText('Cart, 1 item')).toBeInTheDocument()
   })
 })
 
