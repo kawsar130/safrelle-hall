@@ -149,6 +149,11 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const frameTimes: number[] = []
   let lastFrameAt: number | null = null
   function measureFrame(): void {
+    // A hidden tab is not a slow GPU: feed nothing while hidden.
+    if (document.hidden) {
+      lastFrameAt = null
+      return
+    }
     const now = performance.now()
     if (lastFrameAt !== null) {
       const ms = now - lastFrameAt
@@ -165,6 +170,14 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     }
     lastFrameAt = now
   }
+
+  // When the tab comes back, start the quality window afresh and skip the first interval.
+  function onVisibilityChange(): void {
+    if (document.hidden) return
+    scaler?.reset()
+    lastFrameAt = null
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange)
 
   const loop = createLoop({
     clock: test.enabled ? frozenClock() : realClock(),
@@ -241,6 +254,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('pointercancel', onPointerUp)
       canvas.removeEventListener('webglcontextlost', onContextLost)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       delete canvas.dataset.rendered
       disposeBottle(bottle)
       environment.dispose()

@@ -31,6 +31,32 @@ test('works with reduced motion', async ({ page }) => {
   await expect(page.getByLabel('Cart, 1 item')).toBeVisible()
 })
 
+test('a hidden tab does not lower quality', async ({ page }) => {
+  await page.goto('/')
+  await rendered(page)
+  await page.waitForTimeout(1000)
+  const setHidden = (value: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, value)
+  // While "hidden", make every frame look 40 ms slower, so an unguarded stage would lower its level.
+  await page.evaluate(() => {
+    const real = performance.now.bind(performance)
+    let extra = 0
+    ;(window as any).__slowDown = (on: boolean) => {
+      performance.now = on ? () => real() + (extra += 40) : real
+    }
+  })
+  await setHidden(true)
+  await page.evaluate(() => (window as any).__slowDown(true))
+  await page.waitForTimeout(3000)
+  await page.evaluate(() => (window as any).__slowDown(false))
+  await setHidden(false)
+  await page.waitForTimeout(2000)
+  expect((await stats(page)).level).toBe(0)
+})
+
 test('survives a missing label', async ({ page }) => {
   const errors: Error[] = []
   page.on('pageerror', (e) => errors.push(e))
