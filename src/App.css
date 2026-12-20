@@ -92,6 +92,7 @@ body {
   margin: 0;
 }
 
+/* Variants and the add button. A plain block here; fixed to the screen's bottom in the stacked layout. */
 .panel-variants {
   display: flex;
   gap: 8px;
@@ -112,7 +113,11 @@ body {
 }
 
 .panel-variant span {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
   padding: 9px 12px;
   text-align: center;
   border: 1px solid var(--stone);
@@ -137,6 +142,7 @@ body {
 /* Saffron appears only here and in small highlights. */
 .panel-add {
   width: 100%;
+  min-height: 44px;
   padding: 14px 20px;
   border: 0;
   border-radius: 8px;
@@ -159,10 +165,10 @@ body {
 .mute-button {
   display: grid;
   place-items: center;
-  min-width: 40px;
-  height: 40px;
+  min-width: 44px;
+  height: 44px;
   box-sizing: border-box;
-  border-radius: 20px;
+  border-radius: 22px;
   background: color-mix(in srgb, var(--parchment) 92%, transparent);
   color: var(--charcoal);
   font-weight: 600;
@@ -219,8 +225,9 @@ body {
   color: var(--parchment);
 }
 
-/* Narrow screens and portrait (phones, tablets): stage on top at 60svh, panel below in normal flow,
-   page scrolls. See decisions.md, 2026-12-20 (R13). */
+/* Narrow screens and portrait (phones, tablets): stage on top at 58svh, panel below in normal flow,
+   page scrolls. The buy block stays fixed at the bottom of the screen; the details scroll under it.
+   See decisions.md, 2026-12-20 (R13). */
 @media (max-width: 1023px), (orientation: portrait) {
   html,
   body,
@@ -238,7 +245,9 @@ body {
   .stage {
     position: relative;
     inset: auto;
-    height: 60svh;
+    height: 58svh;
+    /* A whole number of pixels, so the panel's top edge never lands between two pixels. */
+    height: round(up, 58svh, 1px);
     --stage-inset-left: 0px;
     --stage-fill: 0.84;
     --stage-center-x: 50%;
@@ -251,10 +260,25 @@ body {
     max-height: none;
     overflow: visible;
     border-radius: 0;
+    padding-bottom: 0;
+  }
+
+  .panel-buy {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -32px;
+    background: var(--parchment);
+    padding: 12px 32px max(16px, env(safe-area-inset-bottom));
+    border-top: 1px solid color-mix(in srgb, var(--stone) 40%, transparent);
+  }
+
+  .panel-variants {
+    margin-bottom: 12px;
   }
 
   .top-right {
-    position: fixed;
+    position: absolute;
     top: 16px;
     right: 16px;
   }

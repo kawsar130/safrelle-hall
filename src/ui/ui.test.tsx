@@ -34,6 +34,15 @@ describe('product panel', () => {
   })
 })
 
+describe('buy block', () => {
+  it('keeps the variants and the add button in one buy block', () => {
+    render(<ProductPanel product={p} variantId="early-harvest" onSelectVariant={vi.fn()} onAddToCart={vi.fn()} />)
+    const block = screen.getByRole('radiogroup', { name: 'Variant' }).closest('.panel-buy')
+    expect(block).not.toBeNull()
+    expect(block).toContainElement(screen.getByRole('button', { name: 'Add to cart' }))
+  })
+})
+
 describe('cart badge and mute button', () => {
   it('labels the cart badge', () => {
     render(<CartBadge count={1} />)

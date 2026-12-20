@@ -261,3 +261,24 @@ test('re-frames when the layout changes', async ({ page }, testInfo) => {
   const wide = await bounds(page)
   expect(Math.abs((wide.left + wide.right) / 2 - 942)).toBeLessThanOrEqual(12)
 })
+
+test('everything needed to buy is on the first phone screen', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone only')
+  await openStage(page, '')
+  const canvas = await canvasBox(page)
+  const add = (await page.getByRole('button', { name: 'Add to cart' }).boundingBox())!
+  expect(add.y + add.height).toBeLessThanOrEqual(812)
+  expect(add.y).toBeGreaterThanOrEqual(canvas.y + canvas.height)
+  expectInside(await bounds(page), { x: 0, y: 0, width: 375, height: 812 })
+
+  const targets = [
+    page.getByRole('button', { name: 'Mute sound' }),
+    page.getByLabel(/^Cart, /),
+    ...(await page.getByRole('radio').all()),
+  ]
+  for (const target of targets) {
+    const box = (await target.boundingBox())!
+    expect(box.width).toBeGreaterThanOrEqual(44)
+    expect(box.height).toBeGreaterThanOrEqual(44)
+  }
+})

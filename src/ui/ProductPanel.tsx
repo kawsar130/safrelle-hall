@@ -28,23 +28,25 @@ export function ProductPanel({ product, variantId, onSelectVariant, onAddToCart 
             </div>
           ))}
       </dl>
-      <div className="panel-variants" role="radiogroup" aria-label="Variant">
-        {product.variants.map((v) => (
-          <label key={v.id} className="panel-variant">
-            <input
-              type="radio"
-              name="variant"
-              value={v.id}
-              checked={v.id === variantId}
-              onChange={() => onSelectVariant(v.id)}
-            />
-            <span>{v.name}</span>
-          </label>
-        ))}
+      <div className="panel-buy">
+        <div className="panel-variants" role="radiogroup" aria-label="Variant">
+          {product.variants.map((v) => (
+            <label key={v.id} className="panel-variant">
+              <input
+                type="radio"
+                name="variant"
+                value={v.id}
+                checked={v.id === variantId}
+                onChange={() => onSelectVariant(v.id)}
+              />
+              <span>{v.name}</span>
+            </label>
+          ))}
+        </div>
+        <button type="button" className="panel-add" onClick={onAddToCart}>
+          Add to cart
+        </button>
       </div>
-      <button type="button" className="panel-add" onClick={onAddToCart}>
-        Add to cart
-      </button>
     </section>
   )
 }
