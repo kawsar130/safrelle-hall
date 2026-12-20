@@ -9,7 +9,7 @@ import { createRotationModel } from '../engine/rotationModel'
 import { createZoomModel } from '../engine/zoomModel'
 import { createAddToCartAnimation } from './addToCartAnimation'
 import { bottleDimensions } from './bottleGeometry'
-import { cameraPose, closerLabelFill, projectBounds, type ScreenRect } from './framing'
+import { cameraPose, clientToWorld, closerLabelFill, projectBounds, type ScreenRect } from './framing'
 import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
 import { createPointerGesture, type PointerInput } from './pointerGesture'
 import { createBackgroundGradient, createContactShadow, createStudioEnvironment, createStudioLights } from './studio'
@@ -42,7 +42,8 @@ export type Stage = {
   setVariant(v: Variant): void
   /** Moves the camera so the bottle fills `fill` of the height and shifts the picture so its centre is at `centerX`. */
   setFrame(frame: StageFrame): void
-  playAddToCart(): void
+  /** Plays the add-to-cart flight toward the client position `toClient` (CSS pixels), or up and to the right without one. */
+  playAddToCart(toClient?: { x: number; y: number }): void
   /** Turns the bottle by `rad` around its upright axis, as a key press does. */
   turnBy(rad: number): void
   /** Turns the closer view of the label on or off. */
@@ -152,7 +153,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     pendingVariant = null
   }
 
-  const addToCart = createAddToCartAnimation(bottle, !opts.reducedMotion && !test.enabled)
+  // The bottle's rest position, in its parent's space: the flight starts and ends here.
+  const restPosition = bottle.position.clone()
+  const addToCart = createAddToCartAnimation(bottle, shadow, !opts.reducedMotion && !test.enabled)
 
   // Input: dragging turns the bottle through the spring model.
   const rotation = createRotationModel({ reducedMotion: opts.reducedMotion, idle: !test.enabled })
@@ -332,8 +335,21 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     turnBy(rad) {
       rotation.turnBy(rad)
     },
-    playAddToCart() {
-      addToCart.play()
+    playAddToCart(toClient) {
+      if (!toClient) {
+        addToCart.play()
+        return
+      }
+      // The flight ends where the screen point meets the plane through the bottle's rest position,
+      // facing the camera. The bottle's position is in its parent's space (the scene, at identity
+      // today), so the world point is converted into it.
+      const parent = bottle.parent ?? scene
+      parent.updateMatrixWorld()
+      camera.updateMatrixWorld()
+      const restWorld = parent.localToWorld(restPosition.clone())
+      const fallbackWorld = restWorld.clone().add(new THREE.Vector3(0.25, 0.3, 0))
+      const world = clientToWorld(camera, canvas.getBoundingClientRect(), toClient.x, toClient.y, restWorld.z, fallbackWorld)
+      addToCart.play(parent.worldToLocal(world))
     },
     setZoom,
     zoomed: () => zoom.closer(),

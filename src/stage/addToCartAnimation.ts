@@ -1,20 +1,33 @@
 import gsap from 'gsap'
-import type * as THREE from 'three'
+import * as THREE from 'three'
 
-export type AddToCartAnimation = { play(): void; kill(): void }
+export type AddToCartAnimation = { play(to?: THREE.Vector3): void; kill(): void }
+
+/** Where the flight goes when no target is given: up and to the right of the rest position. */
+const DEFAULT_OFFSET = new THREE.Vector3(0.25, 0.3, 0)
+/** Length of the jump from the cart back to the rest position: one millisecond, so in effect a cut. */
+const SNAP_S = 0.001
 
 /**
- * The bottle lifts a little, drops out of frame, then rises back in.
+ * The bottle lifts a little, then shrinks and arcs to `to` (in the target's parent space) while its
+ * shadow fades; then a bottle settles back in place and the shadow returns.
  * Only position and scale move: the frame loop owns the rotation.
- * The pose the target has when this is created is its rest pose.
+ * The pose the target has, and the opacity the shadow has, when this is created are the rest values.
  */
-export function createAddToCartAnimation(target: THREE.Object3D, enabled: boolean): AddToCartAnimation {
+export function createAddToCartAnimation(
+  target: THREE.Object3D,
+  shadow: THREE.Mesh,
+  enabled: boolean,
+): AddToCartAnimation {
   const rest = { position: target.position.clone(), scale: target.scale.clone() }
+  const shadowMaterial = shadow.material as THREE.Material
+  const restOpacity = shadowMaterial.opacity
   let timeline: gsap.core.Timeline | null = null
 
   function restore(): void {
     target.position.copy(rest.position)
     target.scale.copy(rest.scale)
+    shadowMaterial.opacity = restOpacity
   }
 
   function stop(): void {
@@ -22,13 +35,15 @@ export function createAddToCartAnimation(target: THREE.Object3D, enabled: boolea
     timeline = null
   }
 
+  const scaled = (k: number) => ({ x: rest.scale.x * k, y: rest.scale.y * k, z: rest.scale.z * k })
+
   return {
-    play() {
+    play(to) {
       if (!enabled) return
       stop()
       restore()
+      const end = to ?? rest.position.clone().add(DEFAULT_OFFSET)
       const { x, y, z } = rest.position
-      const s = rest.scale
       const tl = gsap.timeline({
         onComplete: () => {
           restore()
@@ -37,14 +52,21 @@ export function createAddToCartAnimation(target: THREE.Object3D, enabled: boolea
       })
       // Anticipation: a small lift.
       tl.to(target.position, { y: y + 0.01, duration: 0.08, ease: 'power1.out' })
-      // Drop, shrinking a little.
-      tl.to(target.position, { y: y - 0.08, duration: 0.35, ease: 'power2.in' })
-      tl.to(target.scale, { x: s.x * 0.9, y: s.y * 0.9, z: s.z * 0.9, duration: 0.35, ease: 'power2.in' }, '<')
-      // Out of frame.
-      tl.to(target.position, { y: y - 0.45, duration: 0.25, ease: 'power2.in' })
-      // Rise back in with a slight overshoot.
-      tl.to(target.position, { x, y, z, duration: 0.5, ease: 'back.out(1.4)' })
-      tl.to(target.scale, { x: s.x, y: s.y, z: s.z, duration: 0.5, ease: 'back.out(1.4)' }, '<')
+      // The flight: x speeds up while y slows down, so the path arcs up and over to the cart.
+      tl.to(target.position, { x: end.x, duration: 0.45, ease: 'power1.in' })
+      tl.to(target.position, { y: end.y, duration: 0.45, ease: 'power2.out' }, '<')
+      tl.to(target.position, { z: end.z, duration: 0.45, ease: 'power1.in' }, '<')
+      tl.to(target.scale, { ...scaled(0.16), duration: 0.45, ease: 'power2.in' }, '<')
+      tl.to(shadowMaterial, { opacity: 0, duration: 0.45 }, '<')
+      // Into the cart.
+      tl.to(target.scale, { ...scaled(0.01), duration: 0.06 })
+      // A bottle settles back in place, and its shadow with it. The jump back is a tween of SNAP_S rather
+      // than a zero-length one: zero-length tweens record and restore their start values in ways that
+      // depend on the direction of play, which breaks seeking.
+      tl.to(target.position, { x, y, z, duration: SNAP_S, ease: 'none' })
+      tl.to(target.scale, { ...scaled(0.86), duration: SNAP_S, ease: 'none' }, '<')
+      tl.to(target.scale, { ...scaled(1), duration: 0.4, ease: 'back.out(1.6)' })
+      tl.to(shadowMaterial, { opacity: restOpacity, duration: 0.4 }, '<')
       timeline = tl
     },
     kill() {

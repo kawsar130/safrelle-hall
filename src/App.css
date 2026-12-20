@@ -246,6 +246,8 @@ body {
 
 .cart-badge-bump {
   animation: cart-badge-bump 0.3s ease-out;
+  /* The bump lands as the bottle arrives from the stage. */
+  animation-delay: 0.45s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -255,6 +257,7 @@ body {
 
   .cart-badge-bump {
     animation: none;
+    animation-delay: 0s;
   }
 }
 

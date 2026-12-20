@@ -107,7 +107,15 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
       if (state.variantId !== prev.variantId) stage.setVariant(getVariant(product, state.variantId))
     })
     const stopCart = cartStore.subscribe((state, prev) => {
-      if (state.addCount > prev.addCount) stage.playAddToCart()
+      if (state.addCount <= prev.addCount) return
+      // The bottle flies to the cart badge's centre, if there is a badge on the page.
+      const badge = document.querySelector('[data-cart-target]')
+      if (!badge) {
+        stage.playAddToCart()
+        return
+      }
+      const box = badge.getBoundingClientRect()
+      stage.playAddToCart({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
     })
     const stageElement = stageRef.current!
     const applyFrame = () => {

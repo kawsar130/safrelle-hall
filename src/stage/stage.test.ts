@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { cameraDistanceForFill, cameraPose, closerLabelFill, frameCenterX, projectBounds } from './framing'
+import { cameraDistanceForFill, cameraPose, clientToWorld, closerLabelFill, frameCenterX, projectBounds } from './framing'
 import { buildStudioRig } from './studio'
 import { parseTestMode } from './testMode'
 
@@ -25,6 +25,14 @@ describe('inspection stage', () => {
     expect(parseTestMode('?test=1&yaw=90').yawDeg).toBe(90)
     expect(parseTestMode('?test=1&yaw=-45.5').yawDeg).toBe(-45.5)
     expect(parseTestMode('?test=1&yaw=abc').yawDeg).toBeUndefined()
+  })
+  it('finds the world point under a screen position', () => {
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 10)
+    camera.position.set(0, 0.1375, 0.855); camera.lookAt(0, 0.1375, 0); camera.updateMatrixWorld()
+    const rect = { left: 0, top: 0, width: 1000, height: 1000 }
+    const mid = clientToWorld(camera, rect, 500, 500)
+    expect(mid.x).toBeCloseTo(0, 5); expect(mid.y).toBeCloseTo(0.1375, 5); expect(mid.z).toBeCloseTo(0, 5)
+    expect(clientToWorld(camera, rect, 500, 0).y).toBeCloseTo(0.1375 + 0.855 * Math.tan(Math.PI / 12), 4)
   })
   it('projects the bottle box to screen pixels', () => {
     const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 10)

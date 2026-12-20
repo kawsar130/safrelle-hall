@@ -56,10 +56,13 @@ describe('WebGL fallback in the app', () => {
   })
 })
 
+const shadowMesh = () =>
+  new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5 }))
+
 describe('add-to-cart animation', () => {
   it('does not animate when disabled', () => {
     const spy = vi.spyOn(gsap, 'timeline')
-    createAddToCartAnimation(new THREE.Group(), false).play()
+    createAddToCartAnimation(new THREE.Group(), shadowMesh(), false).play()
     expect(spy).not.toHaveBeenCalled()
   })
 
@@ -67,7 +70,7 @@ describe('add-to-cart animation', () => {
     const kill = vi.fn()
     const chain = { to: () => chain, kill }
     vi.spyOn(gsap, 'timeline').mockReturnValue(chain as never)
-    const a = createAddToCartAnimation(new THREE.Group(), true)
+    const a = createAddToCartAnimation(new THREE.Group(), shadowMesh(), true)
     a.play()
     a.play()
     expect(kill).toHaveBeenCalledTimes(1)
@@ -77,7 +80,7 @@ describe('add-to-cart animation', () => {
     const group = new THREE.Group()
     group.position.set(0.1, 0.2, 0.3)
     group.scale.setScalar(1.5)
-    const a = createAddToCartAnimation(group, true)
+    const a = createAddToCartAnimation(group, shadowMesh(), true)
     a.play()
     gsap.globalTimeline.getChildren().forEach((t) => t.progress(1))
     expect(group.position.toArray()).toEqual([0.1, 0.2, 0.3])
@@ -86,11 +89,27 @@ describe('add-to-cart animation', () => {
 
   it('resets the pose when restarted mid-way and when killed', () => {
     const group = new THREE.Group()
-    const a = createAddToCartAnimation(group, true)
+    const a = createAddToCartAnimation(group, shadowMesh(), true)
     a.play()
     gsap.globalTimeline.getChildren().forEach((t) => t.progress(0.5))
     expect(group.position.y).not.toBe(0)
     a.kill()
+    expect(group.position.toArray()).toEqual([0, 0, 0])
+    expect(group.scale.toArray()).toEqual([1, 1, 1])
+  })
+
+  it('restores the shadow when the flight is killed', () => {
+    const group = new THREE.Group()
+    const shadow = shadowMesh()
+    const a = createAddToCartAnimation(group, shadow, true)
+    a.play(new THREE.Vector3(0.3, 0.3, 0))
+    // The timeline is 0.99 s long; about 0.3 s in, the bottle is in flight and the shadow fading.
+    gsap.globalTimeline.getChildren().forEach((t) => t.progress(0.3))
+    const material = shadow.material as THREE.MeshBasicMaterial
+    expect(material.opacity).toBeLessThan(0.5)
+    expect(group.position.x).toBeGreaterThan(0)
+    a.kill()
+    expect(material.opacity).toBe(0.5)
     expect(group.position.toArray()).toEqual([0, 0, 0])
     expect(group.scale.toArray()).toEqual([1, 1, 1])
   })

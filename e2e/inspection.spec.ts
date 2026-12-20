@@ -498,3 +498,109 @@ test('reduced motion swaps without turning', async ({ page }) => {
   await expect.poll(() => liquidHex(page), { timeout: 300 }).toBe('c9a227')
   expect(Math.abs(await productYaw(page))).toBeLessThan(0.01)
 })
+
+type FlightSample = { x: number; y: number; z: number; scale: number; shadow: number }
+
+// The product group's position and scale and the contact shadow's opacity.
+const sample = (page: Page) =>
+  page.evaluate(() => {
+    const product = window.scene!.getObjectByName('product')!
+    const shadow = window.scene!.getObjectByName('contact-shadow') as any
+    return {
+      x: product.position.x,
+      y: product.position.y,
+      z: product.position.z,
+      scale: product.scale.x,
+      shadow: shadow.material.opacity as number,
+    }
+  })
+
+/** Samples the flight every 50 ms for 600 ms, in the page, with the canvas's box each time. */
+const sampleFlight = (page: Page) =>
+  page.evaluate(async () => {
+    const out: { s: FlightSample; canvas: { left: number; top: number; right: number; bottom: number } }[] = []
+    for (let t = 0; t <= 600; t += 50) {
+      const product = window.scene!.getObjectByName('product')!
+      const shadow = window.scene!.getObjectByName('contact-shadow') as any
+      const box = document.querySelector('canvas')!.getBoundingClientRect()
+      out.push({
+        s: {
+          x: product.position.x,
+          y: product.position.y,
+          z: product.position.z,
+          scale: product.scale.x,
+          shadow: shadow.material.opacity,
+        },
+        canvas: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
+      })
+      await new Promise((r) => setTimeout(r, 50))
+    }
+    return out
+  })
+
+const expectAtRest = (now: FlightSample, rest: FlightSample) => {
+  for (const key of ['x', 'y', 'z', 'scale', 'shadow'] as const) expect(Math.abs(now[key] - rest[key])).toBeLessThan(0.001)
+}
+
+test('the bottle flies toward the cart and comes back', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  const rest = await sample(page)
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  const flight = (await sampleFlight(page)).map((f) => f.s)
+  expect(Math.max(...flight.map((s) => s.x))).toBeGreaterThan(rest.x + 0.05)
+  expect(Math.max(...flight.map((s) => s.y))).toBeGreaterThan(rest.y + 0.05)
+  expect(Math.min(...flight.map((s) => s.scale))).toBeLessThan(0.3)
+  // The sampling took about 600 ms; wait until 1.6 s after the click.
+  await page.waitForTimeout(1000)
+  expectAtRest(await sample(page), rest)
+})
+
+test('adding while looking closer still ends at rest', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  const rest = await sample(page)
+  await page.getByRole('button', { name: 'Look closer' }).click()
+  await page.waitForTimeout(1200)
+  const add = page.getByRole('button', { name: 'Add to cart' })
+  for (let i = 0; i < 3; i++) {
+    if (i > 0) await page.waitForTimeout(150)
+    await add.click()
+  }
+  await page.waitForTimeout(1700)
+  await expect(page.getByLabel('Cart, 3 items')).toBeVisible()
+  expectAtRest(await sample(page), rest)
+})
+
+test('adding during a variant turn still ends at rest', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  const rest = await sample(page)
+  await page.getByRole('radio', { name: 'Late Harvest' }).click()
+  await page.waitForTimeout(100)
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await page.waitForTimeout(2400)
+  await expect(page.getByLabel('Cart, 1 item')).toBeVisible()
+  expect(await liquidHex(page)).toBe('c9a227')
+  expectAtRest(await sample(page), rest)
+})
+
+test('the add motion is visible on a phone', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone only')
+  await page.goto('/')
+  await rendered(page)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  const flight = await sampleFlight(page)
+  expect(Math.min(...flight.map((f) => f.s.scale))).toBeLessThan(0.3)
+  const viewport = page.viewportSize()!
+  for (const { canvas } of flight) {
+    expect(canvas.left).toBeGreaterThanOrEqual(0)
+    expect(canvas.top).toBeGreaterThanOrEqual(0)
+    expect(canvas.right).toBeLessThanOrEqual(viewport.width)
+    expect(canvas.bottom).toBeLessThanOrEqual(viewport.height)
+  }
+})

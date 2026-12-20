@@ -88,3 +88,30 @@ export function projectBounds(
       }
   return out
 }
+
+/**
+ * The point on the plane `z = planeZ` under a client position, through the camera's real projection
+ * (so a view offset is included). The camera's world matrix must be current. If the ray from the
+ * camera through that position is parallel to the plane or points away from it, returns `fallback`
+ * (by default 0.25 m right of and 0.3 m above the origin on the plane: the flight's default target
+ * for a bottle resting at the origin).
+ */
+export function clientToWorld(
+  camera: THREE.PerspectiveCamera,
+  rect: { left: number; top: number; width: number; height: number },
+  clientX: number,
+  clientY: number,
+  planeZ = 0,
+  fallback: THREE.Vector3 = new THREE.Vector3(0.25, 0.3, planeZ),
+): THREE.Vector3 {
+  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1
+  const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2
+  const toWorld = (ndcZ: number) =>
+    new THREE.Vector3(ndcX, ndcY, ndcZ).applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld)
+  const near = toWorld(-1)
+  const direction = toWorld(1).sub(near)
+  if (Math.abs(direction.z) < 1e-9) return fallback.clone()
+  const t = (planeZ - near.z) / direction.z
+  if (!(t >= 0) || !Number.isFinite(t)) return fallback.clone()
+  return near.addScaledVector(direction, t)
+}

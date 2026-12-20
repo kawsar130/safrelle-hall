@@ -3,6 +3,7 @@ export function CartBadge({ count }: { count: number }) {
   return (
     <div
       key={count}
+      data-cart-target
       className={count > 0 ? 'cart-badge cart-badge-bump' : 'cart-badge'}
       aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
     >
