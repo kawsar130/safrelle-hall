@@ -3,6 +3,7 @@ import { stageBackground } from '../brand/theme'
 import { getProduct, getVariant } from '../data/catalog'
 import { readDeviceTier } from '../device/deviceTier'
 import { usePrefersReducedMotion } from '../device/useReducedMotion'
+import { sound } from '../audio/sound'
 import { cartStore } from '../state/cart'
 import { selectionStore, useSelection } from '../state/selection'
 import { createStage } from './createStage'
@@ -34,6 +35,9 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
       reducedMotion,
       test,
       onContextLost: () => onContextLostRef.current(),
+      onGrab: () => sound.play('grab'),
+      onRelease: () => sound.play('release'),
+      onTick: () => sound.play('tick'),
     })
     const stopSelection = selectionStore.subscribe((state, prev) => {
       if (state.variantId !== prev.variantId) stage.setVariant(getVariant(product, state.variantId))

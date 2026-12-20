@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import './App.css'
+import { sound } from './audio/sound'
 import { PALETTE } from './brand/theme'
 import { getProduct } from './data/catalog'
 import { cartStore, selectCount, useCart } from './state/cart'
@@ -26,6 +27,22 @@ export default function App() {
   const count = useCart(selectCount)
   const muted = useSettings((s) => s.muted)
 
+  useEffect(() => {
+    // Browsers allow sound only after a gesture, so the first press or key unlocks it.
+    const unlock = () => sound.unlock()
+    document.addEventListener('pointerdown', unlock, { once: true })
+    document.addEventListener('keydown', unlock, { once: true })
+    return () => {
+      document.removeEventListener('pointerdown', unlock)
+      document.removeEventListener('keydown', unlock)
+    }
+  }, [])
+
+  useEffect(() => {
+    sound.setMuted(settingsStore.getState().muted)
+    return settingsStore.subscribe((state) => sound.setMuted(state.muted))
+  }, [])
+
   return (
     <main className="app" style={themeVars}>
       <StageCanvas onContextLost={() => {}} />
@@ -33,7 +50,10 @@ export default function App() {
         product={getProduct(productId)}
         variantId={variantId}
         onSelectVariant={(id) => selectionStore.getState().selectVariant(id)}
-        onAddToCart={() => cartStore.getState().add(productId, variantId)}
+        onAddToCart={() => {
+          cartStore.getState().add(productId, variantId)
+          sound.play('add')
+        }}
       />
       <div className="top-right">
         <MuteButton muted={muted} onToggle={() => settingsStore.getState().toggleMuted()} />
