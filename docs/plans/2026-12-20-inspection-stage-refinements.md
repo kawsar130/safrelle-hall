@@ -47,7 +47,7 @@ The tasks below are kept as they were written. These are the places where the bu
 ## Choices made in this plan (owner: change any before work starts)
 
 - **Neutral becomes the default tone mapper now.** It stays provisional until plan 1B confirms it on the real bottle. `?tone=agx` still shows AgX.
-- **Looking closer** is a toggle, not free zoom: a "Look closer" button on the stage, a double-click or double-tap on the bottle, and the mouse wheel where the page itself cannot scroll. The camera moves 2.4 times closer and centres on the label.
+- **Looking closer** is a toggle, not free zoom: a "Look closer" button on the stage, a double-click or double-tap on the bottle, and the mouse wheel where the page itself cannot scroll. The camera moves 2.4 times closer and centres on the label. (As built it frames the label instead; see "As built" above.)
 - **When idle, the bottle sways** about 20° each way around where you left it, instead of spinning all the way round. The stand-in has nothing on its back.
 - **Switching variant gives the bottle one quick full turn,** and the label and oil change while its back faces you.
 - **"Add to cart" flies the bottle to the cart badge:** it lifts, shrinks and arcs to the badge; then a bottle settles back in place.

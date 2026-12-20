@@ -43,7 +43,7 @@ Each one was a place where the plan was silent, wrong, or could not be followed.
 - [ ] Look at the provisional screenshots and decide whether `e2e/baselines/` may be committed.
 - [ ] Listen to the four sounds: grab, release, the ticks while turning, and "Add to cart". Check mute, and mute after a reload.
 - [ ] Open the page on a real phone (`npm run dev -- --host`): frame rate, swipe to rotate, scroll past the bottle, sound after the first tap.
-- [ ] Decide the tone mapper (in plan 1B, on the real bottle). First evidence from the stand-in: **Neutral** gives a parchment label and green-gold oil; **AgX**, the current default, makes the label grey and the oil pale. One reviewer found Neutral's label slightly peach.
+- [ ] Decide the tone mapper (in plan 1B, on the real bottle). Neutral is now the default, provisionally (changed in the 2026-12-20 refinement pass); `?tone=agx` still shows AgX. First evidence from the stand-in: **Neutral** gives a parchment label and green-gold oil; **AgX**, the earlier default, makes the label grey and the oil pale. One reviewer found Neutral's label slightly peach.
 - [ ] Decide what happens to the branch: merge into `main`, or keep it as it is.
 
 ## Left for later
@@ -110,6 +110,8 @@ A final review of the whole branch still follows. It may fix some of these items
 
 - The yaw option in the URL accepts forms such as `0x10` and `1e2`, and there is no test that a missing yaw leaves the key absent.
 - A grab followed by a variant change starts a second turn while the bottle is held.
+- The browser test for a grab during a turn leaves the pointer held and does not check the variant afterwards.
+- The browser test for a fixed yaw does not check that the bottle's screen bounds change with the yaw.
 - On a touch screen the compatibility mouse-down event may arrive after the zero timeout, so a tap on plain ground could still leave focus on `body`. This is unverified, because the browser tests run on desktop only.
 
 **Closer view**
