@@ -6,7 +6,8 @@ export const ROTATE = {
   stiffness: 120,
   damping: 14,
   idleDelayS: 3,
-  idleSpeed: 0.15,
+  idleSwayRad: 0.35,
+  idleSwayPeriodS: 8,
   tickStep: Math.PI / 12,
   tickMinGapS: 0.04,
 }
@@ -24,12 +25,17 @@ export function createRotationModel(opts: { reducedMotion: boolean; idle: boolea
   let lastX = 0
   let lastY = 0
   let sinceInputS = 0
+  // Set while the idle sway runs: where the target rested when it began, and the time since.
+  let swayRest: number | null = null
+  let swayT = 0
   let sinceTickS = Infinity
   let tickIndex = 0
 
   const canIdle = opts.idle && !opts.reducedMotion
+  // Any input ends the sway and leaves the target exactly where it is.
   const touch = () => {
     sinceInputS = 0
+    swayRest = null
   }
 
   return {
@@ -54,11 +60,22 @@ export function createRotationModel(opts: { reducedMotion: boolean; idle: boolea
       targetPitch = 0
       touch()
     },
+    turnBy(rad: number): void {
+      targetYaw += rad
+      touch()
+    },
     update(dt: number): { yaw: number; pitch: number; tick: boolean } {
       sinceInputS += dt
       sinceTickS += dt
       const idling = canIdle && !isDragging && sinceInputS >= ROTATE.idleDelayS
-      if (idling) targetYaw += ROTATE.idleSpeed * dt
+      if (idling) {
+        if (swayRest === null) {
+          swayRest = targetYaw
+          swayT = 0
+        }
+        swayT += dt
+        targetYaw = swayRest + ROTATE.idleSwayRad * Math.sin((2 * Math.PI * swayT) / ROTATE.idleSwayPeriodS)
+      }
 
       yaw = stepSpring(yaw, targetYaw, ROTATE.stiffness, ROTATE.damping, dt)
       pitch = stepSpring(pitch, targetPitch, ROTATE.stiffness, ROTATE.damping, dt)

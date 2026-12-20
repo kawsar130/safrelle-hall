@@ -1,18 +1,25 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { cartStore } from '../state/cart'
 
 // The WebGL probe passes, but making the renderer fails (iOS under memory pressure, too many contexts).
 vi.mock('../device/webgl', () => ({ isWebGLAvailable: () => true }))
-vi.mock('./createStage', () => ({
-  createStage: () => {
-    throw new Error('Error creating WebGL context.')
-  },
-}))
+const createStageMock = vi.hoisted(() => vi.fn())
+vi.mock('./createStage', () => ({ createStage: createStageMock }))
+
+const throwingStage = () => {
+  throw new Error('Error creating WebGL context.')
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 beforeEach(() => {
+  createStageMock.mockReset()
+  createStageMock.mockImplementation(throwingStage)
   cartStore.getState().reset()
 })
 
@@ -22,5 +29,36 @@ describe('stage canvas', () => {
     expect(screen.getByText('The 3D view needs WebGL. You can still add this product to your cart.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
     expect(screen.getByLabelText('Cart, 1 item')).toBeInTheDocument()
+  })
+
+  it('names the canvas and shows the hint', async () => {
+    // jsdom has no ResizeObserver; the stub stage never needs one.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const turnBy = vi.fn()
+    createStageMock.mockImplementation(() => ({
+      setVariant: vi.fn(),
+      setFrame: vi.fn(),
+      playAddToCart: vi.fn(),
+      turnBy,
+      setZoom: vi.fn(),
+      zoomed: () => false,
+      resize: vi.fn(),
+      stats: vi.fn(),
+      screenBounds: vi.fn(),
+      dispose: vi.fn(),
+    }))
+    render(<App />)
+    const canvas = screen.getByRole('application', { name: 'Koroneiki Extra Virgin Olive Oil, 3D view' })
+    expect(screen.getByTestId('stage-hint')).toHaveTextContent('Drag to turn')
+    canvas.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(turnBy).toHaveBeenCalledWith(Math.PI / 12)
+    expect(screen.queryByTestId('stage-hint')).not.toBeInTheDocument()
   })
 })

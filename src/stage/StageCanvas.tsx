@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { stageBackgroundCss } from '../brand/theme'
 import { getProduct, getVariant } from '../data/catalog'
 import { readDeviceTier } from '../device/deviceTier'
@@ -13,6 +13,13 @@ import { parseTestMode } from './testMode'
 
 // The gradient's centre comes from the layout, so the glow sits behind the bottle wherever it is framed.
 const STAGE_CENTER_X = 'var(--stage-center-x, 50%)'
+
+const KEY_TURN_RAD = Math.PI / 12
+const HINT_SHOWN_MS = 8000
+const HINT_FADE_MS = 600
+
+const hintText = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? 'Swipe to turn' : 'Drag to turn'
 
 /**
  * Mounts the stage canvas and keeps the stage in step with the selection, the cart and the layout.
@@ -31,6 +38,13 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
   })
   const closerRef = useRef(closer)
   const reducedMotion = usePrefersReducedMotion()
+  // The hint says the bottle can be turned. It goes after the first grab, the first arrow key or 8 s.
+  const [hint, setHint] = useState<'shown' | 'fading' | 'gone'>(() =>
+    parseTestMode(window.location.search).enabled ? 'gone' : 'shown',
+  )
+  const [hintLabel] = useState(hintText)
+  const dismissHint = useCallback(() => setHint('gone'), [])
+  const dismissHintRef = useRef(dismissHint)
   const productId = useSelection((s) => s.productId)
   const background = stageBackgroundCss(getProduct(productId).category, STAGE_CENTER_X)
 
@@ -41,6 +55,20 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
   useEffect(() => {
     closerRef.current = closer
   }, [closer])
+
+  useEffect(() => {
+    dismissHintRef.current = dismissHint
+  }, [dismissHint])
+
+  useEffect(() => {
+    if (hint === 'gone') return
+    // With reduced motion the hint simply disappears; otherwise it fades first.
+    const timer =
+      hint === 'shown'
+        ? window.setTimeout(() => setHint(reducedMotion ? 'gone' : 'fading'), HINT_SHOWN_MS)
+        : window.setTimeout(() => setHint('gone'), HINT_FADE_MS)
+    return () => window.clearTimeout(timer)
+  }, [hint, reducedMotion])
 
   useEffect(() => {
     const canvas = canvasRef.current!
@@ -58,7 +86,10 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
         reducedMotion,
         test,
         onContextLost: () => onContextLostRef.current(),
-        onGrab: () => sound.play('grab'),
+        onGrab: () => {
+          dismissHintRef.current()
+          sound.play('grab')
+        },
         onRelease: () => sound.play('release'),
         onTick: () => sound.play('tick'),
         onZoomChange: setCloser,
@@ -99,16 +130,40 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
     }
   }, [productId, reducedMotion])
 
+  const toggleCloser = () => {
+    const stage = liveStage.current
+    if (stage) stage.setZoom(!stage.zoomed())
+  }
+  // Keys are handled on the canvas only, so keys typed elsewhere on the page are untouched.
+  const onKeyDown = (e: KeyboardEvent<HTMLCanvasElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      liveStage.current?.turnBy(e.key === 'ArrowRight' ? KEY_TURN_RAD : -KEY_TURN_RAD)
+      dismissHint()
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      toggleCloser()
+    }
+  }
+
   return (
     <div ref={stageRef} className="stage" style={{ background }}>
-      <canvas ref={canvasRef} data-testid="stage-canvas" className="stage-canvas" />
-      <ZoomButton
-        closer={closer}
-        onToggle={() => {
-          const stage = liveStage.current
-          if (stage) stage.setZoom(!stage.zoomed())
-        }}
+      <canvas
+        ref={canvasRef}
+        data-testid="stage-canvas"
+        className="stage-canvas"
+        role="application"
+        aria-label={`${getProduct(productId).name}, 3D view`}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
       />
+      {hint !== 'gone' && (
+        <p className="stage-hint" data-testid="stage-hint" data-fading={hint === 'fading' ? 'true' : undefined}>
+          {hintLabel}
+        </p>
+      )}
+      <ZoomButton closer={closer} onToggle={toggleCloser} />
     </div>
   )
 }

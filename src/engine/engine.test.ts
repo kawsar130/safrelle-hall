@@ -81,6 +81,29 @@ describe('engine core', () => {
     expect(later.yaw).toBeGreaterThan(0.1)
     expect(later.ticks).toBe(0)
   })
+  it('sways around its rest angle when idle, silently', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: true })
+    run(m, 3)
+    let max = -Infinity,
+      min = Infinity,
+      ticks = 0
+    for (let i = 0; i < 8 * 60; i++) {
+      const p = m.update(1 / 60)
+      max = Math.max(max, p.yaw)
+      min = Math.min(min, p.yaw)
+      if (p.tick) ticks++
+    }
+    expect(max).toBeGreaterThan(0.3)
+    expect(max).toBeLessThan(0.37)
+    expect(min).toBeLessThan(-0.3)
+    expect(min).toBeGreaterThan(-0.37)
+    expect(ticks).toBe(0)
+  })
+  it('turns by a step and waits before swaying again', () => {
+    const m = createRotationModel({ reducedMotion: false, idle: true })
+    m.turnBy(Math.PI / 12)
+    expect(run(m, 2).yaw).toBeCloseTo(Math.PI / 12, 2)
+  })
   it('never turns by itself with reduced motion', () => {
     const m = createRotationModel({ reducedMotion: true, idle: true })
     expect(run(m, 6).yaw).toBeCloseTo(0, 6)

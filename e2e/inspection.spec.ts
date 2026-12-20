@@ -380,3 +380,63 @@ test('the closer view clears the top buttons', async ({ page }, testInfo) => {
   await nextFrame(page)
   await expectClear('360x740')
 })
+
+const canvasCursor = (page: Page) =>
+  page.getByTestId('stage-canvas').evaluate((el) => getComputedStyle(el).cursor)
+const productYaw = (page: Page) => page.evaluate(() => window.scene!.getObjectByName('product')!.rotation.y)
+
+test('the cursor shows the bottle can be grabbed', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  expect(await canvasCursor(page)).toBe('grab')
+  const box = (await page.getByTestId('stage-canvas').boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2)
+  await page.mouse.down()
+  expect(await canvasCursor(page)).toBe('grabbing')
+  await page.mouse.up()
+  expect(await canvasCursor(page)).toBe('grab')
+})
+
+test('the hint goes away after the first drag', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  await expect(page.getByTestId('stage-hint')).toBeVisible()
+  const box = (await page.getByTestId('stage-canvas').boundingBox())!
+  const y = box.y + box.height / 2
+  await page.mouse.move(box.x + box.width * 0.6, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.7, y, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByTestId('stage-hint')).toHaveCount(0)
+  await openStage(page, '')
+  await expect(page.getByTestId('stage-hint')).toHaveCount(0)
+})
+
+test('arrow keys turn the bottle', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await page.goto('/')
+  await rendered(page)
+  await page.getByTestId('stage-canvas').focus()
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(1000)
+  expect(Math.abs((await productYaw(page)) - Math.PI / 4)).toBeLessThan(0.05)
+})
+
+test('idle motion keeps the label in view', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  test.setTimeout(40_000)
+  await page.goto('/')
+  await rendered(page)
+  const samples: number[] = []
+  for (let i = 0; i < 24; i++) {
+    await page.waitForTimeout(500)
+    samples.push(await productYaw(page))
+  }
+  for (const yaw of samples) {
+    expect(yaw).toBeGreaterThan(-0.4)
+    expect(yaw).toBeLessThan(0.4)
+  }
+  expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.3)
+})

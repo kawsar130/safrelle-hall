@@ -43,6 +43,8 @@ export type Stage = {
   /** Moves the camera so the bottle fills `fill` of the height and shifts the picture so its centre is at `centerX`. */
   setFrame(frame: StageFrame): void
   playAddToCart(): void
+  /** Turns the bottle by `rad` around its upright axis, as a key press does. */
+  turnBy(rad: number): void
   /** Turns the closer view of the label on or off. */
   setZoom(closer: boolean): void
   zoomed(): boolean
@@ -158,6 +160,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     if (!accepted) return
     canvas.setPointerCapture?.(e.pointerId)
     rotation.pointerDown(e.clientX, e.clientY)
+    canvas.dataset.dragging = 'true'
     if (grab) opts.onGrab?.()
   }
   const onPointerMove = (e: PointerEvent) => {
@@ -170,6 +173,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     const { accepted, release } = gesture.end(input(e))
     if (!accepted) return
     rotation.pointerUp()
+    delete canvas.dataset.dragging
     if (release) opts.onRelease?.()
   }
   canvas.addEventListener('pointerdown', onPointerDown)
@@ -299,6 +303,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       placeCamera()
       resize()
     },
+    turnBy(rad) {
+      rotation.turnBy(rad)
+    },
     playAddToCart() {
       addToCart.play()
     },
@@ -337,6 +344,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       canvas.removeEventListener('webglcontextlost', onContextLost)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       delete canvas.dataset.rendered
+      delete canvas.dataset.dragging
       disposeBottle(bottle)
       environment.dispose()
       background?.dispose()
