@@ -4,6 +4,11 @@ Newest first. Each decision holds until a later row replaces it.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-20 | The stacked layout (stage on top at `60svh`, panel below) is used below 1024 px wide and in portrait; in the side-by-side layout the panel can scroll (R13). Replaces the plan's single 768 px breakpoint. `getDeviceTier`'s 768 px rule is about the GPU tier and is unchanged | On a tablet in portrait the centred bottle sat behind the panel, and on a phone in landscape the panel was taller than the screen and was cut off |
+| 2026-12-20 | Touch grabs make their sound on the first sideways move (past 6 px), not on touch-down, so scrolling past the canvas is silent. Only one pointer, and only the primary mouse button, can hold the bottle. Mouse and pen still sound on press (R12) | A vertical swipe gave pointerdown then pointercancel, so every scroll made two clinks; a second finger made the bottle jump |
+| 2026-12-20 | No project `.mcp.json` was added | The parallax-threejs plugin already provides the same MCP servers |
+| 2026-12-20 | The contact shadow's radius is 2 × the bottle's footprint radius | The disc is seen almost edge-on, so it needs the extra size to read as a shadow |
+| 2026-12-20 | Pitch pivots at the bottle's base, like tipping a bottle that stands on a surface | It stays consistent with the contact shadow under the bottle |
 | 2026-12-20 | Playwright runs one test at a time (`workers: 1`, `fullyParallel: false`) | One GPU and 8 GB of memory; parallel browsers would also distort the frame-time test |
 | 2026-12-20 | Regression screenshots in `e2e/baselines/` use the real GPU in test mode and are valid on this Mac only | Software rendering does not provide WebGL on Apple Silicon, and other GPUs draw slightly different pixels |
 | 2026-12-20 | Placeholder sounds are synthesised with the Web Audio API until recordings replace them | No sound files are needed to build and test the feel |

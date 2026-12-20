@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Revised 2026-12-20** to match the decisions approved that day in [decisions.md](../decisions.md). Not started. What changed from the 2026-12-06 draft:
+**Revised 2026-12-20** to match the decisions approved that day in [decisions.md](../decisions.md). Status: implemented on branch `worktree-inspection-stage-1a`, awaiting the owner's review and merge. What changed from the 2026-12-06 draft:
 
 - The 3D scene is plain three.js with our own loop. React Three Fiber, drei and `@react-three/test-renderer` are gone. React stays for the HTML interface.
 - New: sound, a spring-held feel when rotating, a repeatable test mode, budget tests, quality that adapts to the measured frame rate, and handling of a lost WebGL context.
@@ -630,6 +630,8 @@ it('shows the mute state', async () => {
 
 Panel content, following `ambar-buy-panel.jpg`: product name (Cormorant Garamond 600), price (Inter 600, tabular), spec rows Volume / Origin / Note (the `fact`; row labels in Inter small caps, Stone; each value appears once in the panel, so there is no separate origin line under the name), variant radio group, then "Add to cart" (Saffron background, Charcoal text, Inter 600). Panel on Parchment `#F4EEE2` at 92% opacity, 8 px corners. In `main.tsx` import the Latin subsets only, to keep the download small: `@fontsource/cormorant-garamond/latin-500.css`, `/latin-600.css`, `@fontsource/inter/latin-400.css`, `/latin-500.css`, `/latin-600.css`. Desktop (≥ 768 px wide): stage fills the window, panel fixed on the left, 380 px wide, vertically centred; badge top right with the mute button beside it; footer bottom centre with `A concept store.` Wire `onSelectVariant` to `selectVariant`, `onAddToCart` to `cartStore.getState().add(productId, variantId)`, and the mute button to `settingsStore`.
 
+> Changed 2026-12-20: the side-by-side layout is now used only at 1024 px wide and up in landscape, and the panel can scroll. See [decisions.md](../decisions.md) (R13).
+
 - [ ] **Step 4: Run tests** — Expected: PASS.
 - [ ] **Step 5: Visual check** — dev server at 1440 × 900: panel matches the buy-panel reference in order and weight; switching to Late Harvest changes the label band to brass and the oil to golden yellow.
 - [ ] **Step 6: Commit** — `git add src && git commit -m "feat: add product panel, variant switching, cart badge and mute button"`
@@ -802,6 +804,7 @@ it('falls back when the WebGL context is lost', async () => {
 
 - [ ] **Step 2: Run to verify they fail** — Expected: FAIL.
 - [ ] **Step 3: Implement** — `App` checks `isWebGLAvailable()` once and keeps a `lost` state set by `onContextLost`; in either case it renders the fallback (on the category gradient) in place of the stage. Phone layout (< 768 px wide): stage on top at `60svh`, panel below it in normal flow, full width, no overlap; badge and mute button stay top right.
+  > Changed 2026-12-20: the stacked layout is used below 1024 px wide and in portrait, not below 768 px. See [decisions.md](../decisions.md) (R13).
 - [ ] **Step 4: Run tests** — `npx vitest run` — Expected: all PASS.
 - [ ] **Step 5: Commit** — `git add src && git commit -m "feat: add WebGL fallback, lost-context handling and phone layout"`
 

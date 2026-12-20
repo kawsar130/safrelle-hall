@@ -20,4 +20,4 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [research/2026-12-20-aaa-web-game-quality.md](research/2026-12-20-aaa-web-game-quality.md) | What AAA games do and what a browser can do, engine comparison, performance budgets, virality examples, and the recommended engine, roadmap and open decisions |
 | [research/2026-12-20-agentic-development-workflow.md](research/2026-12-20-agentic-development-workflow.md) | How agents should build this: practices, the agent team and its review gates, where swarming helps, which plugins to use |
 | [prerequisites.md](prerequisites.md) | Checklist of software, packages, MCP servers and settings, with what is installed on this Mac and the install command for what is missing |
-Folders still to fill: `brand/assets/labels/` (label SVGs), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).
+Folders still to fill: `brand/assets/labels/` (the two olive oil labels are drawn; labels for the other nine products are still to draw), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).
