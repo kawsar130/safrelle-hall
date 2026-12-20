@@ -122,7 +122,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   let zoomValue = zoom.update(0)
   // Moving the camera leaves its projection, and so the view offset from `resize`, untouched.
   function placeCamera(): void {
-    const pose = cameraPose(dims, FOV_DEG, frame.fill, zoomValue)
+    const pose = cameraPose(dims, FOV_DEG, frame.fill, camera.aspect, zoomValue)
     camera.position.set(0, pose.y, pose.z)
     camera.lookAt(0, pose.y, 0)
   }
@@ -256,6 +256,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     camera.aspect = width / height
     camera.setViewOffset(width, height, (0.5 - frame.centerX) * width, 0, width, height)
     camera.updateProjectionMatrix()
+    // The closer view depends on the stage's shape.
+    placeCamera()
     background?.dispose()
     background = createBackgroundGradient(backgroundColours, width / height, frame.centerX)
     scene.background = background
@@ -280,6 +282,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     setFrame(next) {
       if (next.centerX === frame.centerX && next.fill === frame.fill) return
       frame = { ...next }
+      // Placed here too, as resize() does nothing while the canvas has no size.
       placeCamera()
       resize()
     },

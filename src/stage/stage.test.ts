@@ -42,14 +42,17 @@ describe('inspection stage', () => {
     expect(frameCenterX(375, 0)).toBe(0.5)
     expect(frameCenterX(500, 444)).toBe(0.85)
   })
-  it('moves the camera closer and to the label when zoomed', () => {
-    const dims = { heightM: 0.275, labelCenterYM: 0.0891 }
-    const far = cameraPose(dims, 30, 0.6, 0),
-      near = cameraPose(dims, 30, 0.6, 1)
+  it('frames the label when zoomed', () => {
+    const dims = { heightM: 0.275, labelCenterYM: 0.0891, labelHeightM: 0.1188, labelWidthM: 0.054, depthM: 0.058 }
+    const far = cameraPose(dims, 30, 0.6, 1.6, 0),
+      near = cameraPose(dims, 30, 0.6, 1.6, 1)
     expect(far.y).toBeCloseTo(0.1375, 6)
     expect(far.z).toBeCloseTo(cameraDistanceForFill(0.275, 30, 0.6), 6)
-    expect(near.z).toBeCloseTo(far.z / 2.4, 6)
     expect(near.y).toBeCloseTo(0.0891, 6)
+    expect(near.z).toBeCloseTo(0.029 + cameraDistanceForFill(0.1188, 30, 0.74), 6)
+    // a tall narrow stage is limited by the label's width instead
+    const narrow = cameraPose(dims, 30, 0.6, 0.2, 1)
+    expect(narrow.z).toBeGreaterThan(near.z)
   })
   it('reads the zoom test option', () => {
     expect(parseTestMode('?test=1&zoom=1').zoom).toBe(true)

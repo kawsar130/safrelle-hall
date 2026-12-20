@@ -6,22 +6,31 @@ export function cameraDistanceForFill(objectHeightM: number, fovDeg: number, fil
   return objectHeightM / fill / 2 / Math.tan(halfFov)
 }
 
-/** How many times closer the camera is in the closer view. */
-export const ZOOM_FACTOR = 2.4
+/** In the closer view the label fills this share of the stage's height… */
+export const CLOSER_LABEL_FILL = 0.74
+/** …unless that would make it wider than this share of the stage's width. */
+export const CLOSER_LABEL_WIDTH_FILL = 0.85
 
 /**
  * Where the camera sits for a zoom value from 0 (normal) to 1 (closer). Normal: far enough for the
- * bottle to fill `fill` of the view, level with its middle. Closer: `ZOOM_FACTOR` times nearer,
- * level with the label's centre. Both move linearly in `zoom`; the camera looks straight ahead at (0, y, 0).
+ * bottle to fill `fill` of the view, level with its middle. Closer: level with the label's centre and
+ * near enough for the label to fill CLOSER_LABEL_FILL of the height, or CLOSER_LABEL_WIDTH_FILL of the
+ * width on a tall narrow stage, whichever is farther; never farther than the normal view. `aspect` is
+ * the stage's width over its height. Both move linearly in `zoom`; the camera looks straight ahead at (0, y, 0).
  */
 export function cameraPose(
-  dims: { heightM: number; labelCenterYM: number },
+  dims: { heightM: number; labelCenterYM: number; labelHeightM: number; labelWidthM: number; depthM: number },
   fovDeg: number,
   fill: number,
+  aspect: number,
   zoom: number,
 ): { y: number; z: number } {
   const far = cameraDistanceForFill(dims.heightM, fovDeg, fill)
-  const near = far / ZOOM_FACTOR
+  const tanHalfFov = Math.tan((fovDeg * Math.PI) / 180 / 2)
+  const byHeight = cameraDistanceForFill(dims.labelHeightM, fovDeg, CLOSER_LABEL_FILL)
+  const byWidth = dims.labelWidthM / CLOSER_LABEL_WIDTH_FILL / 2 / (tanHalfFov * aspect)
+  // Distances are measured from the label, which sits on the bottle's front face.
+  const near = Math.min(far, dims.depthM / 2 + Math.max(byHeight, byWidth))
   const midY = dims.heightM / 2
   return { y: midY + (dims.labelCenterYM - midY) * zoom, z: far + (near - far) * zoom }
 }

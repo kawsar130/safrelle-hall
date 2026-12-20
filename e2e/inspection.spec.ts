@@ -285,6 +285,9 @@ test('everything needed to buy is on the first phone screen', async ({ page }, t
 
 const height = (b: { top: number; bottom: number }) => b.bottom - b.top
 
+// The closer view frames the label at 74% of the stage's height, whatever the layout.
+const labelShare = async (page: Page) => height(await bounds(page, 'label')) / (await canvasBox(page)).height
+
 test('looking closer enlarges the label', async ({ page }) => {
   await page.goto('/')
   await rendered(page)
@@ -292,7 +295,10 @@ test('looking closer enlarges the label', async ({ page }) => {
   const closer = page.getByRole('button', { name: 'Look closer' })
   await closer.click()
   await page.waitForTimeout(1200)
-  expect(height(await bounds(page, 'label'))).toBeGreaterThanOrEqual(first * 2)
+  const share = await labelShare(page)
+  expect(share).toBeGreaterThanOrEqual(0.7)
+  expect(share).toBeLessThanOrEqual(0.78)
+  expect(height(await bounds(page, 'label'))).toBeGreaterThanOrEqual(first * 1.5)
   await expect(closer).toHaveAttribute('aria-pressed', 'true')
   await closer.click()
   await page.waitForTimeout(1200)
@@ -323,8 +329,21 @@ test('reduced motion jumps to the closer view', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await rendered(page)
-  const first = height(await bounds(page, 'label'))
   await page.getByRole('button', { name: 'Look closer' }).click()
   await page.waitForTimeout(100)
-  expect(height(await bounds(page, 'label'))).toBeGreaterThanOrEqual(first * 2)
+  const share = await labelShare(page)
+  expect(share).toBeGreaterThanOrEqual(0.7)
+  expect(share).toBeLessThanOrEqual(0.78)
+})
+
+test('the closer view clears the top buttons', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone only')
+  await openStage(page, 'zoom=1')
+  const label = await bounds(page, 'label')
+  for (const target of [page.getByRole('button', { name: 'Mute sound' }), page.getByLabel(/^Cart, /)]) {
+    const box = (await target.boundingBox())!
+    const overlaps =
+      label.left < box.x + box.width && label.right > box.x && label.top < box.y + box.height && label.bottom > box.y
+    expect(overlaps, `label ${JSON.stringify(label)} against ${JSON.stringify(box)}`).toBe(false)
+  }
 })
