@@ -22,4 +22,5 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [prerequisites.md](prerequisites.md) | Checklist of software, packages, MCP servers and settings, with what is installed on this Mac and the install command for what is missing |
 | [plans/2026-12-06-inspection-stage.md](plans/2026-12-06-inspection-stage.md) | Phase 1A plan: the inspection stage with a stand-in bottle (implemented, awaiting review and merge) |
 | [plans/2026-12-20-phase-1a-review-notes.md](plans/2026-12-20-phase-1a-review-notes.md) | What was ruled on during the Phase 1A build, what the owner still has to check, and what is left for later |
+
 Folders still to fill: `brand/assets/labels/` (the two olive oil labels are drawn; labels for the other nine products are still to draw), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).
