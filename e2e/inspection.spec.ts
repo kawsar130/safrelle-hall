@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { blownFraction, bounds, openStage } from './helpers'
+import { blownFraction, bounds, openStage, type ScreenRect } from './helpers'
 
 const budgets = JSON.parse(readFileSync(new URL('../docs/budgets.json', import.meta.url), 'utf8')).inspectionStage as {
   drawCallsMax: number
@@ -167,12 +167,31 @@ test('stays inside the render budgets', async ({ page }) => {
 })
 
 test('keeps a playable frame rate', async ({ page }) => {
+  // The display's own frame interval, on a blank page: a capped display (low battery) cannot beat it.
+  const baseline = await page.evaluate(async () => {
+    document.body.innerHTML = '<canvas width="64" height="64"></canvas>'
+    const times: number[] = []
+    await new Promise<void>((resolve) => {
+      const step = (t: number) => {
+        times.push(t)
+        if (times.length > 60) resolve()
+        else requestAnimationFrame(step)
+      }
+      requestAnimationFrame(step)
+    })
+    const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b)
+    return gaps[Math.floor(gaps.length / 2)]
+  })
   await page.goto('/')
   await rendered(page)
   await page.waitForTimeout(3000)
   const s = await stats(page)
-  test.info().annotations.push({ type: 'frameMs', description: `${s.frameMs.toFixed(2)} ms (quality level ${s.level})` })
-  expect(s.frameMs).toBeLessThanOrEqual(budgets.frameMsMax)
+  test.info().annotations.push({
+    type: 'frameMs',
+    description: `${s.frameMs.toFixed(2)} ms (quality level ${s.level}); blank-page baseline ${baseline.toFixed(2)} ms`,
+  })
+  if (baseline > 20) test.info().annotations.push({ type: 'display capped', description: `${baseline.toFixed(2)} ms per frame` })
+  expect(s.frameMs).toBeLessThanOrEqual(Math.max(budgets.frameMsMax, baseline * 1.05))
 })
 
 test('a fixed yaw turns the bottle', async ({ page }) => {
@@ -336,10 +355,8 @@ test('reduced motion jumps to the closer view', async ({ page }, testInfo) => {
   expect(share).toBeLessThanOrEqual(0.78)
 })
 
-const intersects = (r: ScreenRectLike, box: { x: number; y: number; width: number; height: number }) =>
+const intersects = (r: ScreenRect, box: { x: number; y: number; width: number; height: number }) =>
   r.left < box.x + box.width && r.right > box.x && r.top < box.y + box.height && r.bottom > box.y
-
-type ScreenRectLike = { left: number; top: number; right: number; bottom: number }
 
 test('the closer view works on a landscape phone', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'desktop browser at a phone-landscape size')
@@ -419,9 +436,11 @@ test('arrow keys turn the bottle', async ({ page }, testInfo) => {
   await page.goto('/')
   await rendered(page)
   await page.getByTestId('stage-canvas').focus()
+  // A difference, not an absolute yaw: the idle sway may already have moved the bottle.
+  const before = await productYaw(page)
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(1000)
-  expect(Math.abs((await productYaw(page)) - Math.PI / 4)).toBeLessThan(0.05)
+  expect(Math.abs((await productYaw(page)) - before - Math.PI / 4)).toBeLessThan(0.05)
 })
 
 test('idle motion keeps the label in view', async ({ page }, testInfo) => {

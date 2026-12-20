@@ -27,12 +27,10 @@ export const cartStore = createStore<CartState>()((set, get) => ({
     // Throws on an unknown product or variant, before any state changes.
     getVariant(getProduct(productId), variantId)
     const { lines, addCount } = get()
-    const exists = lines.some((l) => l.productId === productId && l.variantId === variantId)
+    const exists = lines.some((l) => isLine(l, productId, variantId))
     set({
       lines: exists
-        ? lines.map((l) =>
-            l.productId === productId && l.variantId === variantId ? { ...l, quantity: l.quantity + 1 } : l,
-          )
+        ? lines.map((l) => (isLine(l, productId, variantId) ? { ...l, quantity: l.quantity + 1 } : l))
         : [...lines, { productId, variantId, quantity: 1 }],
       addCount: addCount + 1,
     })

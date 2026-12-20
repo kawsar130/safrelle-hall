@@ -48,7 +48,7 @@ Each one was a place where the plan was silent, wrong, or could not be followed.
 
 ## Left for later
 
-Items fixed by the [refinement pass](2026-12-20-inspection-stage-refinements.md) were removed from this list: the add button below the first phone screen, the floating badge and mute button, the favicon, the cart badge's missing role (it is now a button), and the cap passing behind the credit line (the old drop was replaced by the flight to the badge). New leftovers are in the section "Refinement pass (2026-12-20)" below.
+Items fixed by the [refinement pass](2026-12-20-inspection-stage-refinements.md) were removed from this list: the add button below the first phone screen, the floating badge and mute button, the favicon, the cart badge's missing role (it is now a button; since the final review, a hidden status region also announces each change of the count, which the button alone did not), and the cap passing behind the credit line (the old drop was replaced by the flight to the badge). New leftovers are in the section "Refinement pass (2026-12-20)" below.
 
 None of these blocks the merge. Each was judged "fix later" by the whole-branch review.
 
@@ -104,7 +104,7 @@ The [refinement plan](2026-12-20-inspection-stage-refinements.md) changed colour
 
 ### Left for later
 
-A final review of the whole branch still follows. It may fix some of these items.
+The final review of the whole branch fixed some of these items. They were removed from this list (see "Final review" below).
 
 **Rotation and sound**
 
@@ -124,19 +124,19 @@ A final review of the whole branch still follows. It may fix some of these items
 - A new stage starts at zoom 0 for one frame before a carried-over closer view applies.
 - A mouse double-click plays the grab and release sounds twice.
 - The label's share of the stage jumps from 0.5 to 0.74 at a stage height of about 272 px (by ruling Q9).
+- Escape does not leave the closer view.
+- No test goes from the stacked layout to side by side while looking closer.
 
 **Hint and keyboard**
 
-- Enter and Space on the canvas repeat while held, so the closer view flickers.
 - The `dismissHintRef` indirection is awkward, and the hint timer restarts if reduced motion flips.
-- No tests cover Enter and Space, the modifier-key guard, or `data-dragging` clearing on pointer cancel and on dispose. No failing test was run first for this task.
+- No tests cover the modifier-key guard, or `data-dragging` clearing on pointer cancel and on dispose. No failing test was run first for this task.
 
 **Add to cart**
 
-- A hidden badge (a 0 × 0 box) sends the flight to the top-left corner of the page, and a badge scrolled off the screen sends it out of frame. A 0 × 0 box should mean "no badge", and the target could be clamped to the canvas.
 - The 0.45 s badge bump delay also applies when nothing flies (fallback page, test mode).
 - `clientToWorld`'s default fallback only suits a bottle at the origin.
-- The `SNAP_S` comment should say it exists so the timeline can be seeked, and a JSDoc comment has a stray line wrap.
+- The `SNAP_S` comment should say it exists so the timeline can be seeked.
 - A resize or zoom during the flight leaves it aimed at the old point.
 - The in-frame test's sampling window is narrow and could be flaky on a slow machine.
 - No unit test plays two real `play` calls in a row.
@@ -173,6 +173,8 @@ Look items the reviews marked for your look:
 - On a phone the drag hint overlaps the bottle's base and its shadow slightly.
 - The add-to-cart flight goes sideways first and then up, an L-shaped curve. Is it what you want?
 - On a phone the cart panel is 92% Parchment, so the bottle shows through faintly and the panel covers the top half of it.
+- Pressing "Add to cart" with the mouse while the cart is open closes the cart. It counts as a press outside the panel.
+- On a phone scrolled down, the badge is out of view, so the flight ends at the top of the visible stage. A short confirmation inside the fixed buy block (for example, the button reads "Added" for a second) is a possible design choice. It is not built.
 
 Things nobody could check:
 
@@ -180,5 +182,14 @@ Things nobody could check:
 - A real phone: frame rate, swipe to rotate, scroll past the bottle, double-tap, the closer view, the cart panel, sound after the first tap.
 - Neutral is the default tone mapper only provisionally. Plan 1B confirms it on the real bottle.
 - The smallest print on the label (about 4 CSS px tall on a phone) stays unreadable even in the closer view (ruling Q8). Decide if you want pinch zoom or a second zoom step.
-- Re-run the tests on mains power. The test `keeps a playable frame rate` fails on this Mac at low battery (about 33.3 ms against a 33 ms budget, on both projects). The browser caps itself at 30 frames per second (ruling Q10).
+- Re-run the tests on mains power. On this Mac at low battery, the full browser runs even a blank page at about 33.3 ms per frame. The likely cause is a cap at 30 frames per second from the browser's battery saver; this is likely, not proven (ruling Q10). Since the final review, the test `keeps a playable frame rate` first measures this blank-page interval and allows the stage up to 5% above it when that is more than the budget. It then notes "display capped". On mains power it checks the real 33 ms budget again.
 - The regression baselines in `e2e/baselines/` are not committed. Look at them first.
+
+### Final review (2026-12-20)
+
+A final review looked at the whole branch. It found two important problems:
+
+- On a phone scrolled to the end, "Add to cart" flew the bottle off the screen. The badge was above the screen, and the flight aimed at it. Now the flight ends inside the part of the stage that is on screen. With a hidden badge, or no stage on screen, it plays without a target.
+- Screen readers did not hear the new cart count. A button whose name changes is not announced. Now a hidden status region says "Cart, N items" after each change.
+
+It also found smaller items. In the closer view the arriving bottle was too large (about 250 px tall) and half cut off; its size now follows the camera distance. The canvas now tells keyboard users what the keys do, and a held Enter or Space toggles the closer view only once. The arrow-key test now measures a difference, so the idle sway cannot break it. The frame-rate test now compares with the display's own frame interval. Two docs lines were corrected, and three small code tidy-ups were made. All of these are fixed in this wave, with tests.

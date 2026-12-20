@@ -30,7 +30,7 @@ The inspection stage is a separate lit "studio", following [ciao-product-stage.j
 | Fill | Low, from the environment map |
 | Shadows | Soft contact shadow under the product (drei `ContactShadows` or baked) |
 | Depth of field | Allowed, very light, focused on the product |
-| Product size on screen | The bottle is framed in the space beside the panel: 62% of the stage height side by side, 84% stacked (phones and portrait). The closer view fills 74% of the stage height with the label |
+| Product size on screen | The bottle is framed in the space beside the panel: 62% of the stage height side by side, 84% stacked (phones and portrait). In the closer view the label fills up to 74% of the stage height (less on phones, see decisions.md) |
 
 ## Materials that sell "luxury"
 
