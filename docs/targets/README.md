@@ -29,7 +29,7 @@ Separate from the targets above. Regression baselines live in `e2e/baselines/` a
 | `inspection-back` | Early harvest, turned 180° (`yaw=180`) |
 | `inspection-closer` | Early harvest, the closer view (`zoom=1`) |
 
-They were re-made on 2026-12-20 after the refinement pass and are not committed until the owner has looked. Approved look targets are saved to this folder in plan 1B, on the Blender bottle.
+They were re-made on 2026-12-20 after the refinement pass and committed the same day (`ed873bc`), after the owner had seen them. Approved look targets are saved to this folder in plan 1B, on the Blender bottle.
 
 ## Tools
 

@@ -25,7 +25,7 @@ Each one was a place where the plan was silent, wrong, or could not be followed.
 | --- | --- | --- | --- |
 | R1 | Node 24 is used through a path prefix and `.nvmrc`; your default Node was not changed | You asked for Node 24 for this project only | None |
 | R2 | Playwright's Chromium was installed in Task 1 instead of Task 12 | The agents needed a browser for screenshots from Task 7 on | One earlier download |
-| R3 | The first regression baselines exist in `e2e/baselines/` but are **not committed** | You have not looked at them yet | None |
+| R3 | The first regression baselines exist in `e2e/baselines/` but are **not committed** (replaced and committed on 2026-12-20, `ed873bc`) | You have not looked at them yet | None |
 | R4 | Nobody has listened to the sounds | An agent cannot hear | A wrong-sounding recipe is found late; cheap to change |
 | R5 | The studio lighting was tuned beyond the plan's numbers: brighter panels, two extra lights, an exposure setting, a slight glow in the oil | The plan's numbers gave a flat, unlit bottle with a tan label | The plan's lighting numbers are out of date; `decisions.md` has the real ones |
 | R6 | The background gradient is also drawn inside the 3D scene | Glass over a transparent canvas looked milky | One small texture |
@@ -183,7 +183,7 @@ Things nobody could check:
 - Neutral is the default tone mapper only provisionally. Plan 1B confirms it on the real bottle.
 - The smallest print on the label (about 4 CSS px tall on a phone) stays unreadable even in the closer view (ruling Q8). Decide if you want pinch zoom or a second zoom step.
 - Run the tests once on mains power. On low battery the full browser ran even a blank page at about 33.3 ms per frame. Most likely this is the browser's battery saver; likely, not proven (ruling Q10). The test `keeps a playable frame rate` used to fail then. Since the final review's fix wave, it first measures the display's own frame interval on a blank page. It allows the stage up to 5% above that interval when it is more than the budget, and it adds a "display capped" note. So it passes on low battery. One run on mains power is still wanted, to confirm the stage holds the 33 ms budget at a full 60 frames per second.
-- The regression baselines in `e2e/baselines/` are not committed. Look at them first.
+- The regression baselines in `e2e/baselines/` were committed on 2026-12-20 (`ed873bc`), at the owner's request after seeing them. They show the stand-in bottle and are valid on this Mac only.
 
 ### Final review (2026-12-20)
 
