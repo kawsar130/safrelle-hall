@@ -73,11 +73,16 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   scene.add(lights)
 
   // The label load is tracked so the ready signal waits for it, whether it succeeds or fails.
+  // Labels get the GPU's full anisotropic filtering, so the text stays sharp when the bottle is turned.
   const loader = new THREE.TextureLoader()
+  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
   let labelsPending = 0
   const loadTexture: LoadTexture = (url) => {
     labelsPending += 1
-    const request = loader.loadAsync(url)
+    const request = loader.loadAsync(url).then((texture) => {
+      texture.anisotropy = maxAnisotropy
+      return texture
+    })
     request.then(
       () => (labelsPending -= 1),
       () => (labelsPending -= 1),

@@ -1,11 +1,11 @@
 export type TestMode = { enabled: boolean; variant?: string; tone: 'agx' | 'neutral'; quality?: number; yawDeg?: number }
 
-/** Reads `?test=1&variant=…&tone=agx|neutral&quality=N&yaw=DEG`. Unknown or missing tone is 'agx'. */
+/** Reads `?test=1&variant=…&tone=agx|neutral&quality=N&yaw=DEG`. Unknown or missing tone is 'neutral'. */
 export function parseTestMode(search: string): TestMode {
   const params = new URLSearchParams(search)
   const mode: TestMode = {
     enabled: params.get('test') === '1',
-    tone: params.get('tone') === 'neutral' ? 'neutral' : 'agx',
+    tone: params.get('tone') === 'agx' ? 'agx' : 'neutral',
   }
   const variant = params.get('variant')
   if (variant) mode.variant = variant

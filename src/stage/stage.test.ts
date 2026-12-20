@@ -18,7 +18,8 @@ describe('inspection stage', () => {
       tone: 'neutral',
       quality: 2,
     })
-    expect(parseTestMode('?tone=sepia')).toEqual({ enabled: false, tone: 'agx' })
+    expect(parseTestMode('?tone=sepia')).toEqual({ enabled: false, tone: 'neutral' })
+    expect(parseTestMode('?tone=agx').tone).toBe('agx')
   })
   it('reads a fixed yaw for test mode', () => {
     expect(parseTestMode('?test=1&yaw=90').yawDeg).toBe(90)

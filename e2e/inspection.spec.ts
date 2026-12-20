@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { bounds, openStage } from './helpers'
+import { blownFraction, bounds, openStage } from './helpers'
 
 const budgets = JSON.parse(readFileSync(new URL('../docs/budgets.json', import.meta.url), 'utf8')).inspectionStage as {
   drawCallsMax: number
@@ -161,4 +161,25 @@ test('a fixed yaw turns the bottle', async ({ page }) => {
   expect(b.right).toBeLessThanOrEqual(canvas.x + canvas.width)
   expect(b.top).toBeGreaterThanOrEqual(canvas.y)
   expect(b.bottom).toBeLessThanOrEqual(canvas.y + canvas.height)
+})
+
+test('the label is filtered for sharp angles', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await openStage(page, '')
+  const anisotropy = await page.evaluate(
+    () => ((window.scene!.getObjectByName('label') as any).material.map as { anisotropy: number }).anisotropy,
+  )
+  expect(anisotropy).toBeGreaterThan(1)
+})
+
+test('no face of the bottle is blown out to white', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  for (const variant of ['early-harvest', 'late-harvest']) {
+    for (const yaw of [0, 60, 110, 180, 250, 300]) {
+      await openStage(page, `variant=${variant}&yaw=${yaw}`)
+      const fraction = await blownFraction(page)
+      test.info().annotations.push({ type: 'blown', description: `${variant} yaw ${yaw}: ${(fraction * 100).toFixed(2)}%` })
+      expect(fraction, `${variant} at yaw ${yaw}`).toBeLessThan(0.03)
+    }
+  }
 })

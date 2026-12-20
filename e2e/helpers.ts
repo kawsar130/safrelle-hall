@@ -12,3 +12,34 @@ export async function openStage(page: Page, query: string): Promise<void> {
 export function bounds(page: Page, objectName?: string): Promise<ScreenRect> {
   return page.evaluate((name) => window.__stage!.screenBounds(name), objectName)
 }
+
+/**
+ * Renders one frame and returns the share of pixels inside the bottle's screen bounds whose red,
+ * green and blue are all 250 or more. Read straight from the WebGL context, right after the render.
+ */
+export async function blownFraction(page: Page): Promise<number> {
+  const rect = await bounds(page)
+  return page.evaluate((b) => {
+    const renderer = window.__renderer__!
+    renderer.render(window.scene!, window.__THREE_CAMERA__!)
+    const gl = renderer.getContext()
+    const canvas = renderer.domElement
+    const client = canvas.getBoundingClientRect()
+    const ratio = renderer.getPixelRatio()
+    const left = Math.max(0, Math.floor((b.left - client.left) * ratio))
+    const right = Math.min(canvas.width, Math.ceil((b.right - client.left) * ratio))
+    const top = Math.max(0, Math.floor((b.top - client.top) * ratio))
+    const bottom = Math.min(canvas.height, Math.ceil((b.bottom - client.top) * ratio))
+    const width = right - left
+    const height = bottom - top
+    if (width <= 0 || height <= 0) throw new Error('The bottle is not on the canvas')
+    const pixels = new Uint8Array(width * height * 4)
+    // WebGL rows start at the bottom of the canvas.
+    gl.readPixels(left, canvas.height - bottom, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+    let blown = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] >= 250 && pixels[i + 1] >= 250 && pixels[i + 2] >= 250) blown += 1
+    }
+    return blown / (width * height)
+  }, rect)
+}
