@@ -1,0 +1,221 @@
+import * as THREE from 'three'
+import type { Product, Variant } from '../data/catalog'
+import type { DeviceTier } from '../device/deviceTier'
+import { createQualityScaler, qualityLevels } from '../device/qualityScaler'
+import { frozenClock, realClock } from '../engine/clock'
+import { createLoop } from '../engine/loop'
+import { createRotationModel } from '../engine/rotationModel'
+import { bottleDimensions } from './bottleGeometry'
+import { cameraDistanceForFill } from './framing'
+import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
+import { createContactShadow, createStudioEnvironment } from './studio'
+import type { TestMode } from './testMode'
+
+export type StageOptions = {
+  product: Product
+  variant: Variant
+  tier: DeviceTier
+  reducedMotion: boolean
+  test: TestMode
+  onGrab?(): void
+  onRelease?(): void
+  onTick?(): void
+  onContextLost?(): void
+}
+
+export type StageStats = { calls: number; triangles: number; frameMs: number; level: number; renderer: string }
+
+export type Stage = {
+  setVariant(v: Variant): void
+  playAddToCart(): void
+  resize(): void
+  stats(): StageStats
+  dispose(): void
+}
+
+const FOV_DEG = 30
+const FILL = 0.6
+const FRAME_WINDOW = 60
+
+function gpuName(renderer: THREE.WebGLRenderer): string {
+  const gl = renderer.getContext()
+  const ext = gl.getExtension('WEBGL_debug_renderer_info')
+  return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''
+}
+
+export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stage {
+  const { product, test } = opts
+
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
+  renderer.toneMapping = test.tone === 'neutral' ? THREE.NeutralToneMapping : THREE.AgXToneMapping
+
+  const levels = qualityLevels(opts.tier)
+  let level = test.enabled ? Math.min(test.quality ?? 0, levels.length - 1) : 0
+  const scaler = test.enabled ? null : createQualityScaler(levels.length)
+  const pixelRatioFor = (i: number) => (test.enabled ? 1 : Math.min(window.devicePixelRatio || 1, levels[i].pixelRatio))
+  renderer.setPixelRatio(pixelRatioFor(level))
+
+  const scene = new THREE.Scene()
+  scene.name = 'inspection'
+  const environment = createStudioEnvironment(renderer)
+  scene.environment = environment
+
+  // The label load is tracked so the ready signal waits for it, whether it succeeds or fails.
+  const loader = new THREE.TextureLoader()
+  let labelsPending = 0
+  const loadTexture: LoadTexture = (url) => {
+    labelsPending += 1
+    const request = loader.loadAsync(url)
+    request.then(
+      () => (labelsPending -= 1),
+      () => (labelsPending -= 1),
+    )
+    return request
+  }
+
+  const bottle = createOilBottle(product, opts.variant, levels[level], loadTexture)
+  scene.add(bottle)
+  const dims = bottleDimensions({
+    height: product.size_mm.height,
+    width: product.size_mm.width,
+    depth: product.size_mm.depth,
+  })
+  const footprintRadius = Math.hypot(dims.widthM, dims.depthM) / 2
+  const shadow = createContactShadow(footprintRadius * 2)
+  scene.add(shadow)
+
+  const camera = new THREE.PerspectiveCamera(FOV_DEG, 1, 0.01, 10)
+  camera.name = 'inspection-camera'
+  const midHeight = dims.heightM / 2
+  camera.position.set(0, midHeight, cameraDistanceForFill(dims.heightM, FOV_DEG, FILL))
+  camera.lookAt(0, midHeight, 0)
+
+  // Input: dragging turns the bottle through the spring model.
+  const rotation = createRotationModel({ reducedMotion: opts.reducedMotion, idle: !test.enabled })
+  canvas.style.touchAction = 'pan-y'
+  const onPointerDown = (e: PointerEvent) => {
+    canvas.setPointerCapture?.(e.pointerId)
+    rotation.pointerDown(e.clientX, e.clientY)
+    opts.onGrab?.()
+  }
+  const onPointerMove = (e: PointerEvent) => rotation.pointerMove(e.clientX, e.clientY)
+  const onPointerUp = () => {
+    if (!rotation.dragging()) return
+    rotation.pointerUp()
+    opts.onRelease?.()
+  }
+  canvas.addEventListener('pointerdown', onPointerDown)
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerup', onPointerUp)
+  canvas.addEventListener('pointercancel', onPointerUp)
+
+  // Real frame intervals, for stats and the quality scaler. They never move anything on screen.
+  const frameTimes: number[] = []
+  let lastFrameAt: number | null = null
+  function measureFrame(): void {
+    const now = performance.now()
+    if (lastFrameAt !== null) {
+      const ms = now - lastFrameAt
+      frameTimes.push(ms)
+      if (frameTimes.length > FRAME_WINDOW) frameTimes.shift()
+      if (scaler) {
+        const next = scaler.sample(ms)
+        if (next !== level) {
+          level = next
+          renderer.setPixelRatio(pixelRatioFor(level))
+          setBottleQuality(bottle, levels[level])
+        }
+      }
+    }
+    lastFrameAt = now
+  }
+
+  const loop = createLoop({
+    clock: test.enabled ? frozenClock() : realClock(),
+    update(dt) {
+      measureFrame()
+      const pose = rotation.update(dt)
+      bottle.rotation.set(pose.pitch, pose.yaw, 0)
+      if (pose.tick) opts.onTick?.()
+    },
+    render() {
+      const labelsSettled = labelsPending === 0
+      renderer.render(scene, camera)
+      if (labelsSettled && canvas.dataset.rendered !== 'true') canvas.dataset.rendered = 'true'
+    },
+  })
+
+  function resize(): void {
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight
+    if (width === 0 || height === 0) return
+    renderer.setSize(width, height, false)
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
+  resize()
+
+  const onContextLost = (e: Event) => {
+    e.preventDefault()
+    loop.stop()
+    opts.onContextLost?.()
+  }
+  canvas.addEventListener('webglcontextlost', onContextLost)
+
+  const renderedBy = gpuName(renderer)
+
+  const stage: Stage = {
+    setVariant(v) {
+      setBottleVariant(bottle, v, loadTexture)
+    },
+    playAddToCart() {
+      // Task 10 adds the add-to-cart animation.
+    },
+    resize,
+    stats() {
+      const frameMs = frameTimes.length ? frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length : 0
+      return {
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        frameMs,
+        level,
+        renderer: renderedBy,
+      }
+    },
+    dispose() {
+      loop.stop()
+      observer.disconnect()
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerup', onPointerUp)
+      canvas.removeEventListener('pointercancel', onPointerUp)
+      canvas.removeEventListener('webglcontextlost', onContextLost)
+      delete canvas.dataset.rendered
+      disposeBottle(bottle)
+      environment.dispose()
+      const shadowMaterial = shadow.material as THREE.MeshBasicMaterial
+      shadowMaterial.map?.dispose()
+      shadowMaterial.dispose()
+      shadow.geometry.dispose()
+      renderer.dispose()
+      if (window.__stage === stage) {
+        delete window.scene
+        delete window.__THREE_CAMERA__
+        delete window.__renderer__
+        delete window.__stage
+      }
+    },
+  }
+
+  if (import.meta.env.DEV || test.enabled) {
+    window.scene = scene
+    window.__THREE_CAMERA__ = camera
+    window.__renderer__ = renderer
+    window.__stage = stage
+  }
+
+  loop.start()
+  return stage
+}
