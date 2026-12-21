@@ -1,19 +1,19 @@
-# Brand Bible — Saffron Hall
+# Brand Bible — Safrelle Hall
 
 Status: draft, 2026-12-06. Every value here is a starting point to change; agents should treat the current values as the source of truth until they are edited.
 
 ## Name
 
-**Saffron Hall — Fine Provisions.** Saffron is the world's most precious spice, so the name signals rarity and food at once. "Hall" places the store in the tradition of grand food halls: a room you walk into, browse with a trolley and leave with something special.
+**Safrelle Hall — Fine Provisions.** "Safrelle" is a coined word. It comes from *safran*, the French for saffron, the world's most precious spice, with a soft ending that suggests something fine and delicate. The name signals rarity and food at once. "Hall" places the store in the tradition of grand food halls: a room you walk into, browse with a trolley and leave with something special.
 
 - Monogram: **SH**.
 - No credit or footer line. The store names no maker. It is a showcase store: nothing is really sold and no payment is taken.
-- **The name will change.** "Saffron Hall" is a working name until the owner confirms the new one (decided 2026-12-21).
-- Name check: a concert venue in Saffron Walden, England, is also called Saffron Hall. It is a different industry, but the store's materials should always pair the name with "Fine Provisions" to set it apart. Check trademark databases before any public launch.
+- The owner confirmed the name on 2026-12-21.
+- Name check: **not done yet.** "Safrelle Hall" has not been checked against trademark databases or for a free domain. Do both before any public launch. The store's materials always pair the name with "Fine Provisions".
 
 ## Story (one paragraph)
 
-Saffron Hall is an evening food hall for rare provisions: a few threads of the finest saffron, single-estate olive oils, aged balsamic, small-lot wines, loose-leaf teas, origin chocolate and raw honey. Every product is chosen, not stocked. The hall feels like a private cellar that happens to be open to you: dark wood, warm golden light, stone underfoot, and labels you want to hold close.
+Safrelle Hall is an evening food hall for rare provisions: a few threads of the finest saffron, single-estate olive oils, aged balsamic, small-lot wines, loose-leaf teas, origin chocolate and raw honey. Every product is chosen, not stocked. The hall feels like a private cellar that happens to be open to you: dark wood, warm golden light, stone underfoot, and labels you want to hold close.
 
 ## Personality
 
@@ -60,7 +60,7 @@ Rules:
 
 ## Logo
 
-- Wordmark: [assets/logo.svg](assets/logo.svg). "SAFFRON HALL" in Cormorant Garamond, wide-spaced capitals, over a thin saffron rule and the line "FINE PROVISIONS" in brass.
+- Wordmark: [assets/logo.svg](assets/logo.svg). "SAFRELLE HALL" in Cormorant Garamond, wide-spaced capitals, over a thin saffron rule and the line "FINE PROVISIONS" in brass.
 - Monogram: [assets/monogram.svg](assets/monogram.svg). "SH" inside a thin brass ring, for wax seals, lids, the favicon and small spaces.
 
 Rules:
@@ -73,7 +73,7 @@ Rules:
 All products share one label system so the shelves read as one brand.
 
 - Paper: Parchment, slightly textured (uncoated paper look, roughness about 0.8).
-- Top: small wordmark "SAFFRON HALL" (or the SH monogram on small items) in brass foil.
+- Top: small wordmark "SAFRELLE HALL" (or the SH monogram on small items) in brass foil.
 - Middle: product name in Cormorant Garamond, then origin line in Inter small capitals.
 - Bottom: weight or volume, and one fact (harvest month, vintage, cocoa %).
 - Category colour band: a thin band in the category's colour (table below).

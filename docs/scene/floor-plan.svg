@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 640" width="780" height="640" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Saffron Hall floor plan, 14 by 10 metres (draft)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 640" width="780" height="640" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Safrelle Hall floor plan, 14 by 10 metres (draft)">
   <!-- Scale: 50 px = 1 m. Room interior origin (0,0) = south-west corner, at svg (40, 540). Plan x runs east, plan y runs north. -->
   <rect width="780" height="640" fill="#F4EEE2"/>
-  <text x="40" y="26" font-size="15" font-weight="600" fill="#1E1E1C">Saffron Hall — floor plan (draft), 14 m × 10 m, ceiling 3.6 m</text>
+  <text x="40" y="26" font-size="15" font-weight="600" fill="#1E1E1C">Safrelle Hall — floor plan (draft), 14 m × 10 m, ceiling 3.6 m</text>
 
   <!-- Room -->
   <rect x="40" y="40" width="700" height="500" fill="#ECE4D4" stroke="#1E1E1C" stroke-width="4"/>

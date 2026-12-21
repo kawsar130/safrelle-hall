@@ -2,7 +2,7 @@
 
 Status: draft, 2026-12-06. The store is a 14 m × 10 m room with a 3.6 m ceiling and one double door, shown in [floor-plan.svg](floor-plan.svg).
 
-![Saffron Hall floor plan](floor-plan.svg)
+![Safrelle Hall floor plan](floor-plan.svg)
 
 ## Coordinates
 

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 1190" width="1080" height="2380" role="img" aria-label="Saffron Hall Koroneiki Extra Virgin Olive Oil, Late Harvest label">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 1190" width="1080" height="2380" role="img" aria-label="Safrelle Hall Koroneiki Extra Virgin Olive Oil, Late Harvest label">
   <!-- Draft label, 54 x 119 mm. Texture for the 3D bottle: no external references. Fonts fall back to Georgia and Arial because webfonts do not load inside SVG textures. -->
   <rect width="540" height="1190" fill="#F4EEE2"/>
   <rect x="24" y="24" width="492" height="1142" fill="none" stroke="#B08D57" stroke-width="2"/>
-  <text x="270" y="150" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="32" font-weight="600" letter-spacing="9" fill="#B08D57">SAFFRON HALL</text>
+  <text x="270" y="150" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="32" font-weight="600" letter-spacing="9" fill="#B08D57">SAFRELLE HALL</text>
   <line x1="190" y1="182" x2="350" y2="182" stroke="#B08D57" stroke-width="2"/>
   <text x="270" y="420" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="88" font-weight="600" fill="#1E1E1C">Koroneiki</text>
   <text x="270" y="480" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="32" font-weight="500" fill="#1E1E1C">Extra Virgin Olive Oil</text>

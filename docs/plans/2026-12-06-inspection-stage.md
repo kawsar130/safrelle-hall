@@ -10,7 +10,7 @@
 - Node 24, `three` pinned to 0.187.0, dev server on port 3000.
 - **The realism target is no longer approved in this plan.** This plan (1A) builds the stage with a stand-in bottle and ends with provisional screenshots. Plan 1B, to be written once Blender and the asset tools are installed, replaces the stand-in with the Blender model and real label finishes, picks the tone mapper, and saves the approved targets to `docs/targets/`.
 
-**Goal:** A standalone web page where a visitor inspects Saffron Hall's hero product (Koroneiki olive oil) in 3D: drag to rotate with a held, springy feel, hear it, switch between two variants, read the product details, and add it to a cart.
+**Goal:** A standalone web page where a visitor inspects Safrelle Hall's hero product (Koroneiki olive oil) in 3D: drag to rotate with a held, springy feel, hear it, switch between two variants, read the product details, and add it to a cart.
 
 **Architecture:** A Vite + React + TypeScript app at the repo root. Product data and label artwork are read straight from `docs/` (the catalog and label SVGs are the single source of truth). A plain three.js stage (`src/stage/`, driven by small pure modules in `src/engine/`) renders a procedural, real-scale bottle in a lit "studio" on one canvas. A React overlay holds the product panel, cart badge and mute button. Zustand vanilla stores hold the cart, the selected variant and settings, and both the stage and React read them. The procedural bottle is a stand-in: plan 1B replaces it with a Blender glTF that keeps the same mesh names.
 
@@ -318,7 +318,7 @@ it('returns undefined for a missing label', () => expect(labelUrl('missing.svg')
 
 - [ ] **Step 3: Draw the two labels**
 
-Size: `viewBox="0 0 540 1190"` with `width="1080" height="2380"` (the label is 54 mm wide and 119 mm tall, from Task 6's dimensions). Parchment `#F4EEE2` paper. Top to bottom: "SAFFRON HALL" in wide-spaced capitals, Aged Brass; product name "Koroneiki" (large) and "Extra Virgin Olive Oil" (smaller), Cormorant Garamond with Georgia fallback, Charcoal; origin "CRETE, GREECE" in small capitals, Stone; variant name ("Early Harvest" / "Late Harvest"); a 24 px category band, Olive `#5B6B2F` for Early Harvest and Aged Brass `#B08D57` for Late Harvest; bottom "500 ml" and "Cold-pressed in October", Inter with Arial fallback. Webfonts do not load inside SVG textures, so text uses the fallbacks here; plan 1B renders the labels with the real fonts and adds foil and paper texture.
+Size: `viewBox="0 0 540 1190"` with `width="1080" height="2380"` (the label is 54 mm wide and 119 mm tall, from Task 6's dimensions). Parchment `#F4EEE2` paper. Top to bottom: "SAFRELLE HALL" in wide-spaced capitals, Aged Brass; product name "Koroneiki" (large) and "Extra Virgin Olive Oil" (smaller), Cormorant Garamond with Georgia fallback, Charcoal; origin "CRETE, GREECE" in small capitals, Stone; variant name ("Early Harvest" / "Late Harvest"); a 24 px category band, Olive `#5B6B2F` for Early Harvest and Aged Brass `#B08D57` for Late Harvest; bottom "500 ml" and "Cold-pressed in October", Inter with Arial fallback. Webfonts do not load inside SVG textures, so text uses the fallbacks here; plan 1B renders the labels with the real fonts and adds foil and paper texture.
 
 - [ ] **Step 4: Implement `labels.ts`** with `import.meta.glob('../../docs/brand/assets/labels/*.svg', { query: '?url', import: 'default', eager: true })`, keyed by file name.
 

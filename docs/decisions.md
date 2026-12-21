@@ -4,6 +4,7 @@ Newest first. Each decision holds until a later row replaces it.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-21 | The brand name is **Safrelle Hall — Fine Provisions**, monogram SH. "Safrelle" is a coined word from *safran*, the French for saffron, with a soft ending. It replaces the working name "Saffron Hall". The trademark and domain checks are not done yet | Owner's decision. The monogram, the saffron accent colour and the saffron product keep their meaning |
 | 2026-12-21 | The project is a showcase store that goes to production step by step. It does not sell real products and does not take real payments. From now on the development process follows production practice through the whole journey. This replaces the 2026-12-06 rows that call the project a portfolio piece | Owner's decision |
 | 2026-12-21 | The brand name will change. "Saffron Hall" is a working name until the owner confirms the new one | Owner's decision. The name and a domain were never checked for availability |
 | 2026-12-21 | The GitHub repository is public. This replaces the 2026-12-20 row about a private backup remote | Owner's decision |

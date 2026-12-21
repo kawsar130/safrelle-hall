@@ -1,6 +1,6 @@
 # Agentic Development Workflow and the Agent Team
 
-As of 2026-12-20. Research for Saffron Hall. Covers current practice for reliable development with AI agents, the Claude Code features that exist today, a realistic "agent team as an IT department", where swarming helps and hurts, and which installed plugins to use.
+As of 2026-12-20. Research for Safrelle Hall. Covers current practice for reliable development with AI agents, the Claude Code features that exist today, a realistic "agent team as an IT department", where swarming helps and hurts, and which installed plugins to use.
 
 ## How to read this document
 

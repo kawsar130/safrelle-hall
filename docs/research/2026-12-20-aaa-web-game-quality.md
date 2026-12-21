@@ -1,6 +1,6 @@
 # Game-Quality Visuals, Feel and Reach on a Zero Budget
 
-As of 2026-12-20. Research for Saffron Hall. Covers what AAA games do and what a browser can do, an honest engine comparison, performance budgets, real examples of web 3D and 3D commerce and why they spread, and recommendations.
+As of 2026-12-20. Research for Safrelle Hall. Covers what AAA games do and what a browser can do, an honest engine comparison, performance budgets, real examples of web 3D and 3D commerce and why they spread, and recommendations.
 
 ## How to read this document
 
@@ -191,7 +191,7 @@ What R3F gives in return: the scene and the interface share React state, drei ha
 | iOS 26 Safari | One report of the tab being killed at about 1.4 GB process memory | [three.js forum](https://discourse.threejs.org/t/memory-limit-crash-on-ios-26/) |
 | First download | Below about 10 MB "every MB really counts" | [W3C paper](https://www.w3.org/2018/12/games-workshop/papers/size-matters.html) |
 
-**Starting budgets for Saffron Hall.** These are my synthesis, not published numbers. They must be checked on real devices and then moved into a budgets file that tests enforce.
+**Starting budgets for Safrelle Hall.** These are my synthesis, not published numbers. They must be checked on real devices and then moved into a budgets file that tests enforce.
 
 | Budget | Phone (WebGL 2 baseline) | Laptop with integrated GPU |
 | --- | --- | --- |
@@ -262,7 +262,7 @@ What repeats (**inference**): small teams, plain three.js, custom LOD, tiny text
 
 The named reasons Walmart Land failed: it felt like a lobby, had no game in it, and gave streamers nothing to do ([GameDaily](https://gamedaily.biz/?p=9466)). Walmart's own lesson: do not copy a store; build a destination, and value time spent over visit counts ([MIT Sloan](https://sloanreview.mit.edu/article/immersive-commerce-early-lessons-from-walmart)).
 
-**Inference:** there is no independent proof that a walkable 3D store raises sales. Present Saffron Hall as a craft and attention benchmark, not as a conversion machine. The typical vendor store is a panorama with hotspots. A real-time, game-quality store with physical interaction is a different class of work, and that difference is the opportunity.
+**Inference:** there is no independent proof that a walkable 3D store raises sales. Present Safrelle Hall as a craft and attention benchmark, not as a conversion machine. The typical vendor store is a panorama with hotspots. A real-time, game-quality store with physical interaction is a different class of work, and that difference is the opportunity.
 
 ### 2.4 Proof that the shopping loop is fun
 
@@ -275,7 +275,7 @@ The named reasons Walmart Land failed: it felt like a lobby, had no game in it, 
 
 ### 2.5 What makes things spread
 
-| Mechanic | Evidence | For Saffron Hall |
+| Mechanic | Evidence | For Safrelle Hall |
 | --- | --- | --- |
 | A personal image to share | Spotify Wrapped 2025: over 500 million shares on day one (Spotify's own figure) ([RouteNote](https://routenote.com/blog/spotify-wrapped-2025-record-breaking-launch/)) | A branded **receipt** image made at checkout: what you chose, on Parchment, with the SH seal |
 | Secrets | Summer Afternoon and Messenger players helped each other find hidden things ([Awwwards](https://www.awwwards.com/summer-afternoon.html)) | A few hidden details: text under a jar, a drawer, the saffron case |

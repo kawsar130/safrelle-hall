@@ -1,6 +1,6 @@
 # Products
 
-The catalog for the Saffron Hall store lives in [catalog.json](catalog.json). It is the single source of truth for what is on the shelves: names, prices, real-world sizes, shapes, materials and variants. The app should read product data from it (or from a copy generated from it), never from hard-coded values.
+The catalog for the Safrelle Hall store lives in [catalog.json](catalog.json). It is the single source of truth for what is on the shelves: names, prices, real-world sizes, shapes, materials and variants. The app should read product data from it (or from a copy generated from it), never from hard-coded values.
 
 ## How products get their 3D models
 
