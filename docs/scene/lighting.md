@@ -1,6 +1,6 @@
 # Lighting and Look
 
-Status: draft, 2026-12-06. The store is lit like a cellar at evening: warm, low, with pools of light on the products and darker space between. Reference images: [icg-warm-spotlit-room.jpg](../references/moodboard/reels/icg-warm-spotlit-room.jpg) and [icg-wine-bar-shelving.jpg](../references/moodboard/reels/icg-wine-bar-shelving.jpg).
+Status: draft, 2026-12-06. The store is lit like a cellar at evening: warm, low, with pools of light on the products and darker space between. Reference images (local only, see [references/README.md](../references/README.md)): `reels/icg-warm-spotlit-room.jpg` and `reels/icg-wine-bar-shelving.jpg`.
 
 ## Store (walking mode)
 
@@ -20,7 +20,7 @@ Contrast target: the brightest product shelf about 4 stops brighter than the dar
 
 ## Product inspection stage
 
-The inspection stage is a separate lit "studio", following [ciao-product-stage.jpg](../references/moodboard/reels/ciao-product-stage.jpg).
+The inspection stage is a separate lit "studio", following `reels/ciao-product-stage.jpg`.
 
 | Setting | Value |
 | --- | --- |

@@ -16,7 +16,7 @@
 
 **Tech Stack:** Node 24, TypeScript, Vite 8, three 0.187.0 (`WebGLRenderer`), React 19 (interface only), Zustand 5, GSAP 3 (add-to-cart timeline only), `@fontsource` (Cormorant Garamond, Inter), Web Audio API, Vitest + Testing Library, Playwright.
 
-**Spec:** [docs/README.md](../README.md) and the docs it indexes, mainly [decisions.md](../decisions.md), [brand-bible.md](../brand/brand-bible.md), [catalog.json](../products/catalog.json), [lighting.md](../scene/lighting.md), [targets/README.md](../targets/README.md), pattern 3 of [immersive-web-patterns.md](../research/immersive-web-patterns.md), and sections 1.5 to 1.7 and 1.11 of [2026-12-20-aaa-web-game-quality.md](../research/2026-12-20-aaa-web-game-quality.md). Visual references: [ciao-product-stage.jpg](../references/moodboard/reels/ciao-product-stage.jpg) (composition) and [ambar-buy-panel.jpg](../references/moodboard/reels/ambar-buy-panel.jpg) (buy panel).
+**Spec:** [docs/README.md](../README.md) and the docs it indexes, mainly [decisions.md](../decisions.md), [brand-bible.md](../brand/brand-bible.md), [catalog.json](../products/catalog.json), [lighting.md](../scene/lighting.md), [targets/README.md](../targets/README.md), pattern 3 of [immersive-web-patterns.md](../research/immersive-web-patterns.md), and sections 1.5 to 1.7 and 1.11 of [2026-12-20-aaa-web-game-quality.md](../research/2026-12-20-aaa-web-game-quality.md). Visual references: `reels/ciao-product-stage.jpg` (composition) and `reels/ambar-buy-panel.jpg` (buy panel).
 
 ## Before Task 1
 

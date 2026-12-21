@@ -27,3 +27,5 @@ playwright-report
 .parallax
 .claude/worktrees/
 .superpowers/
+# Private reference frames from other studios' work. Never commit them.
+docs/references/moodboard/reels/

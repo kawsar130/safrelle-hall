@@ -388,7 +388,7 @@ The plan in [2026-12-06-inspection-stage.md](../plans/2026-12-06-inspection-stag
 | 7 | Sharing features | Receipt image and photo mode in Phase 5. Guest book and counters later. No real-time multiplayer |
 | 8 | Gaussian splats | Not now |
 | 9 | Award entry fees (about US$65–215 in total) | Your call. It is marketing spend, not a tool |
-| 10 | Open-source the code at launch | Recommended for reach. If yes, the studio reel frames in `docs/references/moodboard/reels/` must leave the repository and its git history first; they are private reference only ([references/README.md](../references/README.md)) |
+| 10 | Open-source the code at launch | Recommended for reach. If yes, the studio reel frames in `docs/references/moodboard/reels/` must leave the repository and its git history first; they are private reference only ([references/README.md](../references/README.md)). **Done 2026-12-21:** the frames are out of every commit and git-ignored |
 | 11 | Which accounts post the launch | Your call |
 | 12 | Where the audio comes from | CC0 files from Freesound plus your own phone recordings in real shops |
 | 12b | Where the site is hosted | Cloudflare Pages free plan. It needs a free account, which is your call |

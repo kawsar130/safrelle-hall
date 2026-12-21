@@ -289,14 +289,14 @@ None of these exist yet. They are created in Phase 0, after you approve the work
 - [ ] `CLAUDE.md`, under 100 lines, pointing to `docs/README.md`
 - [ ] `.claude/agents/`, `.claude/rules/`, `.claude/skills/`, and hooks in `.claude/settings.json`
 - [ ] `.mcp.json` for project MCP servers
-- [ ] `.gitignore` entries: `node_modules`, `dist`, `test-results`, `.parallax`, `.claude/worktrees/`, `.superpowers/`
+- [ ] `.gitignore` entries: `node_modules`, `dist`, `test-results`, `.parallax`, `.claude/worktrees/`, `.superpowers/`, `docs/references/moodboard/reels/`
 - [ ] `docs/budgets.md` and `docs/quality-rubric.md`
 
 Things to know about this setup:
 
 - The repo has **no git remote**. Worktrees still work. `/security-review` does not, and `/code-review` needs an explicit range.
 - The project is under `~/Desktop`. Background terminal sessions may ask once for macOS permission to read the Desktop folder (System Settings → Privacy & Security → Files and Folders).
-- Seven studio reel frames are tracked in git under `docs/references/moodboard/reels/`. They are private reference only. They must be removed from the repository and its history before it is ever made public.
+- Seven studio reel frames sit in `docs/references/moodboard/reels/` on the owner's machine only. They are private reference: the folder is git-ignored, and the frames were removed from every commit on 2026-12-21. Never commit them.
 
 ## 8. Optional
 

@@ -15,7 +15,7 @@ A target is an image a milestone must match. When a feature is built, an agent t
 
 | Target | Viewport | Camera / state | Must match | Status |
 | --- | --- | --- | --- | --- |
-| Inspection stage, hero product | 1440 × 900 | `olive-oil-koroneiki`, variant `early-harvest`, front view | Composition and layout of [ciao-product-stage.jpg](../references/moodboard/reels/ciao-product-stage.jpg); buy panel content of [ambar-buy-panel.jpg](../references/moodboard/reels/ambar-buy-panel.jpg); lighting from [../scene/lighting.md](../scene/lighting.md) | Reference only, no screenshot yet |
+| Inspection stage, hero product | 1440 × 900 | `olive-oil-koroneiki`, variant `early-harvest`, front view | Composition and layout of `reels/ciao-product-stage.jpg`; buy panel content of `reels/ambar-buy-panel.jpg`; lighting from [../scene/lighting.md](../scene/lighting.md) | Reference only, no screenshot yet |
 
 ## Regression baselines
 
@@ -29,7 +29,7 @@ Separate from the targets above. Regression baselines live in `e2e/baselines/` a
 | `inspection-back` | Early harvest, turned 180° (`yaw=180`) |
 | `inspection-closer` | Early harvest, the closer view (`zoom=1`) |
 
-They were re-made on 2026-12-20 after the refinement pass and committed the same day (`ed873bc`), after the owner had seen them. Approved look targets are saved to this folder in plan 1B, on the Blender bottle.
+They were re-made on 2026-12-20 after the refinement pass and committed the same day, after the owner had seen them. Approved look targets are saved to this folder in plan 1B, on the Blender bottle.
 
 ## Tools
 
