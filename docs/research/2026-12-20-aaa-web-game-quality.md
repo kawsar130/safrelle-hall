@@ -172,7 +172,7 @@ What R3F gives in return: the scene and the interface share React state, drei ha
 - WebGPU reaches about 88% of users globally ([caniuse](https://caniuse.com/webgpu)): Chrome and Edge 113+, Chrome on Android 12+, Safari 26 on macOS and iOS ([gpuweb status](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status)). The gap is mostly phones: older iPhones and some Android GPUs. A WebGL 2 baseline is still required.
 - Cloud streaming keeps the link but is not free: AWS GameLift Streams costs about US$0.50–1.82 per capacity-hour with no free tier ([AWS](https://aws.amazon.com/gamelift/streams/pricing)).
 
-**Verdict:** the browser is the right target for a portfolio piece that must spread by link and work on phones. If trailer-quality footage is ever wanted, Blender Cycles can render the same assets for free. A native build is not needed.
+**Verdict:** the browser is the right target for a showcase that must spread by link and work on phones. If trailer-quality footage is ever wanted, Blender Cycles can render the same assets for free. A native build is not needed.
 
 ### 1.11 Performance budgets
 
@@ -395,7 +395,7 @@ The plan in [2026-12-06-inspection-stage.md](../plans/2026-12-06-inspection-stag
 | 13 | Installing the missing tools | See [prerequisites.md](../prerequisites.md). Nothing is installed until you say so |
 | 14 | Agent team size and autonomy | See the [workflow doc](2026-12-20-agentic-development-workflow.md) |
 
-Already decided and unchanged: fictional brand, free tools only, no scanning, no first-person hands for now, documents stay local.
+Already decided and unchanged: an invented brand, free tools only, no scanning, no first-person hands for now, documents stay local.
 
 ## Gaps in this research
 

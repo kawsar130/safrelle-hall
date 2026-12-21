@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Revised 2026-12-20** to match the decisions approved that day in [decisions.md](../decisions.md). Status: implemented on branch `worktree-inspection-stage-1a`, awaiting the owner's review and merge. What changed from the 2026-12-06 draft:
+**Revised 2026-12-20** to match the decisions approved that day in [decisions.md](../decisions.md). Status: implemented and merged into `main` on 2026-12-21. The footer credit line this plan describes was removed that day. What changed from the 2026-12-06 draft:
 
 - The 3D scene is plain three.js with our own loop. React Three Fiber, drei and `@react-three/test-renderer` are gone. React stays for the HTML interface.
 - New: sound, a spring-held feel when rotating, a repeatable test mode, budget tests, quality that adapts to the measured frame rate, and handling of a lost WebGL context.
@@ -44,7 +44,7 @@
 - Sound never plays before the first user gesture and never throws.
 - Test mode (`?test=1`) renders the same pixels every time: frozen clock, no idle rotation, no add-to-cart animation, pixel ratio 1, fixed quality level. Code in `src/engine/` and `src/stage/` does not call `Math.random` (the noise burst in `src/audio/` may).
 - Tests and baseline screenshots are never edited or deleted to make a run pass. If a test and this plan disagree, stop and report it. Baselines in `e2e/baselines/` change only in a step that says the owner approved.
-- Credit line in the footer, exactly: `A concept store.`
+- No footer line (the credit line was removed on 2026-12-21).
 - Copy voice: short sentences, concrete facts, no "premium"/"best quality".
 - Documents stay in this repo.
 
@@ -585,7 +585,7 @@ Expected, compared with `ciao-product-stage.jpg`: bottle centred and about 60% o
   - `<ProductPanel product={Product} variantId={string} onSelectVariant={(id: string) => void} onAddToCart={() => void} />`
   - `<CartBadge count={number} />` — `aria-label="Cart, {n} items"` (`1 item` when n = 1)
   - `<MuteButton muted={boolean} onToggle={() => void} />` — a button with `aria-pressed={muted}` and accessible name `Mute sound`
-  - `App` (default export of `src/App.tsx`) layout: stage, panel, badge, mute button, footer with the credit line
+  - `App` (default export of `src/App.tsx`) layout: stage, panel, badge, mute button (the footer credit line was removed on 2026-12-21)
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -628,7 +628,7 @@ it('shows the mute state', async () => {
 
 - [ ] **Step 3: Implement**
 
-Panel content, following `ambar-buy-panel.jpg`: product name (Cormorant Garamond 600), price (Inter 600, tabular), spec rows Volume / Origin / Note (the `fact`; row labels in Inter small caps, Stone; each value appears once in the panel, so there is no separate origin line under the name), variant radio group, then "Add to cart" (Saffron background, Charcoal text, Inter 600). Panel on Parchment `#F4EEE2` at 92% opacity, 8 px corners. In `main.tsx` import the Latin subsets only, to keep the download small: `@fontsource/cormorant-garamond/latin-500.css`, `/latin-600.css`, `@fontsource/inter/latin-400.css`, `/latin-500.css`, `/latin-600.css`. Desktop (≥ 768 px wide): stage fills the window, panel fixed on the left, 380 px wide, vertically centred; badge top right with the mute button beside it; footer bottom centre with `A concept store.` Wire `onSelectVariant` to `selectVariant`, `onAddToCart` to `cartStore.getState().add(productId, variantId)`, and the mute button to `settingsStore`.
+Panel content, following `ambar-buy-panel.jpg`: product name (Cormorant Garamond 600), price (Inter 600, tabular), spec rows Volume / Origin / Note (the `fact`; row labels in Inter small caps, Stone; each value appears once in the panel, so there is no separate origin line under the name), variant radio group, then "Add to cart" (Saffron background, Charcoal text, Inter 600). Panel on Parchment `#F4EEE2` at 92% opacity, 8 px corners. In `main.tsx` import the Latin subsets only, to keep the download small: `@fontsource/cormorant-garamond/latin-500.css`, `/latin-600.css`, `@fontsource/inter/latin-400.css`, `/latin-500.css`, `/latin-600.css`. Desktop (≥ 768 px wide): stage fills the window, panel fixed on the left, 380 px wide, vertically centred; badge top right with the mute button beside it; no footer line (removed on 2026-12-21). Wire `onSelectVariant` to `selectVariant`, `onAddToCart` to `cartStore.getState().add(productId, variantId)`, and the mute button to `settingsStore`.
 
 > Changed 2026-12-20: the side-by-side layout is now used only at 1024 px wide and up in landscape, and the panel can scroll. See [decisions.md](../decisions.md) (R13).
 
@@ -855,7 +855,7 @@ Run: `npx playwright test e2e/gpu.spec.ts` — Expected: PASS on both projects. 
 - `falls back when the context is lost`: on `/?test=1`, run `window.__renderer__.getContext().getExtension('WEBGL_lose_context').loseContext()` → the fallback note is visible; "Add to cart" still gives `Cart, 1 item`.
 - `mute is remembered`: click "Mute sound" → `aria-pressed="true"`; reload → still `true`.
 - `phone layout does not cover the bottle` (phone project only): the canvas's bounding box bottom ≤ the panel's top; a vertical swipe that starts on the canvas increases `window.scrollY`.
-- `shows the credit line`: footer text `A concept store.`
+- `shows no footer line`: the page has no `footer` element (the credit line was removed on 2026-12-21).
 - `test mode is repeatable`: on `/?test=1`, two canvas screenshots 500 ms apart are byte-identical.
 - `stays inside the render budgets`: on `/?test=1`, `stats().calls` ≤ `drawCallsMax` and `stats().triangles` ≤ `trianglesMax`, both read from `docs/budgets.json`.
 - `keeps a playable frame rate`: on `/` (not test mode), after 3 s, `stats().frameMs` ≤ `frameMsMax`. Attach the measured value to the report with `test.info().annotations`.

@@ -7,7 +7,8 @@ Status: draft, 2026-12-06. Every value here is a starting point to change; agent
 **Saffron Hall — Fine Provisions.** Saffron is the world's most precious spice, so the name signals rarity and food at once. "Hall" places the store in the tradition of grand food halls: a room you walk into, browse with a trolley and leave with something special.
 
 - Monogram: **SH**.
-- Credit line, shown in the loader and the footer: *"A concept store."* The brand is fictional and built as a portfolio piece.
+- No credit or footer line. The store names no maker. It is a showcase store: nothing is really sold and no payment is taken.
+- **The name will change.** "Saffron Hall" is a working name until the owner confirms the new one (decided 2026-12-21).
 - Name check: a concert venue in Saffron Walden, England, is also called Saffron Hall. It is a different industry, but the store's materials should always pair the name with "Fine Provisions" to set it apart. Check trademark databases before any public launch.
 
 ## Story (one paragraph)

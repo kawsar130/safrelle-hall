@@ -142,9 +142,10 @@ test('phone landscape keeps the add button reachable', async ({ page }, testInfo
   await expect(page.getByLabel('Cart, 1 item')).toBeVisible()
 })
 
-test('shows the credit line', async ({ page }) => {
+test('shows no footer line', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('footer')).toHaveText('A concept store.')
+  await expect(page.locator('main')).toBeVisible()
+  await expect(page.locator('footer')).toHaveCount(0)
 })
 
 test('test mode is repeatable', async ({ page }) => {
@@ -735,7 +736,7 @@ test('a press outside closes the cart and keeps focus', async ({ page }, testInf
   await page.getByRole('button', { name: 'Cart, 1 item' }).click()
   const dialog = page.getByRole('dialog', { name: 'Cart' })
   await expect(dialog).toBeVisible()
-  // The credit line ignores pointer events, so a press there lands on the focusable canvas; the product name is plain ground.
+  // A press on the empty stage lands on the focusable canvas; the product name is plain ground.
   await page.getByRole('heading', { name: 'Koroneiki Extra Virgin Olive Oil' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('button', { name: 'Cart, 1 item' })).toBeFocused()

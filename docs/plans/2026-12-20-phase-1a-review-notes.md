@@ -118,7 +118,6 @@ The final review of the whole branch fixed some of these items. They were remove
 
 - `applyFrame` falls back silently when the CSS custom properties are missing or invalid.
 - No test checks that the in-scene gradient and the CSS gradient share a centre, and there is no unit test for the `centerX` arguments.
-- The footer credit line is still centred on the window, not on the free space. In the desktop closer view it touches the bottle's edge.
 - The mouse wheel rule has no test. Ctrl + wheel over the canvas also blocks the browser's page zoom there.
 - Touch double-tap depends on the browser sending `dblclick`. The button is the fallback.
 - A new stage starts at zoom 0 for one frame before a carried-over closer view applies.

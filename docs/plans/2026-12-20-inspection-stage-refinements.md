@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** implemented, awaiting the owner's review. Written 2026-12-20 after the owner and the lead session both tried the Phase 1A build on desktop and phone sizes.
+**Status:** implemented and merged into `main` on 2026-12-21. Written 2026-12-20 after the owner and the lead session both tried the Phase 1A build on desktop and phone sizes.
 
 **Goal:** Make the inspection stage feel finished to use: truer colour, a sharper label, a balanced layout, a way to look closer, clear hints that the bottle can be turned, an add-to-cart motion that goes to the cart, a cart you can open, and a phone layout that fits one screen.
 

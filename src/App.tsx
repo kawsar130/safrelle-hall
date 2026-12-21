@@ -135,7 +135,6 @@ export default function App() {
       <span role="status" className="visually-hidden">
         {cartStatus}
       </span>
-      <footer className="credit">A concept store.</footer>
     </main>
   )
 }

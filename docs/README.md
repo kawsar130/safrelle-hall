@@ -1,6 +1,6 @@
 # Project Docs
 
-A first-person 3D luxury gourmet market, built in the browser as a portfolio piece. The store and brand (Saffron Hall — Fine Provisions) are fictional.
+A first-person 3D luxury gourmet market in the browser. It is a showcase store: it does not sell real products or take payments. It is built and run to production standards, and it goes to production step by step. "Saffron Hall — Fine Provisions" is a working name; the owner will choose the final name.
 
 Agents: read this page first, then the doc for the area you are working on. Treat the values in these docs (colours, sizes, positions) as the source of truth, and check your work against the images in `references/` and `targets/`.
 
