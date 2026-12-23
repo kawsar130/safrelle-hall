@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { changedPaths, gitTry, stopDecision, toolEnv } from './lib.mjs'
+import { changedPaths, checkoutRoots, gitTry, stopDecision, toolEnv } from './lib.mjs'
 
 /** @type {import('./lib.mjs').HookInput} */
 const input = JSON.parse(readFileSync(0, 'utf8'))
@@ -17,6 +17,9 @@ if (!input.stop_hook_active) {
     return out
   }
   const root = git(input.cwd, 'rev-parse', '--show-toplevel').trim()
+  // Only this project's checkouts: the tools are programs from a checkout's own node_modules, and an agent
+  // that has moved into some other repository must not get that repository's programs run.
+  if (!checkoutRoots([process.env.CLAUDE_PROJECT_DIR]).includes(root)) process.exit(0)
   const marker = join(git(root, 'rev-parse', '--absolute-git-dir').trim(), 'claude-stop-ok.json')
   const head = gitTry(root, 'rev-parse', '--verify', '--quiet', 'HEAD')?.trim() ?? ''
   const status = git(root, 'status', '--porcelain', '-z', '--untracked-files=all')
@@ -25,8 +28,10 @@ if (!input.stop_hook_active) {
 
   // Exactly this content already passed: nothing to do.
   if (last.state !== state) {
-    const changed = [...changedPaths(status), ...committedSince(root, last.head, head)]
-    if (stopDecision(input, changed) === 'skip') writeFileSync(marker, JSON.stringify({ head, state }))
+    const committed = committedSince(root, last.head, head)
+    // Not knowing what was committed since the last pass counts as code having changed.
+    const due = committed === null || stopDecision(input, [...changedPaths(status), ...committed]) === 'run'
+    if (!due) writeFileSync(marker, JSON.stringify({ head, state }))
     else if (!existsSync(join(root, 'node_modules')))
       console.log('before-stop: no node_modules here, so nothing was checked')
     else if (check(root)) writeFileSync(marker, JSON.stringify({ head, state }))
@@ -41,12 +46,16 @@ function readMarker(file) {
   }
 }
 
-/** The files committed since the last pass, so that an agent that commits before it stops is still checked. */
+/**
+ * The files committed since the last pass, so that an agent that commits before it stops is still checked.
+ * Null when that cannot be known: no earlier pass, or its commit is gone (a rebase, for example).
+ */
 function committedSince(root, lastHead, head) {
   if (!head) return []
-  const since = lastHead && gitTry(root, 'diff', '--name-only', '-z', lastHead, head)
-  const names = since ?? gitTry(root, 'show', '--name-only', '-z', '--format=', head) ?? ''
-  return names.split('\0').filter(Boolean)
+  if (!lastHead) return null
+  // Without rename detection, so that a file moved out of a code folder still shows under its old name.
+  const names = gitTry(root, 'diff', '--name-only', '--no-renames', '-z', lastHead, head)
+  return names === null ? null : names.split('\0').filter(Boolean)
 }
 
 /** One value for the commit, the uncommitted changes and the untracked files together. */

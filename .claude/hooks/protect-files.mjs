@@ -7,7 +7,9 @@ try {
   /** @type {import('./lib.mjs').HookInput} */
   const input = JSON.parse(readFileSync(0, 'utf8'))
   const path = editedPath(input, process.cwd())
-  const roots = checkoutRoots([input.cwd, process.env.CLAUDE_PROJECT_DIR, path && nearestFolder(path)])
+  const project = process.env.CLAUDE_PROJECT_DIR
+  // The session's own folder is always a checkout to protect, whatever git makes of it.
+  const roots = checkoutRoots([input.cwd, project, path && nearestFolder(path)], [project])
   const { block, reason } = editDecisionAll(input, roots)
   if (block) {
     console.error(reason)

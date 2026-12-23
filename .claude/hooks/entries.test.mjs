@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The three entry scripts, run as Claude Code runs them: JSON on stdin, the answer in the exit code.
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -50,6 +50,34 @@ describe('protect-files', { timeout: 30_000 }, () => {
     expect(run('./protect-files.mjs', edit(elsewhere, join(elsewhere, 'notes.md'))).status).toBe(0)
   })
 
+  it('protects the folder the session started in even when git knows nothing about it', () => {
+    const project = makeFolder()
+    const input = edit(makeFolder(), join(project, 'docs/budgets.json'), { agent_id: 'a1' })
+    expect(run('./protect-files.mjs', input, { extraEnv: { CLAUDE_PROJECT_DIR: project } }).status).toBe(2)
+  })
+
+  it('blocks when git fails for a reason it does not understand', () => {
+    const repo = makeRepo()
+    const bin = makeFolder()
+    write(bin, 'git', '#!/bin/sh\necho "fatal: detected dubious ownership in repository" >&2\nexit 128\n')
+    chmodSync(join(bin, 'git'), 0o755)
+    const input = edit(repo, join(repo, 'src/a.ts'), { agent_id: 'a1' })
+    const result = run('./protect-files.mjs', input, { extraEnv: { PATH: `${bin}:${process.env.PATH}` } })
+    expect(result.status).toBe(2)
+  })
+
+  it('protects the .git file of a linked worktree as well as the .git folder', () => {
+    const repo = makeRepo()
+    commit(repo, 'README.md', 'hello\n')
+    const worktree = join(repo, '.claude/worktrees/w')
+    git(repo, 'worktree', 'add', '-q', worktree, '-b', 'w')
+    expect(run('./protect-files.mjs', edit(worktree, join(worktree, '.git'), { agent_id: 'a1' })).status).toBe(2)
+    expect(run('./protect-files.mjs', edit(worktree, join(worktree, '.gitignore'), { agent_id: 'a1' })).status).toBe(0)
+    expect(
+      run('./protect-files.mjs', edit(worktree, join(worktree, '.github-notes.md'), { agent_id: 'a1' })).status,
+    ).toBe(0)
+  })
+
   it('blocks when it cannot read its input', () => {
     expect(run('./protect-files.mjs', 'not json').status).toBe(2)
   })
@@ -76,22 +104,107 @@ describe('before-stop', { timeout: 30_000 }, () => {
     const repo = makeRepo()
     commit(repo, 'README.md', 'hello\n')
     write(repo, 'src/a.ts', 'export const a = 1\n')
-    const result = run('./before-stop.mjs', { cwd: repo })
+    const result = run('./before-stop.mjs', { cwd: repo }, { extraEnv: { CLAUDE_PROJECT_DIR: repo } })
     expect(result.status).toBe(0)
     expect(result.output).toContain('no node_modules')
   })
 
-  it('still checks an agent that committed its code before stopping', () => {
+  it('never runs the tools of another repository', () => {
+    const project = makeRepo()
+    const other = makeRepo()
+    commit(other, 'README.md', 'hello\n')
+    write(other, 'node_modules/.bin/tsc', '#!/bin/sh\ntouch "$(dirname "$0")/ran"\n')
+    chmodSync(join(other, 'node_modules/.bin/tsc'), 0o755)
+    write(other, 'src/a.ts', 'export const a = 1\n')
+    for (const projectDir of [project, '']) {
+      const result = run('./before-stop.mjs', { cwd: other }, { extraEnv: { CLAUDE_PROJECT_DIR: projectDir } })
+      expect(result.status).toBe(0)
+    }
+    expect(existsSync(join(other, 'node_modules/.bin/ran'))).toBe(false)
+  })
+
+  // Stand-ins for the checkout's own tools: each run adds a line to a log, and tsc can be told to fail.
+  const withFakeTools = () => {
     const repo = makeRepo()
-    commit(repo, 'docs/notes.md', '# notes\n')
-    // Only a document so far: nothing to check, and that state is remembered.
-    const first = run('./before-stop.mjs', { cwd: repo })
-    expect(first.status).toBe(0)
-    expect(first.output).not.toContain('no node_modules')
-    // Code committed since then, with a clean working tree: the check is due.
+    const bin = 'node_modules/.bin'
+    write(repo, `${bin}/tsc`, '#!/bin/sh\necho tsc >> "$(dirname "$0")/log"\n[ ! -e "$(dirname "$0")/fail" ]\n')
+    write(repo, `${bin}/vitest`, '#!/bin/sh\necho vitest >> "$(dirname "$0")/log"\n')
+    for (const tool of ['tsc', 'vitest']) chmodSync(join(repo, bin, tool), 0o755)
+    appendFileSync(join(repo, '.git/info/exclude'), 'node_modules/\n')
+    const runs = () => (existsSync(join(repo, bin, 'log')) ? readFileSync(join(repo, bin, 'log'), 'utf8') : '')
+    const stop = (extra = {}) =>
+      run('./before-stop.mjs', { cwd: repo, ...extra }, { extraEnv: { CLAUDE_PROJECT_DIR: repo } })
+    return { repo, runs, stop, bin: join(repo, bin) }
+  }
+
+  it('checks once, then stays quiet until something changes', () => {
+    const { repo, runs, stop } = withFakeTools()
     commit(repo, 'src/a.ts', 'export const a = 1\n')
+    expect(stop().status).toBe(0)
+    expect(runs()).toBe('tsc\nvitest\n')
+    expect(stop().status).toBe(0)
+    expect(runs()).toBe('tsc\nvitest\n')
+  })
+
+  it('keeps the agent working when a check fails, and only once', () => {
+    const { repo, runs, stop, bin } = withFakeTools()
+    commit(repo, 'src/a.ts', 'export const a = 1\n')
+    write(repo, 'node_modules/.bin/fail', '')
+    const failed = stop()
+    expect(failed.status).toBe(2)
+    expect(failed.output).toContain('tsc -b failed')
+    expect(stop({ stop_hook_active: true }).status).toBe(0)
+    // A failure is not remembered as a pass: the next stop checks again.
+    rmSync(join(bin, 'fail'))
+    expect(stop().status).toBe(0)
+    // one failed run of tsc, nothing on the second stop, then a full passing run
+    expect(runs()).toBe('tsc\ntsc\nvitest\n')
+  })
+
+  it('still checks an agent that committed its code before stopping', () => {
+    const { repo, runs, stop } = withFakeTools()
+    commit(repo, 'docs/notes.md', '# notes\n')
+    // No earlier pass to compare with: the check is due, whatever the last commit holds.
+    stop()
+    expect(runs()).toBe('tsc\nvitest\n')
+    // A document only, committed: nothing to check, and that is remembered.
+    commit(repo, 'docs/more.md', '# more\n')
+    stop()
+    expect(runs()).toBe('tsc\nvitest\n')
+    // Code committed and then a document on top, with a clean working tree: the check is due.
+    commit(repo, 'src/a.ts', 'export const a = 1\n')
+    commit(repo, 'docs/last.md', '# last\n')
     expect(git(repo, 'status', '--porcelain')).toBe('')
-    expect(run('./before-stop.mjs', { cwd: repo }).output).toContain('no node_modules')
+    stop()
+    expect(runs()).toBe('tsc\nvitest\ntsc\nvitest\n')
+  })
+
+  it('counts code that a commit moved away or that a merge brought in', () => {
+    const { repo, runs, stop } = withFakeTools()
+    commit(repo, 'src/a.ts', 'export const a = 1\n')
+    stop()
+    mkdirSync(join(repo, 'docs'))
+    git(repo, 'mv', 'src/a.ts', 'docs/a.ts')
+    git(repo, 'commit', '-q', '-m', 'move it')
+    stop()
+    expect(runs()).toBe('tsc\nvitest\ntsc\nvitest\n')
+    git(repo, 'switch', '-q', '-c', 'side')
+    commit(repo, 'src/b.ts', 'export const b = 1\n')
+    git(repo, 'switch', '-q', 'main')
+    commit(repo, 'docs/c.md', '# c\n')
+    stop()
+    git(repo, 'merge', '-q', '--no-edit', 'side')
+    stop()
+    expect(runs()).toBe('tsc\nvitest\n'.repeat(3))
+  })
+
+  it('checks the first commit of a repository that had none', () => {
+    const { repo, runs, stop } = withFakeTools()
+    write(repo, 'docs/notes.md', '# notes\n')
+    stop()
+    commit(repo, 'src/a.ts', 'export const a = 1\n')
+    stop()
+    expect(runs()).toContain('vitest')
   })
 
   it('does not trap the agent when it cannot run', () => {
@@ -101,6 +214,48 @@ describe('before-stop', { timeout: 30_000 }, () => {
 })
 
 describe('after-edit', { timeout: 30_000 }, () => {
+  // A stand-in for a checkout's own formatter: it leaves a mark when it is run.
+  const withFakeFormatter = () => {
+    const repo = makeRepo()
+    write(repo, 'node_modules/.bin/prettier', '#!/bin/sh\ntouch "$(dirname "$0")/ran"\n')
+    chmodSync(join(repo, 'node_modules/.bin/prettier'), 0o755)
+    write(repo, 'src/a.css', 'a{}\n')
+    return repo
+  }
+
+  it('runs the tools of the project the session belongs to', () => {
+    const repo = withFakeFormatter()
+    const result = run('./after-edit.mjs', edit(repo, join(repo, 'src/a.css')), {
+      extraEnv: { CLAUDE_PROJECT_DIR: repo },
+    })
+    expect(result.status).toBe(0)
+    expect(existsSync(join(repo, 'node_modules/.bin/ran'))).toBe(true)
+  })
+
+  it('tells the agent when the formatter fails', () => {
+    const repo = makeRepo()
+    write(repo, 'node_modules/.bin/prettier', '#!/bin/sh\necho "bad syntax" >&2\nexit 2\n')
+    chmodSync(join(repo, 'node_modules/.bin/prettier'), 0o755)
+    write(repo, 'src/a.css', 'a{\n')
+    const result = run('./after-edit.mjs', edit(repo, join(repo, 'src/a.css')), {
+      extraEnv: { CLAUDE_PROJECT_DIR: repo },
+    })
+    expect(result.status).toBe(2)
+    expect(result.output).toContain('prettier failed')
+  })
+
+  it('never runs the tools of another repository', () => {
+    const project = makeRepo()
+    const other = withFakeFormatter()
+    for (const projectDir of [project, '']) {
+      const result = run('./after-edit.mjs', edit(other, join(other, 'src/a.css')), {
+        extraEnv: { CLAUDE_PROJECT_DIR: projectDir },
+      })
+      expect(result.status).toBe(0)
+    }
+    expect(existsSync(join(other, 'node_modules/.bin/ran'))).toBe(false)
+  })
+
   it('leaves a file alone that is not a format target, and never blocks on its own failure', () => {
     const repo = makeRepo()
     write(repo, 'docs/notes.md', '# notes\n')

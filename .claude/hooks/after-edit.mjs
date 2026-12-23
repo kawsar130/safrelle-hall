@@ -2,13 +2,16 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
-import { editedPath, formatTarget, gitTry, nearestFolder, toolEnv } from './lib.mjs'
+import { checkoutRoots, editedPath, formatTarget, gitTry, nearestFolder, toolEnv } from './lib.mjs'
 
 /** @type {import('./lib.mjs').HookInput} */
 const input = JSON.parse(readFileSync(0, 'utf8'))
 const path = editedPath(input, process.cwd())
 // The checkout the file is in, which is not always the one the agent is in.
-const root = path && gitTry(nearestFolder(path), 'rev-parse', '--show-toplevel')?.trim()
+const top = path && gitTry(nearestFolder(path), 'rev-parse', '--show-toplevel')?.trim()
+// Only this project's checkouts: the tools are programs from a checkout's own node_modules, and a file
+// edited in some other repository must not get that repository's programs run.
+const root = top && checkoutRoots([process.env.CLAUDE_PROJECT_DIR]).includes(top) ? top : null
 const file = root ? formatTarget(input, root) : null
 
 if (file && existsSync(file)) {

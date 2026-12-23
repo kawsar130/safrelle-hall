@@ -91,14 +91,38 @@ export function nearestFolder(path) {
   return parent === path ? path : nearestFolder(parent)
 }
 
+// fsmonitor off: a repository's own config could otherwise name a program for git to start.
+function runGit(dir, args) {
+  const result = spawnSync('git', ['-c', 'core.fsmonitor=false', '-C', dir, ...args], {
+    encoding: 'utf8',
+    maxBuffer: 1 << 26,
+    env: { ...process.env, LC_ALL: 'C' },
+  })
+  if (result.error) throw result.error
+  return result
+}
+
 /**
  * What a git command prints when run in a folder, or null when git says no (for example outside a repository).
- * Throws when git itself cannot be started, so that a caller that must not guess can stop.
+ * Throws when git itself cannot be started.
  */
 export function gitTry(dir, ...args) {
-  const result = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 1 << 26 })
-  if (result.error) throw result.error
+  const result = runGit(dir, args)
   return result.status === 0 ? result.stdout : null
+}
+
+// The only refusals that mean "this folder is in no checkout". Anything else is a failure, not an answer.
+const noCheckout = /not a git repository|must be run in a work tree|cannot change to/i
+
+/**
+ * Like gitTry, for a caller that must not guess: null only when the folder is in no checkout, and a throw for
+ * every other failure, so that a check which cannot be made is not taken for a check that passed.
+ */
+function gitSure(dir, ...args) {
+  const result = runGit(dir, args)
+  if (result.status === 0) return result.stdout
+  if (noCheckout.test(result.stderr)) return null
+  throw new Error(`git ${args[0]} failed in ${dir}`)
 }
 
 /**
@@ -106,7 +130,7 @@ export function gitTry(dir, ...args) {
  * a work tree, yet it belongs to the checkout above it and holds the installed guard.
  */
 function topAbove(folder) {
-  const top = gitTry(folder, 'rev-parse', '--show-toplevel')?.trim()
+  const top = gitSure(folder, 'rev-parse', '--show-toplevel')?.trim()
   if (top) return top
   const parent = dirname(folder)
   return parent === folder ? null : topAbove(parent)
@@ -124,16 +148,19 @@ export function parseWorktrees(porcelain) {
  * Every checkout an edit could belong to: the one the agent is in, the one the session started in, the one the
  * edited file is in, and all their linked worktrees. An agent working in one must not write another's
  * protected files.
- * @param {string[]} folders
+ * @param {(string | null | undefined)[]} folders looked up through git
+ * @param {(string | null | undefined)[]} always folders that count as a checkout whatever git says
  * @returns {string[]}
  */
-export function checkoutRoots(folders) {
-  const roots = new Set()
+export function checkoutRoots(folders, always = []) {
+  const roots = new Set(always.filter(Boolean))
   for (const folder of folders.filter(Boolean)) {
     const top = topAbove(folder)
     if (!top) continue
     roots.add(top)
-    for (const path of parseWorktrees(gitTry(top, 'worktree', 'list', '--porcelain') ?? '')) roots.add(path)
+    const list = gitSure(top, 'worktree', 'list', '--porcelain')
+    if (list === null) throw new Error(`git could not list the worktrees of ${top}`)
+    for (const path of parseWorktrees(list)) roots.add(path)
   }
   return [...roots]
 }
@@ -155,8 +182,11 @@ export function editDecision(input, projectDir) {
     if (rule) return { block: true, reason: `${rel} must never be written (rule ${rule}).` }
     // Case is ignored because the Mac file system ignores it.
     const lower = rel.toLowerCase()
-    const protects = (entry) =>
-      entry.endsWith('/') ? lower.startsWith(entry.toLowerCase()) : lower === entry.toLowerCase()
+    // A folder entry also covers its bare name: in a linked worktree .git is a file.
+    const protects = (entry) => {
+      const name = entry.toLowerCase()
+      return name.endsWith('/') ? lower.startsWith(name) || lower === name.slice(0, -1) : lower === name
+    }
     if (input.agent_id && PROTECTED.some(protects)) {
       return { block: true, reason: `${rel} is protected. Only the lead session edits it: report the change you need.` }
     }
