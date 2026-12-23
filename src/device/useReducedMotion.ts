@@ -1,18 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 const QUERY = '(prefers-reduced-motion: reduce)'
 
+function subscribe(onChange: () => void): () => void {
+  const query = window.matchMedia?.(QUERY)
+  if (!query) return () => {}
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+const getSnapshot = (): boolean => window.matchMedia?.(QUERY).matches ?? false
+
+const getServerSnapshot = (): boolean => false
+
 export function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => window.matchMedia?.(QUERY).matches ?? false)
-
-  useEffect(() => {
-    const query = window.matchMedia?.(QUERY)
-    if (!query) return
-    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches)
-    setReduced(query.matches)
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
-
-  return reduced
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
