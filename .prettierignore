@@ -4,9 +4,9 @@ package-lock.json
 deno.lock
 docs/
 *.md
-lib/
-scripts/
-test/visual/
+/lib/
+/scripts/
+/test/visual/
 e2e/baselines/
 .superpowers/
 .parallax/
