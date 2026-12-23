@@ -70,9 +70,11 @@ export function formatFindings(findings) {
   return findings.map(({ file, line, rule }) => `${file}:${line} rule ${rule}`).join('\n')
 }
 
-function git(...args) {
-  return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 29, stdio: ['ignore', 'pipe', 'pipe'] })
+function gitBytes(...args) {
+  return execFileSync('git', args, { maxBuffer: 1 << 29, stdio: ['ignore', 'pipe', 'pipe'] })
 }
+
+const git = (...args) => gitBytes(...args).toString('utf8')
 
 const list = (output) => output.split('\0').filter(Boolean)
 
@@ -85,7 +87,18 @@ function scanPath(path, terms, prefix = '') {
   ]
 }
 
-/** The lines a diff adds to one file. Git shows none for a binary file. */
+/** Git shows no lines for a binary file, so its bytes are searched, as UTF-8 and as UTF-16LE. */
+function scanBinary(blob, file, terms) {
+  const content = gitBytes('cat-file', 'blob', blob)
+  // UTF-16 text can start at an odd byte, so both alignments are read.
+  const readings = [content.toString('utf8'), content.toString('utf16le'), content.subarray(1).toString('utf16le')]
+  const text = readings.join('\n').toLowerCase()
+  return terms.flatMap((term, index) =>
+    text.includes(term) ? [{ file: mask(file, terms), line: 0, rule: `term-${index + 1}` }] : [],
+  )
+}
+
+/** The lines a diff adds to one file. */
 function addedLines(range, path, file) {
   const patch = git('diff', ...range, '-U0', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--', `:(literal)${path}`)
   const added = []
@@ -105,13 +118,23 @@ function addedLines(range, path, file) {
   return added
 }
 
-/** Paths and added lines of everything a diff adds or changes. */
-function scanDiff(range, terms, prefix = '') {
-  const paths = list(git('diff', ...range, '--name-only', '-z', '--no-renames', '--diff-filter=d'))
-  return paths.flatMap((path) => [
-    ...scanPath(path, terms, prefix),
-    ...scanLines(addedLines(range, path, prefix + path), terms),
-  ])
+/**
+ * Paths and content of everything a diff adds or changes.
+ * @param {string} version the new side, as the start of a blob name: `:0:` for the index, `<sha>:` for a commit
+ */
+function scanDiff(range, version, terms, prefix = '') {
+  const stats = list(
+    git('diff', ...range, '--numstat', '-z', '--no-ext-diff', '--no-textconv', '--no-renames', '--diff-filter=d'),
+  )
+  return stats.flatMap((stat) => {
+    const [added, , ...rest] = stat.split('\t')
+    const path = rest.join('\t')
+    const content =
+      added === '-'
+        ? scanBinary(version + path, prefix + path, terms)
+        : scanLines(addedLines(range, path, prefix + path), terms)
+    return [...scanPath(path, terms, prefix), ...content]
+  })
 }
 
 function scanText(label, text, terms) {
@@ -125,10 +148,26 @@ function scanEmail(label, email) {
   return emailAllowed(email) ? [] : [{ file: label, line: 0, rule: 'email' }]
 }
 
+// A fixed label, so that what matched is never part of the output.
+function scanName(label, name, terms) {
+  return scanLines([{ file: label, line: 0, text: name }], terms)
+}
+
+/** Splits `Name <email> time zone`, the form of git's identity lines. */
+function parseIdent(ident) {
+  const open = ident.lastIndexOf('<')
+  return { name: ident.slice(0, open).trim(), email: ident.slice(open + 1, ident.lastIndexOf('>')) }
+}
+
 function scanStaged(terms) {
-  const ident = git('var', 'GIT_AUTHOR_IDENT')
-  const email = ident.slice(ident.lastIndexOf('<') + 1, ident.lastIndexOf('>'))
-  return [...scanEmail('author email', email), ...scanDiff(['--cached'], terms)]
+  const author = parseIdent(git('var', 'GIT_AUTHOR_IDENT'))
+  const committer = parseIdent(git('var', 'GIT_COMMITTER_IDENT'))
+  return [
+    ...scanEmail('author email', author.email),
+    ...scanName('author name', author.name, terms),
+    ...scanName('committer name', committer.name, terms),
+    ...scanDiff(['--cached'], ':0:', terms),
+  ]
 }
 
 function scanMessage(path, terms) {
@@ -138,14 +177,17 @@ function scanMessage(path, terms) {
 }
 
 function scanCommit(sha, emptyTree, terms) {
-  const [author, committer, message] = git('log', '-1', '--format=%ae%x00%ce%x00%B', sha).split('\0')
+  const format = '--format=%an%x00%ae%x00%cn%x00%ce%x00%B'
+  const [authorName, authorEmail, committerName, committerEmail, message] = git('log', '-1', format, sha).split('\0')
   const [, parent = emptyTree] = git('rev-list', '--parents', '-n', '1', sha).trim().split(' ')
   const prefix = `commit ${sha.slice(0, 7)} `
   return [
-    ...scanEmail(`${prefix}author email`, author),
-    ...scanEmail(`${prefix}committer email`, committer),
+    ...scanName(`${prefix}author name`, authorName, terms),
+    ...scanEmail(`${prefix}author email`, authorEmail),
+    ...scanName(`${prefix}committer name`, committerName, terms),
+    ...scanEmail(`${prefix}committer email`, committerEmail),
     ...scanText(`${prefix}message`, message, terms),
-    ...scanDiff([parent, sha], terms, prefix),
+    ...scanDiff([parent, sha], `${sha}:`, terms, prefix),
   ]
 }
 
@@ -153,8 +195,12 @@ function scanCommit(sha, emptyTree, terms) {
 function scanTag(sha, terms) {
   const tag = git('cat-file', 'tag', sha)
   const label = `tag ${sha.slice(0, 7)}`
-  const email = /^tagger .*<(.*)>/m.exec(tag)?.[1] ?? ''
-  return [...scanEmail(`${label} tagger email`, email), ...scanText(label, tag.slice(tag.indexOf('\n\n') + 2), terms)]
+  const tagger = parseIdent(/^tagger (.*)$/m.exec(tag)?.[1] ?? '')
+  return [
+    ...scanName(`${label} tagger name`, tagger.name, terms),
+    ...scanEmail(`${label} tagger email`, tagger.email),
+    ...scanText(label, tag.slice(tag.indexOf('\n\n') + 2), terms),
+  ]
 }
 
 /** @param {string} input the ref lines git gives the pre-push hook */
@@ -163,8 +209,9 @@ function scanPush(remote, input, terms) {
   const commits = new Set()
   const findings = []
   for (const row of input.split('\n').filter(Boolean)) {
-    const [, localSha] = row.split(' ')
+    const [localRef, localSha, remoteRef] = row.split(' ')
     if (/^0+$/.test(localSha)) continue // the branch is being deleted
+    findings.push(...scanName('ref name', localRef, terms), ...scanName('ref name', remoteRef, terms))
     if (git('cat-file', '-t', localSha).trim() === 'tag') findings.push(...scanTag(localSha, terms))
     for (const sha of git('rev-list', localSha, '--not', `--remotes=${remote}`).split('\n').filter(Boolean)) {
       commits.add(sha)

@@ -19,7 +19,7 @@
     "typecheck": "tsc -b",
     "budgets": "node tools/check-budgets.mjs",
     "guard": "node tools/guard/scan.mjs tree",
-    "prepare": "git config core.hooksPath tools/git-hooks || true"
+    "guard:install": "node tools/guard/install.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",

@@ -1,3 +1,0 @@
-#!/bin/sh
-# Runs the guard; see tools/guard/scan.mjs.
-exec node "$(git rev-parse --show-toplevel)/tools/guard/scan.mjs" message "$@"

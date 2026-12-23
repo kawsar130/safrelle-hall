@@ -1,65 +1,10 @@
 // @vitest-environment node
-import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
 import { blockedPath, emailAllowed, formatFindings, parseTerms, scanLines, termsFile } from './scan.mjs'
+import { commit, git, guard, makeRepo, stage, write, zeros } from './test-repo.mjs'
 
-const script = fileURLToPath(new URL('./scan.mjs', import.meta.url))
-const noreply = '1+someone@users.noreply.github.com'
-const zeros = '0'.repeat(40)
-
-// A git hook exports GIT_DIR and friends; they must not leak into the temporary repositories.
-const env = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
-  GIT_CONFIG_GLOBAL: '/dev/null',
-  GIT_CONFIG_SYSTEM: '/dev/null',
-}
-
-const temporary = []
-afterEach(() => {
-  for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
-})
-
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim()
-
-function guard(cwd, args, input = '') {
-  const result = spawnSync(process.execPath, [script, ...args], { cwd, env, input, encoding: 'utf8' })
-  return { status: result.status, output: result.stdout + result.stderr }
-}
-
-function write(repo, path, text) {
-  mkdirSync(dirname(join(repo, path)), { recursive: true })
-  writeFileSync(join(repo, path), text)
-}
-
-function stage(repo, path, text) {
-  write(repo, path, text)
-  git(repo, 'add', '--force', path)
-}
-
-function commit(repo, path, text, message = 'add a file') {
-  stage(repo, path, text)
-  git(repo, 'commit', '-q', '-m', message)
-  return git(repo, 'rev-parse', 'HEAD')
-}
-
-function makeRepo({ words = 'blockedword\n' } = {}) {
-  const repo = mkdtempSync(join(tmpdir(), 'guard-'))
-  temporary.push(repo)
-  git(repo, 'init', '-q', '-b', 'main')
-  git(repo, 'config', 'user.name', 'Someone')
-  git(repo, 'config', 'user.email', noreply)
-  if (words !== null) {
-    write(repo, '.guard/blocked-terms.txt', words)
-    appendFileSync(join(repo, '.git/info/exclude'), '.guard/\n')
-  }
-  return repo
-}
-
-const pushLine = (sha) => `refs/heads/main ${sha} refs/heads/main ${zeros}\n`
+const pushLine = (sha, ref = 'refs/heads/main') => `${ref} ${sha} ${ref} ${zeros}\n`
 
 describe('checks', () => {
   it('parses terms, skipping comments and blanks', () => {
@@ -150,10 +95,44 @@ describe('command line', () => {
     expect(result.output).not.toContain('example.com')
   })
 
-  it('skips the content of binary files', () => {
+  it('refuses a blocked word in a file with a NUL byte, in UTF-8 or UTF-16LE', () => {
     const repo = makeRepo()
-    stage(repo, 'image.bin', '\0\nblockedword\n')
+    stage(repo, 'a.bin', '\0\nabout BlockedWord\n')
+    stage(repo, 'b.bin', Buffer.from('about BlockedWord', 'utf16le'))
+    stage(repo, 'c.bin', Buffer.concat([Buffer.from([0]), Buffer.from('blockedword', 'utf16le')]))
+    const result = guard(repo, ['staged'])
+    expect(result.status).toBe(1)
+    for (const name of ['a.bin', 'b.bin', 'c.bin']) expect(result.output).toContain(`${name}:0 rule term-1`)
+    expect(result.output.toLowerCase()).not.toContain('blockedword')
+  })
+
+  it('refuses a blocked word in a text file that attributes mark as binary', () => {
+    const repo = makeRepo()
+    stage(repo, '.gitattributes', '*.md binary\n')
+    stage(repo, '1:notes.md', 'blockedword\n')
+    const result = guard(repo, ['staged'])
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('1:notes.md:0 rule term-1')
+  })
+
+  it('passes an ordinary binary file', () => {
+    const repo = makeRepo()
+    stage(repo, 'image.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0xff, 0xd8]))
     expect(guard(repo, ['staged']).status).toBe(0)
+  })
+
+  it('checks the author and committer names before a commit', () => {
+    const repo = makeRepo()
+    stage(repo, 'a.md', 'fine\n')
+    for (const [variable, label] of [
+      ['GIT_AUTHOR_NAME', 'author name'],
+      ['GIT_COMMITTER_NAME', 'committer name'],
+    ]) {
+      const result = guard(repo, ['staged'], '', { [variable]: 'A BlockedWord Person' })
+      expect(result.status).toBe(1)
+      expect(result.output).toContain(`${label}:0 rule term-1`)
+      expect(result.output.toLowerCase()).not.toContain('blockedword')
+    }
   })
 
   it('uses the word list of the main checkout from inside a worktree', () => {
@@ -237,5 +216,44 @@ describe('push', () => {
     expect(result.status).toBe(1)
     expect(result.output).toContain('rule term-1')
     expect(result.output).not.toContain('blockedword')
+  })
+
+  it('checks a binary file in an earlier commit', () => {
+    const repo = makeRepo()
+    commit(repo, 'a.bin', '\0blockedword')
+    const sha = commit(repo, 'a.bin', '\0clean')
+    const result = guard(repo, ['push', 'origin'], pushLine(sha))
+    expect(result.status).toBe(1)
+    expect(result.output).toMatch(/commit \w+ a\.bin:0 rule term-1/)
+  })
+
+  it('checks both ref names without printing them, but not those of a deletion', () => {
+    const repo = makeRepo()
+    const sha = commit(repo, 'a.md', 'fine\n')
+    git(repo, 'update-ref', 'refs/remotes/origin/main', sha)
+    for (const row of [
+      `refs/heads/BlockedWord ${sha} refs/heads/fine ${zeros}\n`,
+      `refs/heads/fine ${sha} refs/heads/blockedword ${zeros}\n`,
+    ]) {
+      const result = guard(repo, ['push', 'origin'], row)
+      expect(result.status).toBe(1)
+      expect(result.output).toContain('ref name:0 rule term-1')
+      expect(result.output.toLowerCase()).not.toContain('blockedword')
+    }
+    const deletion = `(delete) ${zeros} refs/heads/blockedword ${sha}\n`
+    expect(guard(repo, ['push', 'origin'], deletion).status).toBe(0)
+  })
+
+  it('checks the author and committer names of a commit, and the tagger name', () => {
+    const repo = makeRepo()
+    git(repo, 'config', 'user.name', 'A BlockedWord Person')
+    commit(repo, 'a.md', 'fine\n')
+    git(repo, 'tag', '-a', 'v1', '-m', 'fine')
+    const result = guard(repo, ['push', 'origin'], pushLine(git(repo, 'rev-parse', 'v1'), 'refs/tags/v1'))
+    expect(result.status).toBe(1)
+    for (const label of ['author name', 'committer name', 'tagger name']) {
+      expect(result.output).toContain(`${label}:0 rule term-1`)
+    }
+    expect(result.output.toLowerCase()).not.toContain('blockedword')
   })
 })
