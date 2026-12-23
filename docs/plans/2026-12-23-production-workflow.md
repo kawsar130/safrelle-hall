@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** written 2026-12-23, awaiting the owner's review. Nothing in it has been done.
+**Status:** in progress. Tasks 1 to 5 are built on the branch `chore/production-workflow` (not pushed). Tasks 6 to 8 each wait for the owner's go-ahead. Where the build differs from the text below, [As built](#as-built-differences-from-this-plan) wins.
 
 **Goal:** Every change to Safrelle Hall reaches `main` through a pull request that has passed automated checks and a review, with guards that keep private material out of the public repository, and with numbered releases.
 
@@ -487,6 +487,47 @@ gh api --method POST repos/kawsar130/safrelle-hall/rulesets --input .github/rule
 - [ ] **Step 2: Pull request** — push, `gh pr create`, wait for `checks`, agent review, owner merges with squash. Every step must go through the ruleset without a bypass.
 - [ ] **Step 3: Tag and release, on the owner's word** — `git switch main && git pull --ff-only`, `git tag v0.1.0`, `git push origin v0.1.0`, then `gh release create v0.1.0 --title "0.1.0" --notes-file <the 0.1.0 section of the changelog>`.
 - [ ] **Step 4: Decide the browser-test experiment.** After at least five runs of the `browser` job across Tasks 6 to 8, write a `docs/decisions.md` row: make it required, keep it as an experiment, or remove it. Give the pass count and the renderer name as the evidence.
+
+---
+
+## As built: differences from this plan
+
+Tasks 1 to 5 were reviewed task by task. The reviews, and an automated security check on each commit, found gaps in the plan itself. These are the places where what was built differs from the text above. The reasons are in [decisions.md](../decisions.md), rows of 2026-12-23.
+
+| # | The plan said | What was built | Why |
+| --- | --- | --- | --- |
+| A1 | Git hooks in a tracked folder, `tools/git-hooks/`, switched on with `core.hooksPath` by a `prepare` script | No such folder. `tools/guard/install.mjs` copies the guard and three hooks into the repository's own `.git` folder. `npm run guard:install` installs or updates them; the `prepare` script installs only when none are installed and never replaces one | A checked-out branch could have replaced or removed tracked hooks, and a branch without the folder ran no hooks at all |
+| A2 | The guard checks added lines, paths, messages and emails, and skips binary files | It also checks author, committer and tagger names, branch and tag names, emails against the word list, and the bytes of any file with a NUL byte (as UTF-8 and UTF-16) | Each was a way for a blocked word to pass |
+| A3 | The install reads `core.hooksPath` | It refuses when any other value is set in any scope, and checks again after it unsets the old one | A global setting could have silently switched the hooks off |
+| A4 | `.oxlintrc.json` unchanged; `.prettierignore` lists `lib/`, `scripts/`, `test/visual/` | The linter ignores the three copied folders too, and all three entries are anchored to the repository root | The plan's own constraint said the linter must skip them; an unanchored `lib/` would have skipped a future `src/lib/` |
+| A5 | `PROTECTED` lists ten entries, among them `tools/git-hooks/` | Without `tools/git-hooks/`; with `.claude/settings.local.json`, `.claude/agents/`, `.guard/` and `.git/` (the folder, and the `.git` file of a linked worktree) | These can switch the guards off or replace them |
+| A6 | The edit hook finds the project root from the agent's current folder | It checks the edit against every checkout it could belong to: the agent's, the session's, the edited file's, and all linked worktrees. It blocks when its own code cannot load or when git fails for a reason it does not understand | An agent working in a worktree could have written the main checkout's protected files, and a failed check let edits through |
+| A7 | The format and stop hooks run the tools of the folder the agent is in | They run tools only from this project's own checkouts, with a small list of environment variables instead of the whole environment | Editing a file in another repository would have run that repository's programs |
+| A8 | A `Stop` hook that looks at uncommitted changes | The check also covers code committed since it last passed (it remembers the last passing state in the `.git` folder), and it runs for `implementer` subagents through `SubagentStop` as well | `Stop` fires only for the main session, and an agent that commits before stopping had nothing left to check |
+| A9 | The hooks run on whatever `node` is found | When that is older than Node 24 they find the newest Node 24 under nvm | The unit-test runner fails on the machine's default Node 22 |
+| A10 | Deny rules such as `Read(./.env)` | Rules that match at any depth, such as `Read(**/.env)` | A session started in a subfolder or worktree would have escaped them |
+| A11 | `on: pull_request`; the concurrency group uses the branch name; a one-line renderer probe | The workflow also runs when a pull request's title is edited; the group uses the pull request number; `revert:` titles are allowed; the probe is a tracked file, `tools/ci/webgl-renderer.mjs`; the probe and the browser tests have their own time limits; checkout does not keep credentials | A corrected title stayed red, and a good title could be edited into a bad one on a green check |
+| A12 | Task 2 and Task 5 are one commit each | Two each: Task 2 as its own Step 6 says, Task 5 because the files under `.github/` are protected and the lead session writes them | The protection rule |
+| A13 | A dated `0.1.0` entry in `CHANGELOG.md` | Everything is under "Unreleased" until Task 8 | The release day is not known yet |
+| A14 | Fix rounds are made by subagents | The fix rounds of Task 3 were made by the lead session and then reviewed by an independent agent | The hooks were already live and blocked subagents from editing the hook files, which is their job |
+
+Accepted risks, for the owner to know:
+
+- **The stop hook runs unit tests automatically.** Those tests are code an agent wrote. This was approved as "tests before stopping", and agents run the same tests themselves, so it is kept, with a reduced environment.
+- **The hooks see the Edit and Write tools only.** A shell command can still change a protected file. The task reviewer checks every diff for changes to protected paths.
+- **`node_modules` is not protected.** The hooks run this project's own installed tools, and an agent could change one.
+- **The installed guard is a copy.** After `tools/guard/scan.mjs` changes, `npm run guard:install` must be run again from a trusted branch. The hooks warn when the copy differs.
+
+Still owed from Tasks 1 to 5:
+
+- A live check of the hooks in a fresh Claude Code session (the project's deny rules were seen to apply to the running session; the hooks themselves were tested by piping input into them).
+- The first real run of the workflow on GitHub (Task 6).
+
+Notes carried into Tasks 6 to 8:
+
+- **Task 6:** pass the pull request title as the squash subject when merging (`gh pr merge --squash --subject`), because the repository still uses the commit subject for a one-commit pull request until Task 7 changes it.
+- **Task 7:** in the small pull request of Step 6, also remove the "not switched on yet" paragraph from `SECURITY.md` and update the Status section of `docs/workflow.md`. Consider adding `integration_id` for GitHub Actions to the required check in the ruleset, after reading the app id from the first real run.
+- **Task 8:** move the "Unreleased" entries under `0.1.0` and leave a fresh empty "Unreleased" heading.
 
 ---
 
