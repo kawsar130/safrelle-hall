@@ -26,7 +26,7 @@ Date: 2026-12-23. This page describes the workflow as it works after all steps b
 
 **Not done yet:**
 
-- The browser tests have not run on GitHub yet. On the first try GitHub had no free macOS computer for 15 minutes, and it cancelled the job before any step ran.
+- The browser tests on GitHub are not steady yet. They have had two tries, both on 2026-12-23. On the first, GitHub had no free macOS computer for 15 minutes and cancelled the job before any step ran. On the second they ran in 3 minutes: 61 passed and 2 failed. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Both failures depend on speed: the frame rate on the phone layout was 35.4 ms per frame against a limit of 35.0, and the flying bottle was not seen near the cart badge. The job stays an experiment until it has had five tries.
 - `main` is not protected yet. The ruleset in [protect-main.json](../.github/rulesets/protect-main.json) is applied later, when the owner agrees. Until then, nothing on GitHub stops a direct push to `main`, so do not do it.
 - Dependabot security updates and private vulnerability reporting are switched on in that same step.
 - Merge settings are still to be switched on: squash only, with the pull-request title as the commit subject. Today GitHub would use the commit subject for a pull request with one commit.
