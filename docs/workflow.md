@@ -23,17 +23,15 @@ Date: 2026-12-23. This page describes the workflow as it works after all steps b
 - The files for the GitHub checks, the pull-request template, the Dependabot settings and the ruleset.
 - Secret scanning and push protection on GitHub.
 - The checks on GitHub. They first ran on 2026-12-23, on the first pull request. The required job `checks` passed in about 20 seconds.
+- `main` is protected. The ruleset "Protect main" has been active since 2026-12-23, applied from [protect-main.json](../.github/rulesets/protect-main.json). A direct push to `main` was tried that day, and GitHub refused it.
+- The merge settings: squash only, with the pull-request title as the commit subject. GitHub deletes a branch when its pull request is merged.
+- Dependabot alerts, Dependabot security updates and private vulnerability reporting.
+- The pull-request template and the Dependabot settings. Dependabot opened its first pull request on 2026-12-23.
 
 **Not done yet:**
 
-- The browser tests on GitHub are not steady yet. They have had two tries, both on 2026-12-23. On the first, GitHub had no free macOS computer for 15 minutes and cancelled the job before any step ran. On the second they ran in 3 minutes: 61 passed and 2 failed. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Both failures depend on speed: the frame rate on the phone layout was 35.4 ms per frame against a limit of 35.0, and the flying bottle was not seen near the cart badge. The job stays an experiment until it has had five tries.
-- `main` is not protected yet. The ruleset in [protect-main.json](../.github/rulesets/protect-main.json) is applied later, when the owner agrees. Until then, nothing on GitHub stops a direct push to `main`, so do not do it.
-- Dependabot security updates and private vulnerability reporting are switched on in that same step.
-- Merge settings are still to be switched on: squash only, with the pull-request title as the commit subject. Today GitHub would use the commit subject for a pull request with one commit.
-- Dependabot alerts are still to be switched on. They are off today, so the alerts for the pinned packages cannot be watched yet.
+- The browser tests on GitHub are not steady yet. They have had three tries, all on 2026-12-23. On the first, GitHub had no free macOS computer for 15 minutes and cancelled the job before any step ran. On the second they ran in 3 minutes: 61 passed and 2 failed. On the third, 59 passed and 4 failed. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Every failure depends on speed or timing: the frame rate (37.5 ms per frame against a limit of 35.0 on the third try), and two animations that are checked at a fixed moment. The job stays an experiment until it has had five tries.
 - There is no release yet. The first one will be `0.1.0`.
-
-The pull-request template and the Dependabot settings start to work when their files are on `main`.
 
 ## How a change flows
 
@@ -92,8 +90,10 @@ The review is posted as a comment on the pull request. GitHub does not let an au
 The owner merges with squash, and the command names the title and the author's email, so that neither is left to GitHub's defaults:
 
 ```bash
-gh pr merge --squash --delete-branch --subject "<the pull request title>" --author-email "$(git config user.email)"
+gh pr merge --squash --delete-branch --subject "<the pull request title> (#<number>)" --author-email "$(git config user.email)"
 ```
+
+The subject ends with the pull request's number in brackets, for example `chore: add the production workflow (#1)`. GitHub adds the same ending when a merge is made on its website.
 
 For this to be safe, two settings must be on in the owner's GitHub account, under Settings → Emails: "Keep my email addresses private" and "Block command line pushes that expose my email".
 
