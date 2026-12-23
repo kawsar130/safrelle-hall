@@ -1,7 +1,13 @@
 {
   "name": "safrelle-hall",
+  "description": "Safrelle Hall — Fine Provisions: a first-person 3D gourmet market in the browser",
   "private": true,
   "version": "0.0.0",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kawsar130/safrelle-hall.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
