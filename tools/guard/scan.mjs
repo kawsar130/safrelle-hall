@@ -227,6 +227,8 @@ function scanTag(sha, terms) {
   const label = `tag ${sha.slice(0, 7)}`
   const tagger = parseIdent(/^tagger (.*)$/m.exec(tag)?.[1] ?? '')
   return [
+    // The name is written inside the tag itself, and travels with it even when no ref carries that name.
+    ...scanName(`${label} name`, /^tag (.*)$/m.exec(tag)?.[1] ?? '', terms),
     ...scanName(`${label} tagger name`, tagger.name, terms),
     ...scanEmail(`${label} tagger email`, tagger.email, terms),
     ...scanText(label, tag.slice(tag.indexOf('\n\n') + 2), terms),

@@ -300,6 +300,18 @@ describe('push', () => {
     expect(result.output.toLowerCase()).not.toContain('blockedword')
   })
 
+  it('checks the name written inside a tag, also when no ref carries that name', () => {
+    const repo = makeRepo()
+    commit(repo, 'a.md', 'fine\n')
+    git(repo, 'tag', '-a', 'blockedword-inner', '-m', 'fine')
+    git(repo, 'tag', '-a', 'outer', '-m', 'fine', 'blockedword-inner')
+    git(repo, 'tag', '-d', 'blockedword-inner')
+    const result = guard(repo, ['push', 'origin'], pushLine(git(repo, 'rev-parse', 'outer'), 'refs/tags/outer'))
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('rule term-1')
+    expect(result.output.toLowerCase()).not.toContain('blockedword')
+  })
+
   it('refuses a tag that points at something other than a commit', () => {
     const repo = makeRepo()
     commit(repo, 'a.md', 'fine\n')

@@ -149,6 +149,7 @@ The guard prints `file:line rule <id>`. It never prints the blocked word. Line `
 | `frames` | A reference frame |
 | `env-file` | A `.env` file |
 | `email` | An email address that is not `noreply` |
+| `not-a-commit` | A branch or tag that points at a file or a folder, not at a commit. Shown as `ref target:0`. Delete that tag or branch; there is no file to open |
 
 1. Open the file at that line and remove the private text. Or remove the file from the commit.
 2. Stage the change and commit again.
@@ -175,7 +176,7 @@ Never use `--no-verify`.
 
 The stop hook blocks once. After that, it lets the agent stop and report.
 
-The protected files are set by `PROTECTED` and `isRulebook` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that a later session loads (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth in the tree); and the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`).
+The protected files are set by `PROTECTED` and `isRulebook` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that a later session loads (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth in the tree); the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`); and the formatter and linter settings that the edit hook uses (`.prettierrc.json`, `.prettierignore`, `.oxlintrc.json`).
 
 **Known limit:** the hooks see only the Edit and Write tools. A shell command can still change a protected file. So the reviewer checks every diff for changes to protected paths.
 

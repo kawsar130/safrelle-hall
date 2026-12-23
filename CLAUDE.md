@@ -52,7 +52,7 @@ export PATH="$HOME/.nvm/versions/node/v24.18.0/bin:$PATH"
 
 - `docs/README.md` is the index. Read it first, then the document for your area.
 - `docs/decisions.md` wins when documents disagree.
-- Some files are protected: only the lead session edits them, and a subagent reports the change it needs. They are the catalog, brand, budgets, targets, baselines and the licence; the rulebook (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth); and the guards (`.github/`, `tools/guard/`, `.guard/`, `.git/`). The exact rules are `PROTECTED` and `isRulebook` in `.claude/hooks/lib.mjs`.
+- Some files are protected: only the lead session edits them, and a subagent reports the change it needs. They are the catalog, brand, budgets, targets, baselines and the licence; the rulebook (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth); the guards (`.github/`, `tools/guard/`, `.guard/`, `.git/`); and the formatter and linter settings (`.prettierrc.json`, `.prettierignore`, `.oxlintrc.json`). The exact rules are `PROTECTED` and `isRulebook` in `.claude/hooks/lib.mjs`.
 
 ## 3D rules
 

@@ -241,6 +241,26 @@ describe('after-edit', { timeout: 30_000 }, () => {
     expect(args).toContain('--no-editorconfig')
   })
 
+  it('lints with the project settings, and not at all when the project has none', () => {
+    const fakeLinter = (repo) => {
+      write(repo, 'node_modules/.bin/oxlint', '#!/bin/sh\necho "$@" > "$(dirname "$0")/lint-args"\n')
+      chmodSync(join(repo, 'node_modules/.bin/oxlint'), 0o755)
+      write(repo, 'src/a.ts', 'export const a = 1\n')
+      return run('./after-edit.mjs', edit(repo, join(repo, 'src/a.ts')), { extraEnv: { CLAUDE_PROJECT_DIR: repo } })
+    }
+    const withSettings = withFakeFormatter()
+    write(withSettings, '.oxlintrc.json', '{}\n')
+    expect(fakeLinter(withSettings).status).toBe(0)
+    const root = git(withSettings, 'rev-parse', '--show-toplevel')
+    expect(readFileSync(join(withSettings, 'node_modules/.bin/lint-args'), 'utf8')).toContain(
+      `-c ${join(root, '.oxlintrc.json')}`,
+    )
+    // Without its settings file the linter would go looking for one, so it is not run.
+    const without = withFakeFormatter()
+    expect(fakeLinter(without).status).toBe(0)
+    expect(existsSync(join(without, 'node_modules/.bin/lint-args'))).toBe(false)
+  })
+
   it('tells the formatter to load no settings at all when the project has none', () => {
     const repo = withFakeFormatter()
     run('./after-edit.mjs', edit(repo, join(repo, 'src/a.css')), { extraEnv: { CLAUDE_PROJECT_DIR: repo } })

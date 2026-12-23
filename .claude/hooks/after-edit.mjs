@@ -29,8 +29,10 @@ if (file && existsSync(file)) {
         file,
       ],
     ]
-    if (['.ts', '.tsx', '.mjs'].includes(extname(file))) {
-      tools.push(['oxlint', ...named('-c', '.oxlintrc.json', []), '--deny-warnings', file])
+    // Without its settings file the linter would search for one, so it is left out.
+    const lintSettings = named('-c', '.oxlintrc.json', null)
+    if (lintSettings && ['.ts', '.tsx', '.mjs'].includes(extname(file))) {
+      tools.push(['oxlint', ...lintSettings, '--deny-warnings', file])
     }
     // Run from the root: Prettier and oxlint read their ignore and config files from there.
     for (const [tool, ...args] of tools) {
