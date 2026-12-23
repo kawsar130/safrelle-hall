@@ -1,0 +1,15 @@
+dist
+node_modules
+package-lock.json
+deno.lock
+docs/
+*.md
+lib/
+scripts/
+test/visual/
+e2e/baselines/
+.superpowers/
+.parallax/
+test-results/
+playwright-report/
+.claude/worktrees/

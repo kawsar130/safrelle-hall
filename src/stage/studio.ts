@@ -12,7 +12,15 @@ type Panel = { name: string; colour: string; intensity: number; width: number; h
 const PANELS: Panel[] = [
   // Warm (3000 K) key, upper left: a long thin strip that sweeps from front-left at eye level
   // (reflected in the left glass edge) up and back over the top (reflected in the left shoulder).
-  { name: 'key', colour: KEY_WARM, intensity: 8, width: 0.35, height: 4.2, at: [-1.34, 0.88, 0.1], along: [0.19, 0.42, -0.88] },
+  {
+    name: 'key',
+    colour: KEY_WARM,
+    intensity: 8,
+    width: 0.35,
+    height: 4.2,
+    at: [-1.34, 0.88, 0.1],
+    along: [0.19, 0.42, -0.88],
+  },
   // Cool-neutral thin strip behind, to the right, to outline the glass edge. A flat side face turned
   // about 70° mirrors the whole strip; at × 8 that face read as white, so the strip is kept at × 2.
   { name: 'rim', colour: RIM_COOL, intensity: 2, width: 1, height: 4, at: [1.6, 0.4, -2] },
@@ -74,7 +82,12 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
   const texture = new THREE.CanvasTexture(canvas)
   texture.name = 'contact-shadow'
   texture.colorSpace = THREE.SRGBColorSpace
-  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false })
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  })
   material.name = 'contact-shadow'
   const geometry = new THREE.CircleGeometry(radiusM, 64)
   geometry.rotateX(-Math.PI / 2)

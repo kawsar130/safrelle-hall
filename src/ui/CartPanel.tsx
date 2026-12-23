@@ -28,7 +28,16 @@ export function CartPanel({ lines, subtotalUsd, onSetQuantity, onRemove, onClose
       <div className="cart-head">
         <h2 className="cart-title">Cart</h2>
         <button ref={close} type="button" className="cart-close" aria-label="Close cart" onClick={onClose}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
@@ -67,7 +76,11 @@ export function CartPanel({ lines, subtotalUsd, onSetQuantity, onRemove, onClose
                       </button>
                     </div>
                     <span className="cart-line-total">{formatPrice(product.price_usd * line.quantity)}</span>
-                    <button type="button" className="cart-remove" onClick={() => onRemove(line.productId, line.variantId)}>
+                    <button
+                      type="button"
+                      className="cart-remove"
+                      onClick={() => onRemove(line.productId, line.variantId)}
+                    >
                       Remove
                     </button>
                   </div>

@@ -4,7 +4,15 @@ type Props = { muted: boolean; onToggle: () => void }
 export function MuteButton({ muted, onToggle }: Props) {
   return (
     <button type="button" className="mute-button" aria-label="Mute sound" aria-pressed={muted} onClick={onToggle}>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        aria-hidden="true"
+      >
         <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" strokeLinejoin="round" />
         {muted ? (
           <path d="M16 9.5l4 5M20 9.5l-4 5" strokeLinecap="round" />

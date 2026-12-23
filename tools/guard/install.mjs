@@ -1,7 +1,16 @@
 // Installs the guard in the git folder, outside the tracked tree: a checked-out branch can then
 // neither switch the hooks off nor replace them.
 import { execFileSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -44,7 +53,9 @@ function hooksPaths(cwd) {
 
 function refuseHooksPath(values) {
   const scopes = [...new Set(values.map(({ scope }) => scope))].join(', ')
-  throw new Error(`core.hooksPath is set (${scopes} config), so git would ignore the guard; unset it, then install again`)
+  throw new Error(
+    `core.hooksPath is set (${scopes} config), so git would ignore the guard; unset it, then install again`,
+  )
 }
 
 // A symbolic link counts as foreign: writing to it would change a file somewhere else.

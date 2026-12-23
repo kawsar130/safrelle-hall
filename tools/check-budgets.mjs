@@ -52,4 +52,6 @@ if (failures.length) {
 
 console.log(`JavaScript (gzip): ${jsKb.toFixed(1)} KB of ${budget.initialJsGzipKbMax} KB`)
 console.log(`dist/ total (gzip): ${distKb.toFixed(1)} KB of ${budget.distGzipKbMax} KB`)
-console.log(`Largest file: ${largestMb.toFixed(2)} MB of ${budget.largestFileMbMax} MB (${relative(root, largest.path)})`)
+console.log(
+  `Largest file: ${largestMb.toFixed(2)} MB of ${budget.largestFileMbMax} MB (${relative(root, largest.path)})`,
+)

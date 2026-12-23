@@ -121,7 +121,12 @@ export default function App() {
       />
       <div className="top-right">
         <MuteButton muted={muted} onToggle={() => settingsStore.getState().toggleMuted()} />
-        <CartBadge ref={badge} count={count} open={cartOpen} onToggle={() => (cartOpen ? closeCart() : setCartOpen(true))} />
+        <CartBadge
+          ref={badge}
+          count={count}
+          open={cartOpen}
+          onToggle={() => (cartOpen ? closeCart() : setCartOpen(true))}
+        />
         {cartOpen && (
           <CartPanel
             lines={lines}

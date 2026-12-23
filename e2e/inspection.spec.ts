@@ -180,7 +180,10 @@ test('keeps a playable frame rate', async ({ page }) => {
       }
       requestAnimationFrame(step)
     })
-    const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b)
+    const gaps = times
+      .slice(1)
+      .map((t, i) => t - times[i])
+      .sort((a, b) => a - b)
     return gaps[Math.floor(gaps.length / 2)]
   })
   await page.goto('/')
@@ -191,7 +194,8 @@ test('keeps a playable frame rate', async ({ page }) => {
     type: 'frameMs',
     description: `${s.frameMs.toFixed(2)} ms (quality level ${s.level}); blank-page baseline ${baseline.toFixed(2)} ms`,
   })
-  if (baseline > 20) test.info().annotations.push({ type: 'display capped', description: `${baseline.toFixed(2)} ms per frame` })
+  if (baseline > 20)
+    test.info().annotations.push({ type: 'display capped', description: `${baseline.toFixed(2)} ms per frame` })
   expect(s.frameMs).toBeLessThanOrEqual(Math.max(budgets.frameMsMax, baseline * 1.05))
 })
 
@@ -224,7 +228,9 @@ test('no face of the bottle is blown out to white', async ({ page }, testInfo) =
     for (const yaw of [0, 70, 110, 160, 250, 340]) {
       await openStage(page, `variant=${variant}&yaw=${yaw}`)
       const fraction = await blownFraction(page)
-      test.info().annotations.push({ type: 'blown', description: `${variant} yaw ${yaw}: ${(fraction * 100).toFixed(2)}%` })
+      test
+        .info()
+        .annotations.push({ type: 'blown', description: `${variant} yaw ${yaw}: ${(fraction * 100).toFixed(2)}%` })
       expect(fraction, `${variant} at yaw ${yaw}`).toBeLessThan(0.03)
     }
   }
@@ -235,7 +241,10 @@ const nextFrame = (page: Page) =>
 
 const canvasBox = async (page: Page) => (await page.getByTestId('stage-canvas').boundingBox())!
 
-function expectInside(b: { left: number; top: number; right: number; bottom: number }, box: { x: number; y: number; width: number; height: number }) {
+function expectInside(
+  b: { left: number; top: number; right: number; bottom: number },
+  box: { x: number; y: number; width: number; height: number },
+) {
   expect(b.left).toBeGreaterThanOrEqual(box.x)
   expect(b.right).toBeLessThanOrEqual(box.x + box.width)
   expect(b.top).toBeGreaterThanOrEqual(box.y)
@@ -385,7 +394,9 @@ test('the closer view clears the top buttons', async ({ page }, testInfo) => {
     const label = await bounds(page, 'label')
     for (const target of [page.getByRole('button', { name: 'Mute sound' }), page.getByLabel(/^Cart, /)]) {
       const box = (await target.boundingBox())!
-      expect(intersects(label, box), `${size}: label ${JSON.stringify(label)} against ${JSON.stringify(box)}`).toBe(false)
+      expect(intersects(label, box), `${size}: label ${JSON.stringify(label)} against ${JSON.stringify(box)}`).toBe(
+        false,
+      )
       const sideways = label.left < box.x + box.width && label.right > box.x
       if (!sideways) continue
       const gap = label.top - (box.y + box.height)
@@ -399,8 +410,7 @@ test('the closer view clears the top buttons', async ({ page }, testInfo) => {
   await expectClear('360x740')
 })
 
-const canvasCursor = (page: Page) =>
-  page.getByTestId('stage-canvas').evaluate((el) => getComputedStyle(el).cursor)
+const canvasCursor = (page: Page) => page.getByTestId('stage-canvas').evaluate((el) => getComputedStyle(el).cursor)
 const productYaw = (page: Page) => page.evaluate(() => window.scene!.getObjectByName('product')!.rotation.y)
 
 test('the cursor shows the bottle can be grabbed', async ({ page }, testInfo) => {
@@ -501,7 +511,16 @@ test('taking hold of the bottle during the turn still swaps the oil', async ({ p
     await frame()
     await frame()
     const canvas = document.querySelector('canvas')!
-    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 300, clientY: 300, bubbles: true }))
+    canvas.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: 300,
+        clientY: 300,
+        bubbles: true,
+      }),
+    )
     // Wait for the swap to show; the turn is far from its half.
     for (let i = 0; i < 60 && hex() === before; i++) await frame()
     return { changed: hex() !== before, yaw: window.scene!.getObjectByName('product')!.rotation.y }
@@ -562,7 +581,8 @@ const sampleFlight = (page: Page) =>
   })
 
 const expectAtRest = (now: FlightSample, rest: FlightSample) => {
-  for (const key of ['x', 'y', 'z', 'scale', 'shadow'] as const) expect(Math.abs(now[key] - rest[key])).toBeLessThan(0.001)
+  for (const key of ['x', 'y', 'z', 'scale', 'shadow'] as const)
+    expect(Math.abs(now[key] - rest[key])).toBeLessThan(0.001)
 }
 
 test('the bottle flies toward the cart and comes back', async ({ page }, testInfo) => {

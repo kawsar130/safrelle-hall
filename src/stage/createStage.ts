@@ -354,7 +354,14 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       // facing the camera. The bottle's position is in its parent's space (the scene, at identity
       // today), so the world point is converted into it.
       const fallbackWorld = restWorld.clone().add(new THREE.Vector3(0.25, 0.3, 0))
-      const world = clientToWorld(camera, canvas.getBoundingClientRect(), toClient.x, toClient.y, restWorld.z, fallbackWorld)
+      const world = clientToWorld(
+        camera,
+        canvas.getBoundingClientRect(),
+        toClient.x,
+        toClient.y,
+        restWorld.z,
+        fallbackWorld,
+      )
       // Aim the bottle's centre, not its base, at the point: the base goes half the arrival height lower.
       const base = parent.worldToLocal(world)
       base.y -= (restHeight * arrivalScale) / 2

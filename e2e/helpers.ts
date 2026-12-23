@@ -19,27 +19,30 @@ export function bounds(page: Page, objectName?: string): Promise<ScreenRect> {
  */
 export async function blownFraction(page: Page, threshold = 235): Promise<number> {
   const rect = await bounds(page)
-  return page.evaluate(({ b, threshold }) => {
-    const renderer = window.__renderer__!
-    renderer.render(window.scene!, window.__THREE_CAMERA__!)
-    const gl = renderer.getContext()
-    const canvas = renderer.domElement
-    const client = canvas.getBoundingClientRect()
-    const ratio = renderer.getPixelRatio()
-    const left = Math.max(0, Math.floor((b.left - client.left) * ratio))
-    const right = Math.min(canvas.width, Math.ceil((b.right - client.left) * ratio))
-    const top = Math.max(0, Math.floor((b.top - client.top) * ratio))
-    const bottom = Math.min(canvas.height, Math.ceil((b.bottom - client.top) * ratio))
-    const width = right - left
-    const height = bottom - top
-    if (width <= 0 || height <= 0) throw new Error('The bottle is not on the canvas')
-    const pixels = new Uint8Array(width * height * 4)
-    // WebGL rows start at the bottom of the canvas.
-    gl.readPixels(left, canvas.height - bottom, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
-    let blown = 0
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] >= threshold && pixels[i + 1] >= threshold && pixels[i + 2] >= threshold) blown += 1
-    }
-    return blown / (width * height)
-  }, { b: rect, threshold })
+  return page.evaluate(
+    ({ b, threshold }) => {
+      const renderer = window.__renderer__!
+      renderer.render(window.scene!, window.__THREE_CAMERA__!)
+      const gl = renderer.getContext()
+      const canvas = renderer.domElement
+      const client = canvas.getBoundingClientRect()
+      const ratio = renderer.getPixelRatio()
+      const left = Math.max(0, Math.floor((b.left - client.left) * ratio))
+      const right = Math.min(canvas.width, Math.ceil((b.right - client.left) * ratio))
+      const top = Math.max(0, Math.floor((b.top - client.top) * ratio))
+      const bottom = Math.min(canvas.height, Math.ceil((b.bottom - client.top) * ratio))
+      const width = right - left
+      const height = bottom - top
+      if (width <= 0 || height <= 0) throw new Error('The bottle is not on the canvas')
+      const pixels = new Uint8Array(width * height * 4)
+      // WebGL rows start at the bottom of the canvas.
+      gl.readPixels(left, canvas.height - bottom, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      let blown = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] >= threshold && pixels[i + 1] >= threshold && pixels[i + 2] >= threshold) blown += 1
+      }
+      return blown / (width * height)
+    },
+    { b: rect, threshold },
+  )
 }

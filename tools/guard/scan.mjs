@@ -99,7 +99,17 @@ function scanBytes(content, file, terms) {
 
 /** The lines a diff adds to one file. */
 function addedLines(range, path, file) {
-  const patch = git('diff', ...range, '-U0', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--', `:(literal)${path}`)
+  const patch = git(
+    'diff',
+    ...range,
+    '-U0',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    '--no-renames',
+    '--',
+    `:(literal)${path}`,
+  )
   const added = []
   let line = 0
   let inHunk = false
