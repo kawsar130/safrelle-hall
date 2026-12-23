@@ -28,6 +28,8 @@ Date: 2026-12-23. This page describes the workflow as it works after all steps b
 - The checks have not run on GitHub yet.
 - `main` is not protected yet. The ruleset in [protect-main.json](../.github/rulesets/protect-main.json) is applied later, when the owner agrees. Until then, nothing on GitHub stops a direct push to `main`, so do not do it.
 - Dependabot security updates and private vulnerability reporting are switched on in that same step.
+- Merge settings are still to be switched on: squash only, with the pull-request title as the commit subject. Today GitHub would use the commit subject for a pull request with one commit.
+- Dependabot alerts are still to be switched on. They are off today, so the alerts for the pinned packages cannot be watched yet.
 - There is no release yet. The first one will be `0.1.0`.
 
 The pull-request template and the Dependabot settings start to work when their files are on `main`.
@@ -61,10 +63,12 @@ Make one branch for one change, from `main`. Start the name with `feat/`, `fix/`
 A title is a type, an optional scope in brackets, a colon, one space and a short text. The GitHub check enforces this pattern on the pull-request title:
 
 ```text
-^(feat|fix|docs|test|chore|refactor|perf|style|build|ci)(\([a-z0-9-]+\))?!?: .+
+^(feat|fix|docs|test|chore|refactor|perf|style|build|ci|revert)(\([a-z0-9-]+\))?!?: .+
 ```
 
 A `!` before the colon marks a change that breaks something that worked before. Use the same format for commit messages. The pull-request title becomes the commit on `main`.
+
+GitHub's "Revert" button writes a title like `Revert "feat: x"`, which fails the check. Rename it to `revert: ...` before you merge.
 
 | Good | Bad | Why it is bad |
 | --- | --- | --- |
@@ -152,7 +156,7 @@ The protected files are the list `PROTECTED` in [lib.mjs](../.claude/hooks/lib.m
 
 ## Checks on GitHub
 
-The checks are in [ci.yml](../.github/workflows/ci.yml). They run on every pull request and on every push to `main`.
+The checks are in [ci.yml](../.github/workflows/ci.yml). They run on every pull request and on every push to `main`. They run again when the title or description of a pull request is edited.
 
 | Job | Runs on | What it does | Required |
 | --- | --- | --- | --- |
@@ -180,11 +184,12 @@ Releases are made by hand.
 
 1. Make a branch, for example `chore/release-0.1.0`.
 2. Set the version: `npm version 0.1.0 --no-git-tag-version`.
-3. In [CHANGELOG.md](../CHANGELOG.md), move the entries from "Unreleased" under a heading with the version and the date.
-4. Open a pull request with the title `chore: release 0.1.0`. Merge it in the normal way.
-5. Update your local `main`: `git switch main`, then `git pull`.
-6. Make the tag and push it: `git tag -a v0.1.0 -m "v0.1.0"`, then `git push origin v0.1.0`.
-7. Make the GitHub release from that tag, with the changelog entries as its text: `gh release create v0.1.0`.
+3. In [CHANGELOG.md](../CHANGELOG.md), move the entries from "Unreleased" under a heading with the version and the date. Leave a new, empty "Unreleased" heading at the top.
+4. Commit and push the branch.
+5. Open a pull request with the title `chore: release 0.1.0`. Merge it in the normal way.
+6. Update your local `main`: `git switch main`, then `git pull`.
+7. Make the tag and push it: `git tag -a v0.1.0 -m "v0.1.0"`, then `git push origin v0.1.0`.
+8. Put the changelog section of this version in a file. Then make the GitHub release from the tag: `gh release create v0.1.0 --verify-tag --title "0.1.0" --notes-file <file>`.
 
 ## Dependencies
 
@@ -210,5 +215,7 @@ Nobody can bypass the ruleset, the owner too. In a real emergency, the owner doe
 3. Make the fix.
 4. Switch the ruleset on again.
 5. Write a row in [decisions.md](decisions.md): what happened and why.
+
+While the ruleset is off, force pushes and deleting the branch are possible too. Push only the fix, and never force. After you switch the ruleset on again, check in Settings → Rules that it shows as active.
 
 The local guard stays on during an emergency.

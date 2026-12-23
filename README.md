@@ -56,7 +56,7 @@ The screenshots in `e2e/baselines/` were made on an Apple Silicon Mac. On anothe
 | `src/` | The app: `stage/` (3D scene), `ui/` (interface), `state/`, `engine/`, `device/`, `audio/`, `data/`, `brand/` |
 | `e2e/` | Browser tests and their baseline screenshots |
 | `docs/` | The project's source of truth: decisions, brand, product catalog, store layout, lighting, research and plans. Start at [docs/README.md](docs/README.md) |
-| `tools/` | The budget check |
+| `tools/` | The budget check, the local guard (`tools/guard/`) and a small helper for the GitHub checks (`tools/ci/`) |
 | `lib/`, `scripts/`, `test/visual/` | Visual-check tooling from parallax-threejs, used during development |
 
 ## Contributing and workflow

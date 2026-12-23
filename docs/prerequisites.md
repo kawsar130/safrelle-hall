@@ -283,14 +283,15 @@ An official Blender Lab server also exists ([readme](https://projects.blender.or
 
 ## 7. Project settings to create
 
-None of these exist yet. They are created in Phase 0, after you approve the workflow.
+Some of these exist now (ticked). The others are not created yet.
 
-- [ ] `.nvmrc` containing `24`
-- [ ] `CLAUDE.md`, under 100 lines, pointing to `docs/README.md`
-- [ ] `.claude/agents/`, `.claude/rules/`, `.claude/skills/`, and hooks in `.claude/settings.json`
+- [x] `.nvmrc` containing `24`
+- [x] `CLAUDE.md`, under 100 lines, pointing to `docs/README.md`
+- [x] `.claude/agents/`, and hooks in `.claude/settings.json`
+- [ ] `.claude/rules/` and `.claude/skills/`
 - [ ] `.mcp.json` for project MCP servers
-- [ ] `.gitignore` entries: `node_modules`, `dist`, `test-results`, `.parallax`, `.claude/worktrees/`, `.superpowers/`, `docs/references/moodboard/reels/`
-- [ ] `docs/budgets.md` and `docs/quality-rubric.md`
+- [x] `.gitignore` entries: `node_modules`, `dist`, `test-results`, `.parallax`, `.claude/worktrees/`, `.superpowers/`, `docs/references/moodboard/reels/`
+- [ ] `docs/budgets.md` (the budgets are in `docs/budgets.json`) and `docs/quality-rubric.md`
 
 Things to know about this setup:
 
