@@ -15,3 +15,4 @@ All notable changes to this project are written here. The format follows [Keep a
 - A phone layout.
 - A fallback when 3D is not available.
 - The production workflow: local guard, formatter and strict lint, agent rules and hooks, checks on pull requests, pull-request template and Dependabot settings.
+- Protection of `main` on GitHub: every change arrives through a pull request with a passing check, and is merged as one commit.

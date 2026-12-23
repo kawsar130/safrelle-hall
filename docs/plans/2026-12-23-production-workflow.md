@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** in progress. Tasks 1 to 5 are built on the branch `chore/production-workflow`. Tasks 6 to 8 each wait for the owner's go-ahead. Where the build differs from the text below, [As built](#as-built-differences-from-this-plan) wins.
+**Status:** in progress. Tasks 1 to 7 are done: the workflow is on `main`, and `main` is protected. Task 8, the first release, waits for the owner's go-ahead. Where the build differs from the text below, [As built](#as-built-differences-from-this-plan) wins.
 
 **Goal:** Every change to Safrelle Hall reaches `main` through a pull request that has passed automated checks and a review, with guards that keep private material out of the public repository, and with numbered releases.
 
@@ -517,6 +517,9 @@ Tasks 1 to 5 were reviewed task by task. The reviews, and an automated security 
 | A20 | The first pull request starts the checks | GitHub started no run after six events (opened, four pushes, reopened). The owner agreed to switch Actions off and on; the next reopen started the first run | No cause was found in the workflow file, the settings, the policies or GitHub's documentation. The step is now in [the workflow guide](../workflow.md#when-a-check-is-stuck) |
 | A21 | The experimental browser job cannot fail the run | When GitHub finds no free macOS computer it cancels the job after 15 minutes, and the run shows as failed. `continue-on-error` only covers a job that started | First run, 2026-12-23: no step ran. Second run, the same day: the job ran on "ANGLE Metal Renderer: Apple Paravirtual device", 61 tests passed and 2 failed, both tests of speed. The job is not required and cannot block a merge |
 | A14 | Fix rounds are made by subagents | The fix rounds of Task 3 were made by the lead session and then reviewed by an independent agent | The hooks were already live and blocked subagents from editing the hook files, which is their job |
+| A22 | The merge command is `gh pr merge --squash --delete-branch` | The command also named the subject, a short body and the author's email. The subject ends with `(#1)` | Naming them leaves nothing to GitHub's defaults. `(#1)` is what GitHub writes by itself, so later merges look the same. The default body would have been all 24 commit messages |
+| A23 | The applied ruleset equals the file | GitHub added one option by default: an extra approval for Copilot pull requests that no person opened | GitHub's documents say that the option has no effect when zero approvals are required, so the file was not changed |
+| A24 | The browser job is read once on the first pull request | It had three tries before the merge: no free macOS computer; 61 passed and 2 failed; 59 passed and 4 failed | Each push and each edit of the description started a new run. All failures depend on speed or timing, which is evidence for the decision in Task 8 |
 
 Accepted risks, for the owner to know:
 
@@ -533,7 +536,6 @@ Accepted risks, for the owner to know:
 Still owed from Tasks 1 to 5:
 
 - A live check of the hooks in a fresh Claude Code session (the project's deny rules were seen to apply to the running session; the hooks themselves were tested by piping input into them).
-- The first real run of the workflow on GitHub (Task 6).
 
 Notes carried into Tasks 6 to 8:
 
