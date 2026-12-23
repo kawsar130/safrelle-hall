@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    commit-message: { prefix: chore }
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # Pinned by decision. Ignoring by name also stops security updates for them: watch their alerts by hand.
+    ignore:
+      - dependency-name: three
+      - dependency-name: '@types/three'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    commit-message: { prefix: ci }
+    groups:
+      actions:
+        update-types: [minor, patch]
