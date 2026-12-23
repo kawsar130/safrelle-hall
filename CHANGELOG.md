@@ -4,6 +4,10 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
+The first release: the inspection stage and the production workflow.
+
 ### Added
 
 - The inspection stage: turn the bottle by drag, touch or arrow keys. An idle bottle sways.
