@@ -1,0 +1,214 @@
+# Workflow
+
+How a change gets from an idea to `main`, and from `main` to a release. It is for people and for agents.
+
+Words used here:
+
+- **Owner:** the person who owns the repository.
+- **Agent:** a Claude Code session that does work in the repository.
+- **Lead session:** the main agent session. It plans the work and gives tasks to other agents, called subagents.
+- **Hook:** a small program that runs by itself at a fixed moment, for example before a commit.
+- **Checkout:** a folder with a working copy of the repository. One repository can have several (git worktrees).
+- **Ruleset:** GitHub's list of rules for a branch.
+
+## Status
+
+Date: 2026-12-23. This page describes the workflow as it works after all steps below are done.
+
+**In place today:**
+
+- The local guard and its git hooks.
+- The formatter and the strict linter.
+- The project rules, hooks and agents for Claude Code.
+- The files for the GitHub checks, the pull-request template, the Dependabot settings and the ruleset.
+- Secret scanning and push protection on GitHub.
+
+**Not done yet:**
+
+- The checks have not run on GitHub yet.
+- `main` is not protected yet. The ruleset in [protect-main.json](../.github/rulesets/protect-main.json) is applied later, when the owner agrees. Until then, nothing on GitHub stops a direct push to `main`, so do not do it.
+- Dependabot security updates and private vulnerability reporting are switched on in that same step.
+- There is no release yet. The first one will be `0.1.0`.
+
+The pull-request template and the Dependabot settings start to work when their files are on `main`.
+
+## How a change flows
+
+```mermaid
+flowchart TD
+    a["Branch from main<br/>feat/…, fix/…, docs/…, chore/…"] --> b["Agent works<br/>hooks: format, protect, test before stopping"]
+    b --> c["Commit<br/>local guard: blocked words, frames, .env, email"]
+    c --> d["Push branch<br/>guard runs again on every commit pushed"]
+    d --> e["Pull request<br/>template checklist"]
+    e --> f["GitHub checks<br/>file paths, title, format, lint, types, unit tests, build, budgets"]
+    e --> g["Agent review<br/>posted as a comment"]
+    f --> h{"Checks pass and<br/>review addressed?"}
+    g --> h
+    h -- no --> b
+    h -- yes --> i["Owner squash-merges"]
+    i --> j["main (protected)"]
+    j --> k["Release: changelog, version, tag"]
+```
+
+"Squash merge" means that all commits of one pull request become one commit on `main`.
+
+## Branch names
+
+Make one branch for one change, from `main`. Start the name with `feat/`, `fix/`, `docs/`, `chore/`, `ci/` or `test/`, for example `feat/trolley`.
+
+## Commit and pull-request titles
+
+A title is a type, an optional scope in brackets, a colon, one space and a short text. The GitHub check enforces this pattern on the pull-request title:
+
+```text
+^(feat|fix|docs|test|chore|refactor|perf|style|build|ci)(\([a-z0-9-]+\))?!?: .+
+```
+
+A `!` before the colon marks a change that breaks something that worked before. Use the same format for commit messages. The pull-request title becomes the commit on `main`.
+
+| Good | Bad | Why it is bad |
+| --- | --- | --- |
+| `feat: add the trolley` | `Add the trolley` | No type |
+| `fix(cart): keep the quantity above zero` | `feature: add the trolley` | `feature` is not a type |
+| `docs: explain the release steps` | `fix:keep the quantity above zero` | No space after the colon |
+
+## Who does what
+
+| Who | What |
+| --- | --- |
+| Lead session | Plans the work, gives out tasks and edits protected files |
+| `implementer` agent | Builds one task, tests first, and commits it |
+| `task-reviewer` agent | Checks the diff against the task. It did not write it, and it changes nothing |
+| `look-critic` agent | Scores screenshots of the scene. It did not build the scene |
+| Owner | Checks changes of look, and merges |
+
+The review is posted as a comment on the pull request. GitHub does not let an author approve their own pull request, so no approval is required. The ruleset does require every review conversation to be resolved.
+
+## The local guard
+
+The guard stops private material before it leaves the computer. Its code is in [tools/guard/](../tools/guard/scan.mjs). Git runs it before a commit, on the commit message and before a push.
+
+It refuses a commit or a push that contains:
+
+- a blocked word, in file content, a file name, a commit message, the name or email of an author, committer or tagger, or a branch or tag name;
+- a file under `docs/references/moodboard/reels/`;
+- a `.env` file (`.env.example` is allowed);
+- an email address that is not a GitHub `noreply` address.
+
+### Install and update
+
+- `npm ci` or `npm install` installs the hooks, only when none are installed.
+- `npm run guard:install` installs or updates them.
+
+The hooks and a copy of the guard are placed inside the `.git` folder, not in the tracked files. So a branch that you check out cannot replace or remove them. When `tools/guard/scan.mjs` changes, the hooks print a warning. Run `npm run guard:install` again, from a branch that you trust.
+
+The installer stops if `core.hooksPath` is set, or if other hooks are in the way.
+
+### The word list
+
+The blocked words are in `.guard/blocked-terms.txt` in the main checkout. Write one word or phrase per line. Lines that start with `#` are ignored.
+
+This file exists on the owner's computer only. Git ignores it. Never commit, print or copy it. Without it, the hooks stop every commit and push with a message.
+
+`npm run guard` is a smaller check. It looks at tracked file paths only (reference frames and `.env` files). It needs no word list, and GitHub runs it.
+
+The guard does not see text that you write on GitHub: pull-request titles, descriptions and comments. Read them before you post.
+
+### When a commit is refused
+
+The guard prints `file:line rule <id>`. It never prints the blocked word. Line `0` means that the problem is in a path, a name or an email address.
+
+| Rule | Meaning |
+| --- | --- |
+| `term-3` | The third word of the word list |
+| `frames` | A reference frame |
+| `env-file` | A `.env` file |
+| `email` | An email address that is not `noreply` |
+
+1. Open the file at that line and remove the private text. Or remove the file from the commit.
+2. Stage the change and commit again.
+3. If you cannot find the problem, ask the owner.
+
+When a push is refused, a new commit is not enough, because the guard checks every commit that is pushed. Change the commit that has the problem, before you push.
+
+Never use `--no-verify`.
+
+## Agent hooks
+
+[CLAUDE.md](../CLAUDE.md) holds the project rules. [.claude/settings.json](../.claude/settings.json) holds deny rules and these hooks:
+
+| When | What happens |
+| --- | --- |
+| Before an agent edits or writes a file | Everyone is blocked from reference frames and `.env` files. Subagents are also blocked from protected files |
+| After an edit or write | Prettier formats the file, and oxlint checks it |
+| Before the main session stops | Type check and unit tests run, if code changed since they last passed |
+| Before an `implementer` subagent stops | The same |
+
+The stop hook blocks once. After that, it lets the agent stop and report.
+
+The protected files are the list `PROTECTED` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines, the licence, and the guards themselves.
+
+**Known limit:** the hooks see only the Edit and Write tools. A shell command can still change a protected file. So the reviewer checks every diff for changes to protected paths.
+
+## Checks on GitHub
+
+The checks are in [ci.yml](../.github/workflows/ci.yml). They run on every pull request and on every push to `main`.
+
+| Job | Runs on | What it does | Required |
+| --- | --- | --- | --- |
+| `checks` | Linux | Guard (file paths), pull-request title, format, lint, types, unit tests, build, budgets | Yes |
+| `browser tests (experimental)` | GitHub's macOS computer | Prints the WebGL renderer name and runs the browser tests | No. It cannot fail the run |
+
+GitHub does not promise a graphics processor on that macOS computer, so the browser tests there are an experiment. The screenshot comparison stays on the owner's Mac.
+
+The GitHub actions used by the checks are fixed to one exact version (a commit SHA).
+
+## Definition of done
+
+A change is done when:
+
+- the tests were written first;
+- all required checks are green;
+- `npm run test:e2e` and the screenshot comparison were run on the Mac, if the app changed;
+- the review findings are addressed;
+- the documents and [CHANGELOG.md](../CHANGELOG.md) are updated;
+- the owner has seen any change of look.
+
+## How to release
+
+Releases are made by hand.
+
+1. Make a branch, for example `chore/release-0.1.0`.
+2. Set the version: `npm version 0.1.0 --no-git-tag-version`.
+3. In [CHANGELOG.md](../CHANGELOG.md), move the entries from "Unreleased" under a heading with the version and the date.
+4. Open a pull request with the title `chore: release 0.1.0`. Merge it in the normal way.
+5. Update your local `main`: `git switch main`, then `git pull`.
+6. Make the tag and push it: `git tag -a v0.1.0 -m "v0.1.0"`, then `git push origin v0.1.0`.
+7. Make the GitHub release from that tag, with the changelog entries as its text: `gh release create v0.1.0`.
+
+## Dependencies
+
+Dependabot looks for updates once a week. It opens pull requests for npm packages and for GitHub actions. Small updates (minor and patch) are grouped. These pull requests pass the same checks and review.
+
+`three` and `@types/three` stay at `0.187.0`. Dependabot ignores them by name, so it also opens **no security updates** for them. Watch their security alerts by hand, on the repository's "Security" tab.
+
+## When a check is stuck
+
+1. Look at the run: `gh pr checks` or the "Actions" tab.
+2. If a job failed for a reason outside your change (for example a network error), run it again: `gh run rerun <run-id> --failed`.
+3. If the check never starts, look for a merge conflict. GitHub does not run pull-request checks while there is one.
+4. If the branch is behind `main`, update it. The ruleset requires an up-to-date branch.
+5. If it waits for ever, compare the name in the ruleset with the job name. Both must be `checks`.
+6. As a last step, close the pull request and open it again.
+
+## Emergency route
+
+Nobody can bypass the ruleset, the owner too. In a real emergency, the owner does this:
+
+1. In the repository, open Settings → Rules → Rulesets → "Protect main".
+2. Switch the ruleset off.
+3. Make the fix.
+4. Switch the ruleset on again.
+5. Write a row in [decisions.md](decisions.md): what happened and why.
+
+The local guard stays on during an emergency.

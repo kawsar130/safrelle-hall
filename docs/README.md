@@ -7,6 +7,7 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | Doc | What it holds |
 | --- | --- |
 | [decisions.md](decisions.md) | Every decision so far and why, newest first |
+| [workflow.md](workflow.md) | How a change reaches `main` and becomes a release: branches, checks, review, guards, agents, emergencies |
 | [tooling.md](tooling.md) | The free tools used, and the ones ruled out |
 | [brand/brand-bible.md](brand/brand-bible.md) | Name, palette, fonts, logo, label system, interior language |
 | [references/README.md](references/README.md) | Visual references and what to take from each |
@@ -23,6 +24,6 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [plans/2026-12-06-inspection-stage.md](plans/2026-12-06-inspection-stage.md) | Phase 1A plan: the inspection stage with a stand-in bottle (implemented, awaiting review and merge) |
 | [plans/2026-12-20-phase-1a-review-notes.md](plans/2026-12-20-phase-1a-review-notes.md) | What was ruled on during the Phase 1A build, what the owner still has to check, and what is left for later |
 | [plans/2026-12-20-inspection-stage-refinements.md](plans/2026-12-20-inspection-stage-refinements.md) | Second pass on the inspection stage: colour, label sharpness, layout, a closer view, drag hints, add-to-cart flight, a cart view, phone fit (not started) |
-| [plans/2026-12-23-production-workflow.md](plans/2026-12-23-production-workflow.md) | The production workflow: protected `main`, checks on every pull request, review, local guards, agent rules and releases (written, awaiting the owner's review) |
+| [plans/2026-12-23-production-workflow.md](plans/2026-12-23-production-workflow.md) | The production workflow: protected `main`, checks on every pull request, review, local guards, agent rules and releases (in progress) |
 
 Folders still to fill: `brand/assets/labels/` (the two olive oil labels are drawn; labels for the other nine products are still to draw), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).

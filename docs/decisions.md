@@ -4,6 +4,18 @@ Newest first. Each decision holds until a later row replaces it.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-23 | The guard's git hooks are installed into `.git/hooks` with a copy of the guard, not kept in the tracked files | A checked-out branch could otherwise replace or remove them |
+| 2026-12-23 | The guard also checks names, emails, branch and tag names, and the bytes of files that git treats as binary | Private words can reach the public repository through these too, not only through lines of text |
+| 2026-12-23 | The agent hooks protect files across every checkout of the project and block when they cannot run their check. They run tools only from this project's own checkouts | An agent in one checkout must not change another's protected files, a failed check must not count as a pass, and another repository's programs must not run |
+| 2026-12-23 | The stop check runs for the main session and for `implementer` subagents, and also covers code committed since it last passed. It runs agent-written tests automatically, with a reduced environment (a risk the lead accepted) | An agent that commits before it stops must still be checked; the reduced environment keeps tokens and keys away from those tests |
+| 2026-12-23 | **Squash merge only**, with linear history | One commit per pull request on `main`; the pull-request title becomes the commit subject |
+| 2026-12-23 | **Prettier** is the formatter, set to match the code as it was written (no semicolons, single quotes, 120 columns), with one formatting commit | "Format on edit" was approved on 2026-12-20, and the project had no formatter |
+| 2026-12-23 | The fast checks on Linux are required. The browser tests on GitHub's macOS runner are an experiment and are not required at first | GitHub does not promise a GPU on its standard macOS runners, so we measure before we rely on it |
+| 2026-12-23 | Screenshot comparison stays on the owner's Mac | The baselines are valid on that machine only |
+| 2026-12-23 | An agent reviews each pull request and the review is recorded on it; the owner merges | GitHub does not let an author approve their own pull request, so "one approval required" cannot work for one person |
+| 2026-12-23 | The guard's private word list never enters the repository | A public check that names what it blocks would publish it |
+| 2026-12-23 | Nobody can bypass the ruleset for `main`, the owner included. In an emergency the ruleset is switched off in the repository settings | Switching it off is deliberate and visible |
+| 2026-12-23 | Releases are made by hand: `CHANGELOG.md`, a version bump and a tag. The first is `v0.1.0` | A release tool is not worth its setup for one site and one maintainer yet |
 | 2026-12-23 | The code and brand material are **all rights reserved** ([LICENSE](../LICENSE)). The repository is public to be read, not reused. Third-party software keeps its own licence and is listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). Opening the code later stays possible | The store has its own brand and goes to production; an open licence would let anyone relaunch it, and a licence cannot be taken back |
 | 2026-12-23 | Environment files (`.env`, `.env.*`) are git-ignored; only `.env.example` may be tracked | The repository is public, so a secret must never be committed by accident |
 | 2026-12-21 | The brand name is **Safrelle Hall — Fine Provisions**, monogram SH. "Safrelle" is a coined word from *safran*, the French for saffron, with a soft ending. It replaces the working name "Saffron Hall". The trademark and domain checks are not done yet | Owner's decision. The monogram, the saffron accent colour and the saffron product keep their meaning |

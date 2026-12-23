@@ -294,7 +294,7 @@ None of these exist yet. They are created in Phase 0, after you approve the work
 
 Things to know about this setup:
 
-- The GitHub repository is public (decided 2026-12-21). Until the first push the local checkout has no remote: worktrees still work, `/security-review` does not, and `/code-review` needs an explicit range.
+- The GitHub repository is public (decided 2026-12-21) and `origin` is set. Changes will go through pull requests once `main` is protected (see [workflow.md](workflow.md)).
 - The project is under `~/Desktop`. Background terminal sessions may ask once for macOS permission to read the Desktop folder (System Settings → Privacy & Security → Files and Folders).
 - Seven studio reel frames sit in `docs/references/moodboard/reels/` on the owner's machine only. They are private reference: the folder is git-ignored, and the frames were removed from every commit on 2026-12-21. Never commit them.
 

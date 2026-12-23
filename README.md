@@ -27,6 +27,8 @@ npm run dev
 
 Then open <http://localhost:3000/>.
 
+`npm ci` also installs the local guard hooks if none are installed, and committing then needs a private word list (see the [workflow guide](docs/workflow.md#the-local-guard)).
+
 ## Check it
 
 | Command | What it does |
@@ -56,6 +58,12 @@ The screenshots in `e2e/baselines/` were made on an Apple Silicon Mac. On anothe
 | `docs/` | The project's source of truth: decisions, brand, product catalog, store layout, lighting, research and plans. Start at [docs/README.md](docs/README.md) |
 | `tools/` | The budget check |
 | `lib/`, `scripts/`, `test/visual/` | Visual-check tooling from parallax-threejs, used during development |
+
+## Contributing and workflow
+
+- [Workflow guide](docs/workflow.md): how a change reaches `main` and becomes a release.
+- [Security](SECURITY.md): how to report a problem.
+- [Changelog](CHANGELOG.md): what changed.
 
 ## Licence
 

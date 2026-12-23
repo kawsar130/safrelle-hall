@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are written here. The format follows [Keep a Changelog](https://keepachangelog.com/).
+
+## [Unreleased]
+
+### Added
+
+- The inspection stage: turn the bottle by drag, touch or arrow keys. An idle bottle sways.
+- A closer view of the label.
+- Variant switching, with a turn of the bottle.
+- Add to cart: the bottle flies to the cart badge.
+- The cart panel: quantities, remove and subtotal.
+- Placeholder sounds, with a mute button.
+- A phone layout.
+- A fallback when 3D is not available.
+- The production workflow: local guard, formatter and strict lint, agent rules and hooks, checks on pull requests, pull-request template and Dependabot settings.
