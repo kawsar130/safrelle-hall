@@ -188,7 +188,8 @@ export function editDecision(input, projectDir) {
   const names = [inside(projectDir, path), inside(onDisk(projectDir), onDisk(path))].filter(Boolean)
   for (const name of names) {
     // A worktree inside the project has the same files to protect.
-    const rel = name.replace(/^\.claude\/worktrees\/[^/]+\//i, '')
+    // A folder named .claude is never a worktree: it stays under the protected .claude/ entry.
+    const rel = name.replace(/^\.claude\/worktrees\/(?!\.claude\/)[^/]+\//i, '')
     const rule = blockedPath(rel)
     if (rule) return { block: true, reason: `${rel} must never be written (rule ${rule}).` }
     // Case is ignored because the Mac file system ignores it.

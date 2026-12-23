@@ -201,6 +201,13 @@ describe('the rulebook', () => {
     }
   })
 
+  it('does not take a folder named .claude for a worktree', () => {
+    for (const path of ['/p/.claude/worktrees/.claude/rules/x.md', '/p/.claude/worktrees/.CLAUDE/skills/x/SKILL.md']) {
+      expect(editDecision(subagent(path), '/p').block, path).toBe(true)
+    }
+    expect(editDecision(subagent('/p/.claude/worktrees/.claude-old/src/a.ts'), '/p').block).toBe(false)
+  })
+
   it('leaves the files of a worktree inside .claude open, apart from its own protected ones', () => {
     expect(editDecision(subagent('/p/.claude/worktrees/w/src/a.ts'), '/p').block).toBe(false)
     expect(editDecision(subagent('/p/.claude/worktrees/w/docs/notes.md'), '/p').block).toBe(false)

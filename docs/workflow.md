@@ -111,7 +111,7 @@ It refuses a commit or a push that contains:
 
 - `npm ci` or `npm install` installs any hook that is missing. It never replaces one that is installed.
 - `npm run guard:install` installs or updates them.
-- The installer script itself installs only when it runs from the top folder of its own checkout, which is where npm runs it. So when this project's folder sits inside some other repository, `npm ci` does not put the hooks into that repository.
+- The installer script itself installs only when it runs from the top folder of a checkout, which is where npm runs it. So when this project's folder sits inside some other repository, `npm ci` does not put the hooks into that repository.
 
 The hooks and a copy of the guard are placed inside the `.git` folder, not in the tracked files. So a branch that you check out cannot replace or remove them. When `tools/guard/scan.mjs` changes, the hooks print a warning. Run `npm run guard:install` again, from a branch that you trust.
 
@@ -175,7 +175,7 @@ Never use `--no-verify`.
 
 The stop hook blocks once. After that, it lets the agent stop and report.
 
-The protected files are the list `PROTECTED` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that a later session loads (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth in the tree); and the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`).
+The protected files are set by `PROTECTED` and `isRulebook` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that a later session loads (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth in the tree); and the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`).
 
 **Known limit:** the hooks see only the Edit and Write tools. A shell command can still change a protected file. So the reviewer checks every diff for changes to protected paths.
 
