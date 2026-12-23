@@ -1,0 +1,166 @@
+// The decisions behind the Claude Code hooks. The entry scripts beside this file do the reading and running.
+import { readdirSync, realpathSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { blockedPath } from '../../tools/guard/scan.mjs'
+
+/**
+ * The JSON Claude Code sends to a hook on stdin.
+ * @typedef {{
+ *   tool_name?: string,
+ *   tool_input?: { file_path?: string },
+ *   cwd?: string,
+ *   agent_id?: string,
+ *   stop_hook_active?: boolean,
+ * }} HookInput
+ * `agent_id` is set only when a subagent is the one acting.
+ */
+
+/** Only the lead session edits these. An entry ending in / is a folder. */
+export const PROTECTED = [
+  // the sources of truth
+  'docs/products/catalog.json',
+  'docs/brand/',
+  'docs/budgets.json',
+  'docs/targets/',
+  'e2e/baselines/',
+  'LICENSE',
+  // the guards themselves
+  '.github/',
+  '.claude/settings.json',
+  '.claude/hooks/',
+  'tools/guard/',
+]
+
+const formatted = new Set(['.ts', '.tsx', '.mjs', '.css', '.json', '.html'])
+
+// The same places as .prettierignore, which the linter has to skip too. Keep the two in step.
+const ignoredAnywhere = [
+  'dist',
+  'node_modules',
+  'docs',
+  '.superpowers',
+  '.parallax',
+  'test-results',
+  'playwright-report',
+]
+const ignoredAtRoot = ['lib/', 'scripts/', 'test/visual/', 'e2e/baselines/', '.claude/worktrees/']
+const ignoredFiles = ['package-lock.json', 'deno.lock']
+
+const codeFolders = ['src/', 'e2e/', 'tools/', '.claude/hooks/']
+
+/** The path with symlinks and letter case as the disk has them, also for a file that does not exist yet. */
+function onDisk(path) {
+  try {
+    return realpathSync.native(path)
+  } catch {
+    const parent = dirname(path)
+    return parent === path ? path : join(onDisk(parent), basename(path))
+  }
+}
+
+function inside(root, path) {
+  const rel = relative(root, path)
+  const outside = rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)
+  return outside ? null : rel.split(sep).join('/')
+}
+
+/** @param {HookInput} input */
+function editedPath(input, projectDir) {
+  const path = input.tool_input?.file_path
+  return path ? resolve(input.cwd ?? projectDir, path) : null
+}
+
+/**
+ * @param {HookInput} input
+ * @param {string} projectDir
+ * @returns {{ block: boolean, reason?: string }}
+ */
+export function editDecision(input, projectDir) {
+  const path = editedPath(input, projectDir)
+  if (!path) return { block: false }
+  // Both as written and as on disk, so that a symlink hides neither side.
+  const names = [inside(projectDir, path), inside(onDisk(projectDir), onDisk(path))].filter(Boolean)
+  for (const name of names) {
+    // A worktree inside the project has the same files to protect.
+    const rel = name.replace(/^\.claude\/worktrees\/[^/]+\//i, '')
+    const rule = blockedPath(rel)
+    if (rule) return { block: true, reason: `${rel} must never be written (rule ${rule}).` }
+    // Case is ignored because the Mac file system ignores it.
+    const lower = rel.toLowerCase()
+    const protects = (entry) =>
+      entry.endsWith('/') ? lower.startsWith(entry.toLowerCase()) : lower === entry.toLowerCase()
+    if (input.agent_id && PROTECTED.some(protects)) {
+      return { block: true, reason: `${rel} is protected. Only the lead session edits it: report the change you need.` }
+    }
+  }
+  return { block: false }
+}
+
+/**
+ * The file to format and lint after an edit, or null.
+ * @param {HookInput} input
+ * @param {string} projectDir
+ * @returns {string | null}
+ */
+export function formatTarget(input, projectDir) {
+  const path = editedPath(input, projectDir)
+  if (!path || !formatted.has(extname(path))) return null
+  const rel = inside(onDisk(projectDir), onDisk(path))
+  if (!rel) return null
+  const folders = rel.split('/').slice(0, -1)
+  const ignored =
+    ignoredFiles.includes(basename(rel)) ||
+    folders.some((folder) => ignoredAnywhere.includes(folder)) ||
+    ignoredAtRoot.some((prefix) => rel.startsWith(prefix))
+  return ignored ? null : path
+}
+
+/**
+ * @param {HookInput} input
+ * @param {string[]} changedFiles relative to the project root
+ * @returns {'skip' | 'run'}
+ */
+export function stopDecision(input, changedFiles) {
+  // The hook already blocked once. Blocking again could loop for ever.
+  if (input.stop_hook_active) return 'skip'
+  return changedFiles.some((file) => codeFolders.some((folder) => file.startsWith(folder))) ? 'run' : 'skip'
+}
+
+/** The paths in `git status --porcelain -z` output. A rename or copy is followed by its old name. */
+export function changedPaths(porcelain) {
+  const fields = porcelain.split('\0').filter(Boolean)
+  const paths = []
+  for (let i = 0; i < fields.length; i++) {
+    paths.push(fields[i].slice(3))
+    if (/[RC]/.test(fields[i].slice(0, 2))) paths.push(fields[++i])
+  }
+  return paths
+}
+
+/**
+ * Where to find Node 24 when the hook itself runs on something older, or null. The tools need Node 24, and
+ * Claude Code starts hooks with whatever `node` is on its PATH.
+ */
+export function projectNodeBin(version, installed, nvmDir) {
+  if (Number(version.slice(1).split('.')[0]) >= 24) return null
+  const newest = installed
+    .filter((name) => name.startsWith('v24.'))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    .at(-1)
+  return newest ? join(nvmDir, 'versions', 'node', newest, 'bin') : null
+}
+
+/** The environment to run the project's tools in. */
+export function toolEnv() {
+  const nvmDir = process.env.NVM_DIR || join(homedir(), '.nvm')
+  let installed = []
+  try {
+    installed = readdirSync(join(nvmDir, 'versions', 'node'))
+  } catch {
+    // no nvm here: the tools run on the Node that is there
+  }
+  const bin = projectNodeBin(process.version, installed, nvmDir)
+  const PATH = bin ? `${bin}${delimiter}${process.env.PATH}` : process.env.PATH
+  return { ...process.env, PATH, NO_COLOR: '1' }
+}
