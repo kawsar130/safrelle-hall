@@ -3,6 +3,8 @@ name: CI
 # No path filters: a required check that is skipped would leave every pull request waiting for ever.
 on:
   pull_request:
+    # "edited" so that the title check runs again when the title is changed.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -10,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -35,7 +37,7 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          printf '%s' "$TITLE" | grep -Eq '^(feat|fix|docs|test|chore|refactor|perf|style|build|ci)(\([a-z0-9-]+\))?!?: .+' \
+          printf '%s' "$TITLE" | grep -Eq '^(feat|fix|docs|test|chore|refactor|perf|style|build|ci|revert)(\([a-z0-9-]+\))?!?: .+' \
             || { echo "The title must look like 'feat: add the trolley'"; exit 1; }
       - name: Format
         run: npm run format:check
@@ -68,9 +70,14 @@ jobs:
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --no-shell chromium
+      # Each step has its own limit, shorter than the job's, so that a stalled graphics device still leaves
+      # a finished job and a report to read.
       - name: WebGL renderer
+        timeout-minutes: 2
+        continue-on-error: true
         run: node tools/ci/webgl-renderer.mjs
       - name: Browser tests
+        timeout-minutes: 14
         run: npx playwright test --reporter=github,html
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
