@@ -38,11 +38,10 @@ describe('editDecision', () => {
       'docs/targets/',
       'e2e/baselines/',
       'LICENSE',
+      'CLAUDE.md',
+      '.mcp.json',
+      '.claude/',
       '.github/',
-      '.claude/settings.json',
-      '.claude/settings.local.json',
-      '.claude/hooks/',
-      '.claude/agents/',
       'tools/guard/',
       '.guard/',
       '.git/',
@@ -89,7 +88,10 @@ describe('formatTarget', () => {
   })
 
   it('takes each formatted extension and no other', () => {
-    for (const ext of ['ts', 'tsx', 'mjs', 'css', 'json', 'html']) expect(at(`/p/src/a.${ext}`)).toBe(`/p/src/a.${ext}`)
+    for (const ext of ['ts', 'tsx', 'mjs', 'css', 'json', 'html', 'yml', 'yaml']) {
+      expect(at(`/p/src/a.${ext}`)).toBe(`/p/src/a.${ext}`)
+    }
+    expect(at('/p/.github/workflows/ci.yml')).toBe('/p/.github/workflows/ci.yml')
     for (const ext of ['md', 'svg', 'png', 'sh']) expect(at(`/p/src/a.${ext}`)).toBeNull()
   })
 
@@ -162,6 +164,29 @@ describe('the guards of the guards', () => {
       expect(editDecision(subagent(path), '/p').block, path).toBe(true)
       expect(editDecision(edit(path), '/p').block, path).toBe(false)
     }
+  })
+})
+
+describe('the rulebook', () => {
+  it('keeps the rules, skills, commands and tool servers that the next session loads from a subagent', () => {
+    for (const path of [
+      '/p/CLAUDE.md',
+      '/p/.mcp.json',
+      '/p/.claude/skills/x/SKILL.md',
+      '/p/.claude/rules/x.md',
+      '/p/.claude/commands/x.md',
+      '/p/.claude/launch.json',
+    ]) {
+      expect(editDecision(subagent(path), '/p').block, path).toBe(true)
+      expect(editDecision(edit(path), '/p').block, path).toBe(false)
+    }
+  })
+
+  it('leaves the files of a worktree inside .claude open, apart from its own protected ones', () => {
+    expect(editDecision(subagent('/p/.claude/worktrees/w/src/a.ts'), '/p').block).toBe(false)
+    expect(editDecision(subagent('/p/.claude/worktrees/w/docs/notes.md'), '/p').block).toBe(false)
+    expect(editDecision(subagent('/p/.claude/worktrees/w/CLAUDE.md'), '/p').block).toBe(true)
+    expect(editDecision(subagent('/p/.claude/worktrees/w/.claude/settings.json'), '/p').block).toBe(true)
   })
 })
 

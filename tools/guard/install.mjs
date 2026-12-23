@@ -74,6 +74,12 @@ function isForeign(path) {
  */
 export function install(cwd, { ifMissing = false } = {}) {
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim()
+  // Only from the top of its own checkout. From a folder inside some other repository, git would find
+  // that repository, and the hooks would land in a place that has nothing to do with this project.
+  const top = realpathSync(git('rev-parse', '--show-toplevel'))
+  if (top !== realpathSync(cwd)) {
+    throw new Error(`this folder is not the top of a git checkout (git found ${top}), so nothing was installed`)
+  }
   const common = git('rev-parse', '--path-format=absolute', '--git-common-dir')
   const hooks = join(common, 'hooks')
 

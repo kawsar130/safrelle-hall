@@ -26,18 +26,19 @@ export const PROTECTED = [
   'docs/targets/',
   'e2e/baselines/',
   'LICENSE',
-  // the guards themselves, and what could switch them off
+  // the rulebook: what the next session loads and obeys (rules, settings, hooks, agents, skills, commands,
+  // tool servers). A worktree under .claude/worktrees/ is judged by its own paths, not by this entry.
+  'CLAUDE.md',
+  '.mcp.json',
+  '.claude/',
+  // the guards themselves
   '.github/',
-  '.claude/settings.json',
-  '.claude/settings.local.json',
-  '.claude/hooks/',
-  '.claude/agents/',
   'tools/guard/',
   '.guard/',
   '.git/',
 ]
 
-const formatted = new Set(['.ts', '.tsx', '.mjs', '.css', '.json', '.html'])
+const formatted = new Set(['.ts', '.tsx', '.mjs', '.css', '.json', '.html', '.yml', '.yaml'])
 
 // The same places as .prettierignore, which the linter has to skip too. Keep the two in step.
 const ignoredAnywhere = [

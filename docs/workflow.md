@@ -86,7 +86,15 @@ GitHub's "Revert" button writes a title like `Revert "feat: x"`, which fails the
 | `look-critic` agent | Scores screenshots of the scene. It did not build the scene |
 | Owner | Checks changes of look, and merges |
 
-The review is posted as a comment on the pull request. GitHub does not let an author approve their own pull request, so no approval is required. The ruleset does require every review conversation to be resolved.
+The review is posted as a comment on the pull request. GitHub does not let an author approve their own pull request, so no approval is required. The ruleset does require every review conversation to be resolved. A plain comment is not a review conversation, so that rule does not hold the merge by itself: the owner reads the review before merging.
+
+The owner merges with squash, and the command names the title and the author's email, so that neither is left to GitHub's defaults:
+
+```bash
+gh pr merge --squash --delete-branch --subject "<the pull request title>" --author-email "$(git config user.email)"
+```
+
+For this to be safe, two settings must be on in the owner's GitHub account, under Settings → Emails: "Keep my email addresses private" and "Block command line pushes that expose my email".
 
 ## The local guard
 
@@ -101,8 +109,9 @@ It refuses a commit or a push that contains:
 
 ### Install and update
 
-- `npm ci` or `npm install` installs the hooks, only when none are installed.
+- `npm ci` or `npm install` installs any hook that is missing. It never replaces one that is installed.
 - `npm run guard:install` installs or updates them.
+- Both work only from the top folder of the checkout. From any other folder nothing is installed, so that the hooks can never land in some other repository.
 
 The hooks and a copy of the guard are placed inside the `.git` folder, not in the tracked files. So a branch that you check out cannot replace or remove them. When `tools/guard/scan.mjs` changes, the hooks print a warning. Run `npm run guard:install` again, from a branch that you trust.
 
@@ -110,17 +119,29 @@ The installer stops if `core.hooksPath` is set, or if other hooks are in the way
 
 ### The word list
 
-The blocked words are in `.guard/blocked-terms.txt` in the main checkout. Write one word or phrase per line. Lines that start with `#` are ignored.
+The blocked words are in `.guard/blocked-terms.txt` in the main checkout. Write one word per line, as a single piece of text with no space, hyphen or other punctuation in it. Lines that start with `#` are ignored.
+
+The guard looks for the exact text of an entry on one line, without regard to capital letters. The same word written another way (with a space or a hyphen inside it, or split over two lines) is a different text and passes. Add each spelling that must be blocked as its own entry.
 
 This file exists on the owner's computer only. Git ignores it. Never commit, print or copy it. Without it, the hooks stop every commit and push with a message.
 
 `npm run guard` is a smaller check. It looks at tracked file paths only (reference frames and `.env` files). It needs no word list, and GitHub runs it.
 
-The guard does not see text that you write on GitHub: pull-request titles, descriptions and comments. Read them before you post.
+### Text that goes to GitHub outside git
+
+The hooks see commits only. They do not see a pull-request title or description, a comment, or release notes. Those are public too, and a squash merge turns the pull-request title into a commit on `main`.
+
+Before `gh pr create`, `gh pr comment` and `gh release create`, write the text to a file and check the file with the installed guard:
+
+```bash
+node "$(git rev-parse --git-common-dir)/guard/scan.mjs" message <file>
+```
+
+Check the title the same way, as a file with that one line. Exit code 0 means nothing was found.
 
 ### When a commit is refused
 
-The guard prints `file:line rule <id>`. It never prints the blocked word. Line `0` means that the problem is in a path, a name or an email address.
+The guard prints `file:line rule <id>`. It never prints the blocked word. Line `0` means that the problem is in a path, a name or an email address, or in the content of a file that is not plain text (an image or another binary file, or a file saved as UTF-16).
 
 | Rule | Meaning |
 | --- | --- |
@@ -133,7 +154,11 @@ The guard prints `file:line rule <id>`. It never prints the blocked word. Line `
 2. Stage the change and commit again.
 3. If you cannot find the problem, ask the owner.
 
+If the guard refuses text that is not private (a false match), the way out is the owner's: reword the text, or make the entry in the word list more exact. It is never `--no-verify`.
+
 When a push is refused, a new commit is not enough, because the guard checks every commit that is pushed. Change the commit that has the problem, before you push.
+
+If a push is refused for the committer email of commits that you did not write, run `git fetch origin` first. The guard then knows which commits GitHub already has, and checks only the new ones.
 
 Never use `--no-verify`.
 
@@ -150,9 +175,11 @@ Never use `--no-verify`.
 
 The stop hook blocks once. After that, it lets the agent stop and report.
 
-The protected files are the list `PROTECTED` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines, the licence, and the guards themselves.
+The protected files are the list `PROTECTED` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that the next session loads (`CLAUDE.md`, `.mcp.json` and everything under `.claude/`); and the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`).
 
 **Known limit:** the hooks see only the Edit and Write tools. A shell command can still change a protected file. So the reviewer checks every diff for changes to protected paths.
+
+**If the protection hook blocks every edit** (it does that when git itself fails, because a check that cannot run must not pass), the way out is the owner's and never an agent's: repair git, or switch the hooks off for a moment in the owner's own local settings, and switch them on again afterwards.
 
 ## Checks on GitHub
 

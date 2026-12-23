@@ -36,6 +36,7 @@ Then open <http://localhost:3000/>.
 | `npm test` | Unit tests |
 | `npm run typecheck` | Type check |
 | `npm run lint` | Lint |
+| `npm run format:check` | Checks the formatting (`npm run format` fixes it) |
 | `npm run test:e2e` | Browser tests in Chromium, on the real GPU |
 | `npm run build` | Production build into `dist/` |
 | `npm run budgets` | Checks the build against the size limits in `docs/budgets.json` |

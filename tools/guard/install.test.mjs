@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { appendFileSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { attempt, commit, git, install, makeFolder, makeRepo, stage, write } from './test-repo.mjs'
@@ -129,6 +129,42 @@ describe('install', { timeout: 30_000 }, () => {
     expect(result.output).toContain('global')
     expect(existsSync(hookPath(repo, 'pre-commit'))).toBe(false)
     expect(git(repo, 'config', '--local', '--get', 'core.hooksPath')).toBe('tools/git-hooks')
+  })
+})
+
+describe('install from a folder that is not the top of its checkout', { timeout: 30_000 }, () => {
+  // The project unpacked inside someone else's repository: git finds the outer repository from here.
+  const nested = () => {
+    const outer = makeRepo()
+    const project = join(outer, 'vendor/project')
+    mkdirSync(project, { recursive: true })
+    return { outer, project }
+  }
+
+  it('refuses, and leaves the outer repository alone', () => {
+    const { outer, project } = nested()
+    const result = install(project)
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('not the top of a git checkout')
+    expect(existsSync(join(outer, '.git/hooks/pre-commit'))).toBe(false)
+    expect(existsSync(join(outer, '.git/guard'))).toBe(false)
+  })
+
+  it('does the same quietly for npm install', () => {
+    const { outer, project } = nested()
+    const result = install(project, ['--if-missing'])
+    expect(result.status).toBe(0)
+    expect(result.output.trim().split('\n')).toHaveLength(1)
+    expect(existsSync(join(outer, '.git/hooks/pre-commit'))).toBe(false)
+  })
+
+  it('still installs from the top of a linked worktree', () => {
+    const repo = makeRepo()
+    commit(repo, 'README.md', 'hello\n')
+    const worktree = join(repo, 'wt')
+    git(repo, 'worktree', 'add', '-q', worktree, '-b', 'wt')
+    expect(install(worktree).status).toBe(0)
+    expect(existsSync(join(repo, '.git/hooks/pre-commit'))).toBe(true)
   })
 })
 

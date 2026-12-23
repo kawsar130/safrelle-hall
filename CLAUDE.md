@@ -22,6 +22,7 @@ export PATH="$HOME/.nvm/versions/node/v24.18.0/bin:$PATH"
 | `npm run typecheck` | `tsc -b` |
 | `npm run lint` | oxlint; a warning fails |
 | `npm run format` | Prettier, writing the files |
+| `npm run format:check` | Prettier, checking only; the GitHub checks run this |
 | `npm run test:e2e` | Browser tests (Playwright) |
 | `npm run build` | Type check and production build |
 | `npm run budgets` | Check the limits in `docs/budgets.json` |
@@ -51,7 +52,7 @@ export PATH="$HOME/.nvm/versions/node/v24.18.0/bin:$PATH"
 
 - `docs/README.md` is the index. Read it first, then the document for your area.
 - `docs/decisions.md` wins when documents disagree.
-- The catalog, brand, budgets, targets and baselines are protected. Only the lead session edits them. A subagent reports the change it needs.
+- Some files are protected: only the lead session edits them, and a subagent reports the change it needs. They are the catalog, brand, budgets, targets, baselines and the licence; this file, `.mcp.json` and everything under `.claude/`; and the guards (`.github/`, `tools/guard/`, `.guard/`, `.git/`). The exact list is `PROTECTED` in `.claude/hooks/lib.mjs`.
 
 ## 3D rules
 
