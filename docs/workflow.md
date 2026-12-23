@@ -27,11 +27,11 @@ Date: 2026-12-23. This page describes the workflow as it works after all steps b
 - The merge settings: squash only, with the pull-request title as the commit subject. GitHub deletes a branch when its pull request is merged.
 - Dependabot alerts, Dependabot security updates and private vulnerability reporting.
 - The pull-request template and the Dependabot settings. Dependabot opened its first pull request on 2026-12-23.
+- Releases. The first is `0.1.0`, of 2026-12-23. A release is a section in [CHANGELOG.md](../CHANGELOG.md) first, and then a tag and a GitHub release, which are made after its pull request is merged.
 
 **Not done yet:**
 
-- The browser tests on GitHub are not steady yet. They have had three tries, all on 2026-12-23. On the first, GitHub had no free macOS computer for 15 minutes and cancelled the job before any step ran. On the second they ran in 3 minutes: 61 passed and 2 failed. On the third, 59 passed and 4 failed. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Every failure depends on speed or timing: the frame rate (37.5 ms per frame against a limit of 35.0 on the third try), and two animations that are checked at a fixed moment. The job stays an experiment until it has had five tries.
-- There is no release yet. The first one will be `0.1.0`.
+- The browser tests on GitHub are not steady yet. The first seven jobs all finished on 2026-12-23. Three were cancelled; on the first of them, GitHub had no free macOS computer for 15 minutes. Four ran, in about 3 minutes each, and none passed fully: 61 passed and 2 failed, 59 and 4, 60 and 3, 62 and 1. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Every failure depends on speed or timing: the frame rate, and two tests that read an animation at a fixed moment (the bottle flying to the cart badge, and taking hold of the bottle during its turn). All other tests passed each time. The job stays an experiment until the owner decides what to do with it.
 
 ## How a change flows
 
