@@ -1,6 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { PROTECTED, changedPaths, editDecision, formatTarget, projectNodeBin, stopDecision } from './lib.mjs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import {
+  PROTECTED,
+  changedPaths,
+  editDecision,
+  editDecisionAll,
+  formatTarget,
+  parseWorktrees,
+  projectNodeBin,
+  stopDecision,
+  toolEnv,
+} from './lib.mjs'
 
 const edit = (file_path, extra = {}) => ({ tool_name: 'Edit', tool_input: { file_path }, cwd: '/p', ...extra })
 const subagent = (file_path, extra = {}) => edit(file_path, { agent_id: 'a1', ...extra })
@@ -27,8 +40,12 @@ describe('editDecision', () => {
       'LICENSE',
       '.github/',
       '.claude/settings.json',
+      '.claude/settings.local.json',
       '.claude/hooks/',
+      '.claude/agents/',
       'tools/guard/',
+      '.guard/',
+      '.git/',
     ])
     for (const entry of PROTECTED) {
       const path = entry.endsWith('/') ? `/p/${entry}file` : `/p/${entry}`
@@ -130,5 +147,91 @@ describe('projectNodeBin', () => {
     expect(projectNodeBin('v24.2.0', installed, '/n')).toBeNull()
     expect(projectNodeBin('v26.1.0', installed, '/n')).toBeNull()
     expect(projectNodeBin('v22.13.0', ['v22.13.0'], '/n')).toBeNull()
+  })
+})
+
+describe('the guards of the guards', () => {
+  it('keeps local settings, agents, the word list and git internals from a subagent', () => {
+    for (const path of [
+      '/p/.claude/settings.local.json',
+      '/p/.claude/agents/implementer.md',
+      '/p/.guard/blocked-terms.txt',
+      '/p/.git/hooks/pre-commit',
+      '/p/.git/guard/scan.mjs',
+    ]) {
+      expect(editDecision(subagent(path), '/p').block, path).toBe(true)
+      expect(editDecision(edit(path), '/p').block, path).toBe(false)
+    }
+  })
+})
+
+describe('editDecisionAll', () => {
+  const worktree = '/p/.claude/worktrees/w'
+
+  it('stops a subagent in a worktree from writing the main checkout', () => {
+    const input = subagent('/p/docs/budgets.json', { cwd: worktree })
+    // Seen from the worktree alone, the file is outside the project.
+    expect(editDecision(input, worktree).block).toBe(false)
+    expect(editDecisionAll(input, [worktree, '/p']).block).toBe(true)
+    expect(editDecisionAll(subagent('/p/.claude/hooks/lib.mjs', { cwd: worktree }), [worktree, '/p']).block).toBe(true)
+  })
+
+  it('stops everyone in a worktree from writing an environment file in the main checkout', () => {
+    expect(editDecisionAll(edit('/p/.env', { cwd: worktree }), [worktree, '/p']).block).toBe(true)
+  })
+
+  it('stops a subagent in another checkout outside the project', () => {
+    expect(editDecisionAll(subagent('/p/LICENSE', { cwd: '/elsewhere/w' }), ['/elsewhere/w', '/p']).block).toBe(true)
+  })
+
+  it('allows ordinary files, and allows everything when there is no checkout to protect', () => {
+    expect(editDecisionAll(subagent('/p/src/App.tsx', { cwd: worktree }), [worktree, '/p']).block).toBe(false)
+    expect(editDecisionAll(subagent('/tmp/notes.md', { cwd: '/tmp' }), []).block).toBe(false)
+  })
+})
+
+describe('parseWorktrees', () => {
+  it('reads every checkout from the porcelain list', () => {
+    const list =
+      'worktree /p\nHEAD abc\nbranch refs/heads/main\n\nworktree /p/.claude/worktrees/w\nHEAD def\ndetached\n\n'
+    expect(parseWorktrees(list)).toEqual(['/p', '/p/.claude/worktrees/w'])
+    expect(parseWorktrees('')).toEqual([])
+  })
+})
+
+describe('on a real disk', () => {
+  it('sees through a symlink into a protected folder', () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'hooks-')))
+    try {
+      mkdirSync(join(root, 'docs/brand'), { recursive: true })
+      mkdirSync(join(root, 'src'))
+      writeFileSync(join(root, 'docs/brand/logo.svg'), '<svg/>')
+      symlinkSync(join(root, 'docs/brand'), join(root, 'src/link'))
+      symlinkSync(join(root, 'docs/brand/logo.svg'), join(root, 'src/logo.svg'))
+      const at = (path) => editDecision({ ...subagent(join(root, path)), cwd: root }, root).block
+      expect(at('src/link/new.md')).toBe(true)
+      expect(at('src/logo.svg')).toBe(true)
+      expect(at('src/plain.ts')).toBe(false)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('toolEnv', () => {
+  it('passes the tools what they need and no secrets', () => {
+    const env = toolEnv({
+      PATH: '/bin',
+      HOME: '/h',
+      TMPDIR: '/t',
+      GITHUB_TOKEN: 'x',
+      ANTHROPIC_API_KEY: 'y',
+      AWS_SECRET: 'z',
+    })
+    expect(env.HOME).toBe('/h')
+    expect(env.TMPDIR).toBe('/t')
+    expect(env.PATH).toContain('/bin')
+    expect(env.NO_COLOR).toBe('1')
+    expect(Object.keys(env).filter((key) => /TOKEN|KEY|SECRET/.test(key))).toEqual([])
   })
 })

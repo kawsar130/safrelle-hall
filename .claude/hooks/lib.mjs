@@ -1,5 +1,6 @@
 // The decisions behind the Claude Code hooks. The entry scripts beside this file do the reading and running.
-import { readdirSync, realpathSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { readdirSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { blockedPath } from '../../tools/guard/scan.mjs'
@@ -25,11 +26,15 @@ export const PROTECTED = [
   'docs/targets/',
   'e2e/baselines/',
   'LICENSE',
-  // the guards themselves
+  // the guards themselves, and what could switch them off
   '.github/',
   '.claude/settings.json',
+  '.claude/settings.local.json',
   '.claude/hooks/',
+  '.claude/agents/',
   'tools/guard/',
+  '.guard/',
+  '.git/',
 ]
 
 const formatted = new Set(['.ts', '.tsx', '.mjs', '.css', '.json', '.html'])
@@ -65,10 +70,72 @@ function inside(root, path) {
   return outside ? null : rel.split(sep).join('/')
 }
 
-/** @param {HookInput} input */
-function editedPath(input, projectDir) {
+/**
+ * The absolute path an Edit or Write is about, or null.
+ * @param {HookInput} input
+ * @param {string} fallbackDir used when the input has no `cwd`
+ */
+export function editedPath(input, fallbackDir) {
   const path = input.tool_input?.file_path
-  return path ? resolve(input.cwd ?? projectDir, path) : null
+  return path ? resolve(input.cwd ?? fallbackDir, path) : null
+}
+
+/** The nearest folder that exists at or above a path. A new file is judged by where it would be created. */
+export function nearestFolder(path) {
+  try {
+    if (statSync(path).isDirectory()) return path
+  } catch {
+    // not there yet: look higher
+  }
+  const parent = dirname(path)
+  return parent === path ? path : nearestFolder(parent)
+}
+
+/**
+ * What a git command prints when run in a folder, or null when git says no (for example outside a repository).
+ * Throws when git itself cannot be started, so that a caller that must not guess can stop.
+ */
+export function gitTry(dir, ...args) {
+  const result = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 1 << 26 })
+  if (result.error) throw result.error
+  return result.status === 0 ? result.stdout : null
+}
+
+/**
+ * The checkout a folder is in, or null. It climbs, because git's own folder (.git and what is in it) is not
+ * a work tree, yet it belongs to the checkout above it and holds the installed guard.
+ */
+function topAbove(folder) {
+  const top = gitTry(folder, 'rev-parse', '--show-toplevel')?.trim()
+  if (top) return top
+  const parent = dirname(folder)
+  return parent === folder ? null : topAbove(parent)
+}
+
+/** The checkout paths in `git worktree list --porcelain` output. */
+export function parseWorktrees(porcelain) {
+  return porcelain
+    .split('\n')
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => line.slice('worktree '.length))
+}
+
+/**
+ * Every checkout an edit could belong to: the one the agent is in, the one the session started in, the one the
+ * edited file is in, and all their linked worktrees. An agent working in one must not write another's
+ * protected files.
+ * @param {string[]} folders
+ * @returns {string[]}
+ */
+export function checkoutRoots(folders) {
+  const roots = new Set()
+  for (const folder of folders.filter(Boolean)) {
+    const top = topAbove(folder)
+    if (!top) continue
+    roots.add(top)
+    for (const path of parseWorktrees(gitTry(top, 'worktree', 'list', '--porcelain') ?? '')) roots.add(path)
+  }
+  return [...roots]
 }
 
 /**
@@ -93,6 +160,20 @@ export function editDecision(input, projectDir) {
     if (input.agent_id && PROTECTED.some(protects)) {
       return { block: true, reason: `${rel} is protected. Only the lead session edits it: report the change you need.` }
     }
+  }
+  return { block: false }
+}
+
+/**
+ * The same decision against every checkout: blocked when any of them protects the path.
+ * @param {HookInput} input
+ * @param {string[]} roots
+ * @returns {{ block: boolean, reason?: string }}
+ */
+export function editDecisionAll(input, roots) {
+  for (const root of roots) {
+    const decision = editDecision(input, root)
+    if (decision.block) return decision
   }
   return { block: false }
 }
@@ -151,9 +232,15 @@ export function projectNodeBin(version, installed, nvmDir) {
   return newest ? join(nvmDir, 'versions', 'node', newest, 'bin') : null
 }
 
-/** The environment to run the project's tools in. */
-export function toolEnv() {
-  const nvmDir = process.env.NVM_DIR || join(homedir(), '.nvm')
+// What the tools need to run. Everything else, tokens and keys included, stays out of code an agent wrote.
+const passedOn = ['HOME', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TERM', 'NVM_DIR']
+
+/**
+ * The environment to run the project's tools in.
+ * @param {Record<string, string | undefined>} env
+ */
+export function toolEnv(env = process.env) {
+  const nvmDir = env.NVM_DIR || join(homedir(), '.nvm')
   let installed = []
   try {
     installed = readdirSync(join(nvmDir, 'versions', 'node'))
@@ -161,6 +248,7 @@ export function toolEnv() {
     // no nvm here: the tools run on the Node that is there
   }
   const bin = projectNodeBin(process.version, installed, nvmDir)
-  const PATH = bin ? `${bin}${delimiter}${process.env.PATH}` : process.env.PATH
-  return { ...process.env, PATH, NO_COLOR: '1' }
+  const PATH = bin ? `${bin}${delimiter}${env.PATH}` : env.PATH
+  const kept = Object.fromEntries(passedOn.filter((key) => env[key] !== undefined).map((key) => [key, env[key]]))
+  return { ...kept, PATH, NO_COLOR: '1' }
 }
