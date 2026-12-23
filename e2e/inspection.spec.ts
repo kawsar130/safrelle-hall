@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { blownFraction, bounds, openStage, type ScreenRect } from './helpers'
+import { blownFraction, bounds, onGitHub, openStage, skippedOnGitHub, type ScreenRect } from './helpers'
 
 const budgets = JSON.parse(readFileSync(new URL('../docs/budgets.json', import.meta.url), 'utf8')).inspectionStage as {
   drawCallsMax: number
@@ -168,6 +168,7 @@ test('stays inside the render budgets', async ({ page }) => {
 })
 
 test('keeps a playable frame rate', async ({ page }) => {
+  test.skip(onGitHub, skippedOnGitHub)
   // The display's own frame interval, on a blank page: a capped display (low battery) cannot beat it.
   const baseline = await page.evaluate(async () => {
     document.body.innerHTML = '<canvas width="64" height="64"></canvas>'
@@ -497,6 +498,7 @@ test('two quick changes end on the last one', async ({ page }) => {
 })
 
 test('taking hold of the bottle during the turn still swaps the oil', async ({ page }) => {
+  test.skip(onGitHub, skippedOnGitHub)
   await page.goto('/')
   await rendered(page)
   // Click the variant, let React hand it to the stage, then grab the bottle at once; read the yaw at the swap.
@@ -613,6 +615,7 @@ const sampleBoxes = (page: Page) =>
 
 test('the flying bottle stays in frame and reaches the badge', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  test.skip(onGitHub, skippedOnGitHub)
   await page.goto('/')
   await rendered(page)
   const canvas = (await page.getByTestId('stage-canvas').boundingBox())!

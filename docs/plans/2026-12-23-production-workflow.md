@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** in progress. Tasks 1 to 7 are done: the workflow is on `main`, and `main` is protected. Task 8, the first release, waits for the owner's go-ahead. Where the build differs from the text below, [As built](#as-built-differences-from-this-plan) wins.
+**Status:** done on 2026-12-23. The workflow is on `main`, `main` is protected, and release `0.1.0` is out. The browser job on GitHub stays an experiment, with three tests skipped there. Where the build differs from the text below, [As built](#as-built-differences-from-this-plan) wins.
 
 **Goal:** Every change to Safrelle Hall reaches `main` through a pull request that has passed automated checks and a review, with guards that keep private material out of the public repository, and with numbered releases.
 
@@ -520,6 +520,7 @@ Tasks 1 to 5 were reviewed task by task. The reviews, and an automated security 
 | A22 | The merge command is `gh pr merge --squash --delete-branch` | The command also named the subject, a short body and the author's email. The subject ends with `(#1)` | Naming them leaves nothing to GitHub's defaults. `(#1)` is what GitHub writes by itself, so later merges look the same. The default body would have been all 24 commit messages |
 | A23 | The applied ruleset equals the file | GitHub added one option by default: an extra approval for Copilot pull requests that no person opened | GitHub's documents say that the option has no effect when zero approvals are required, so the file was not changed |
 | A24 | The browser job is read once on the first pull request | It had three tries before the merge: no free macOS computer; 61 passed and 2 failed; 59 passed and 4 failed | Each push and each edit of the description started a new run. All failures depend on speed or timing, which is evidence for the decision in Task 8 |
+| A25 | After five runs, decide: make the browser job required, keep it as an experiment, or remove it | It stays a non-required experiment, and three tests that depend on speed or timing are skipped on GitHub | The owner's decision. The evidence is in the row of [decisions.md](../decisions.md) |
 
 Accepted risks, for the owner to know:
 
