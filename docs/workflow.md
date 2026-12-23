@@ -22,10 +22,11 @@ Date: 2026-12-23. This page describes the workflow as it works after all steps b
 - The project rules, hooks and agents for Claude Code.
 - The files for the GitHub checks, the pull-request template, the Dependabot settings and the ruleset.
 - Secret scanning and push protection on GitHub.
+- The checks on GitHub. They first ran on 2026-12-23, on the first pull request. The required job `checks` passed in about 20 seconds.
 
 **Not done yet:**
 
-- The checks have not run on GitHub yet.
+- The browser tests have not run on GitHub yet. On the first try GitHub had no free macOS computer for 15 minutes, and it cancelled the job before any step ran.
 - `main` is not protected yet. The ruleset in [protect-main.json](../.github/rulesets/protect-main.json) is applied later, when the owner agrees. Until then, nothing on GitHub stops a direct push to `main`, so do not do it.
 - Dependabot security updates and private vulnerability reporting are switched on in that same step.
 - Merge settings are still to be switched on: squash only, with the pull-request title as the commit subject. Today GitHub would use the commit subject for a pull request with one commit.
@@ -189,9 +190,9 @@ The checks are in [ci.yml](../.github/workflows/ci.yml). They run on every pull 
 | Job | Runs on | What it does | Required |
 | --- | --- | --- | --- |
 | `checks` | Linux | Guard (file paths), pull-request title, format, lint, types, unit tests, build, budgets | Yes |
-| `browser tests (experimental)` | GitHub's macOS computer | Prints the WebGL renderer name and runs the browser tests | No. It cannot fail the run |
+| `browser tests (experimental)` | GitHub's macOS computer | Prints the WebGL renderer name and runs the browser tests | No. It cannot block a merge. If GitHub finds no free macOS computer, it cancels the job and the run shows as failed |
 
-GitHub does not promise a graphics processor on that macOS computer, so the browser tests there are an experiment. The screenshot comparison stays on the owner's Mac.
+GitHub does not promise a graphics processor on that macOS computer, and it does not promise a free one: it says that macOS jobs can wait a long time. So the browser tests there are an experiment. The screenshot comparison stays on the owner's Mac.
 
 The GitHub actions used by the checks are fixed to one exact version (a commit SHA).
 
@@ -232,7 +233,9 @@ Dependabot looks for updates once a week. It opens pull requests for npm package
 3. If the check never starts, look for a merge conflict. GitHub does not run pull-request checks while there is one.
 4. If the branch is behind `main`, update it. The ruleset requires an up-to-date branch.
 5. If it waits for ever, compare the name in the ruleset with the job name. Both must be `checks`.
-6. As a last step, close the pull request and open it again.
+6. If only the browser job fails, and it says that no runner took the job, GitHub had no free macOS computer. Nothing is wrong with the change.
+7. Close the pull request and open it again.
+8. If GitHub still starts no run at all, the owner switches Actions off and on again: Settings → Actions → General → "Disable actions" → Save, then "Allow all actions and reusable workflows" → Save. Then close and open the pull request once more. The first pull request needed this on 2026-12-23: GitHub had started nothing after six events, and no cause was found.
 
 ## Emergency route
 
