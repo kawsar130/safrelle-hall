@@ -19,7 +19,8 @@
     "typecheck": "tsc -b",
     "budgets": "node tools/check-budgets.mjs",
     "guard": "node tools/guard/scan.mjs tree",
-    "guard:install": "node tools/guard/install.mjs"
+    "guard:install": "node tools/guard/install.mjs",
+    "prepare": "node tools/guard/install.mjs --if-missing"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",

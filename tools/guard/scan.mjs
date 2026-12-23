@@ -87,9 +87,8 @@ function scanPath(path, terms, prefix = '') {
   ]
 }
 
-/** Git shows no lines for a binary file, so its bytes are searched, as UTF-8 and as UTF-16LE. */
-function scanBinary(blob, file, terms) {
-  const content = gitBytes('cat-file', 'blob', blob)
+/** Searches raw content as UTF-8 and as UTF-16LE, for what a line scan cannot read. */
+function scanBytes(content, file, terms) {
   // UTF-16 text can start at an odd byte, so both alignments are read.
   const readings = [content.toString('utf8'), content.toString('utf16le'), content.subarray(1).toString('utf16le')]
   const text = readings.join('\n').toLowerCase()
@@ -118,22 +117,41 @@ function addedLines(range, path, file) {
   return added
 }
 
+/** The new blob of every added or changed file. A submodule entry has none. */
+function newBlobs(range) {
+  const fields = list(git('diff', ...range, '--raw', '-z', '--no-abbrev', '--no-renames', '--diff-filter=d'))
+  const blobs = new Map()
+  for (let i = 0; i < fields.length; i += 2) {
+    const [, mode, , sha] = fields[i].split(' ')
+    if (mode !== '160000') blobs.set(fields[i + 1], sha)
+  }
+  return blobs
+}
+
 /**
- * Paths and content of everything a diff adds or changes.
- * @param {string} version the new side, as the start of a blob name: `:0:` for the index, `<sha>:` for a commit
+ * Git's choice between text and binary must not decide what gets read: a binary file has no lines, and
+ * a text file can hold UTF-16. So content that git calls binary, or that has a NUL byte, is searched as bytes.
  */
-function scanDiff(range, version, terms, prefix = '') {
+function scanContent(range, path, file, { binary, blob }, terms) {
+  const found = binary ? [] : scanLines(addedLines(range, path, file), terms)
+  if (!blob) return found
+  const content = gitBytes('cat-file', 'blob', blob)
+  if (!binary && !content.includes(0)) return found
+  const rules = new Set(found.map(({ rule }) => rule))
+  return [...found, ...scanBytes(content, file, terms).filter(({ rule }) => !rules.has(rule))]
+}
+
+/** Paths and content of everything a diff adds or changes. */
+function scanDiff(range, terms, prefix = '') {
+  const blobs = newBlobs(range)
   const stats = list(
     git('diff', ...range, '--numstat', '-z', '--no-ext-diff', '--no-textconv', '--no-renames', '--diff-filter=d'),
   )
   return stats.flatMap((stat) => {
     const [added, , ...rest] = stat.split('\t')
     const path = rest.join('\t')
-    const content =
-      added === '-'
-        ? scanBinary(version + path, prefix + path, terms)
-        : scanLines(addedLines(range, path, prefix + path), terms)
-    return [...scanPath(path, terms, prefix), ...content]
+    const kind = { binary: added === '-', blob: blobs.get(path) }
+    return [...scanPath(path, terms, prefix), ...scanContent(range, path, prefix + path, kind, terms)]
   })
 }
 
@@ -144,11 +162,12 @@ function scanText(label, text, terms) {
   )
 }
 
-function scanEmail(label, email) {
-  return emailAllowed(email) ? [] : [{ file: label, line: 0, rule: 'email' }]
+function scanEmail(label, email, terms) {
+  const personal = emailAllowed(email) ? [] : [{ file: label, line: 0, rule: 'email' }]
+  return [...personal, ...scanName(label, email, terms)]
 }
 
-// A fixed label, so that what matched is never part of the output.
+// For names and addresses: a fixed label, so that what matched is never part of the output.
 function scanName(label, name, terms) {
   return scanLines([{ file: label, line: 0, text: name }], terms)
 }
@@ -163,10 +182,11 @@ function scanStaged(terms) {
   const author = parseIdent(git('var', 'GIT_AUTHOR_IDENT'))
   const committer = parseIdent(git('var', 'GIT_COMMITTER_IDENT'))
   return [
-    ...scanEmail('author email', author.email),
+    ...scanEmail('author email', author.email, terms),
+    ...scanEmail('committer email', committer.email, terms),
     ...scanName('author name', author.name, terms),
     ...scanName('committer name', committer.name, terms),
-    ...scanDiff(['--cached'], ':0:', terms),
+    ...scanDiff(['--cached'], terms),
   ]
 }
 
@@ -183,11 +203,11 @@ function scanCommit(sha, emptyTree, terms) {
   const prefix = `commit ${sha.slice(0, 7)} `
   return [
     ...scanName(`${prefix}author name`, authorName, terms),
-    ...scanEmail(`${prefix}author email`, authorEmail),
+    ...scanEmail(`${prefix}author email`, authorEmail, terms),
     ...scanName(`${prefix}committer name`, committerName, terms),
-    ...scanEmail(`${prefix}committer email`, committerEmail),
+    ...scanEmail(`${prefix}committer email`, committerEmail, terms),
     ...scanText(`${prefix}message`, message, terms),
-    ...scanDiff([parent, sha], `${sha}:`, terms, prefix),
+    ...scanDiff([parent, sha], terms, prefix),
   ]
 }
 
@@ -198,7 +218,7 @@ function scanTag(sha, terms) {
   const tagger = parseIdent(/^tagger (.*)$/m.exec(tag)?.[1] ?? '')
   return [
     ...scanName(`${label} tagger name`, tagger.name, terms),
-    ...scanEmail(`${label} tagger email`, tagger.email),
+    ...scanEmail(`${label} tagger email`, tagger.email, terms),
     ...scanText(label, tag.slice(tag.indexOf('\n\n') + 2), terms),
   ]
 }

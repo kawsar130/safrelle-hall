@@ -135,6 +135,50 @@ describe('command line', () => {
     }
   })
 
+  it('finds UTF-16 content that git shows as text', () => {
+    const repo = makeRepo()
+    const wide = Buffer.from('about BlockedWord\n', 'utf16le')
+    stage(repo, '.gitattributes', '*.txt diff\n')
+    stage(repo, 'forced.txt', wide)
+    stage(repo, 'late.dat', Buffer.concat([Buffer.from(`${'a'.repeat(9000)}\n`), wide]))
+    stage(repo, 'plain.txt', 'all fine\n')
+    const result = guard(repo, ['staged'])
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('forced.txt:0 rule term-1')
+    expect(result.output).toContain('late.dat:0 rule term-1')
+    expect(result.output).not.toContain('plain.txt')
+    expect(result.output.toLowerCase()).not.toContain('blockedword')
+  })
+
+  it('reports a file and rule once when both scans match', () => {
+    const repo = makeRepo()
+    stage(repo, '.gitattributes', '*.txt diff\n')
+    stage(repo, 'both.txt', 'blockedword\n\0\n')
+    const result = guard(repo, ['staged'])
+    expect(result.output.match(/both\.txt/g)).toHaveLength(1)
+    expect(result.output).toContain('both.txt:1 rule term-1')
+  })
+
+  it('passes a submodule entry, which has no content to read', () => {
+    const repo = makeRepo()
+    git(repo, 'update-index', '--add', '--cacheinfo', `160000,${'1'.repeat(40)},sub`)
+    expect(guard(repo, ['staged']).status).toBe(0)
+  })
+
+  it('checks the email addresses against the word list before a commit', () => {
+    const repo = makeRepo()
+    stage(repo, 'a.md', 'fine\n')
+    for (const [variable, label] of [
+      ['GIT_AUTHOR_EMAIL', 'author email'],
+      ['GIT_COMMITTER_EMAIL', 'committer email'],
+    ]) {
+      const result = guard(repo, ['staged'], '', { [variable]: '1+BlockedWord@users.noreply.github.com' })
+      expect(result.status).toBe(1)
+      expect(result.output).toContain(`${label}:0 rule term-1`)
+      expect(result.output.toLowerCase()).not.toContain('blockedword')
+    }
+  })
+
   it('uses the word list of the main checkout from inside a worktree', () => {
     const repo = makeRepo()
     commit(repo, 'a.md', 'fine\n')
@@ -252,6 +296,19 @@ describe('push', () => {
     const result = guard(repo, ['push', 'origin'], pushLine(git(repo, 'rev-parse', 'v1'), 'refs/tags/v1'))
     expect(result.status).toBe(1)
     for (const label of ['author name', 'committer name', 'tagger name']) {
+      expect(result.output).toContain(`${label}:0 rule term-1`)
+    }
+    expect(result.output.toLowerCase()).not.toContain('blockedword')
+  })
+
+  it('checks the email addresses of a commit and a tag against the word list', () => {
+    const repo = makeRepo()
+    git(repo, 'config', 'user.email', '1+blockedword@users.noreply.github.com')
+    commit(repo, 'a.md', 'fine\n')
+    git(repo, 'tag', '-a', 'v1', '-m', 'fine')
+    const result = guard(repo, ['push', 'origin'], pushLine(git(repo, 'rev-parse', 'v1'), 'refs/tags/v1'))
+    expect(result.status).toBe(1)
+    for (const label of ['author email', 'committer email', 'tagger email']) {
       expect(result.output).toContain(`${label}:0 rule term-1`)
     }
     expect(result.output.toLowerCase()).not.toContain('blockedword')

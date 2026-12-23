@@ -40,7 +40,8 @@ const script = (name) => fileURLToPath(new URL(name, import.meta.url))
 export const guard = (cwd, args, input, extraEnv) =>
   attempt(cwd, process.execPath, [script('./scan.mjs'), ...args], { input, extraEnv })
 
-export const install = (cwd) => attempt(cwd, process.execPath, [script('./install.mjs')])
+export const install = (cwd, args = [], extraEnv) =>
+  attempt(cwd, process.execPath, [script('./install.mjs'), ...args], { extraEnv })
 
 export function write(repo, path, content) {
   mkdirSync(dirname(join(repo, path)), { recursive: true })

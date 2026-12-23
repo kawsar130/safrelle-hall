@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { appendFileSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { attempt, commit, git, install, makeFolder, makeRepo, stage, write } from './test-repo.mjs'
 
@@ -117,5 +117,57 @@ describe('install', { timeout: 30_000 }, () => {
     expect(result.output).toContain('core.hooksPath')
     expect(existsSync(hookPath(other, 'pre-commit'))).toBe(false)
     expect(git(other, 'config', '--get', 'core.hooksPath')).toBe('elsewhere')
+  })
+
+  it('refuses when a global hooks path would take over, and names its scope', () => {
+    const repo = makeRepo()
+    git(repo, 'config', 'core.hooksPath', 'tools/git-hooks')
+    const config = join(makeFolder(), 'gitconfig')
+    write(dirname(config), 'gitconfig', '[core]\n\thooksPath = elsewhere\n')
+    const result = install(repo, [], { GIT_CONFIG_GLOBAL: config })
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('global')
+    expect(existsSync(hookPath(repo, 'pre-commit'))).toBe(false)
+    expect(git(repo, 'config', '--local', '--get', 'core.hooksPath')).toBe('tools/git-hooks')
+  })
+})
+
+describe('install --if-missing', { timeout: 30_000 }, () => {
+  const ifMissing = (cwd) => install(cwd, ['--if-missing'])
+
+  it('installs into a repository with no guard, then stays silent', () => {
+    const repo = makeRepo()
+    expect(ifMissing(repo).status).toBe(0)
+    for (const name of hooks) expect(existsSync(hookPath(repo, name))).toBe(true)
+    expect(existsSync(join(repo, '.git/guard/scan.mjs'))).toBe(true)
+    expect(ifMissing(repo)).toEqual({ status: 0, output: '' })
+  })
+
+  it('never replaces an installed guard, even when a hook is missing', () => {
+    const repo = makeRepo()
+    expect(install(repo).status).toBe(0)
+    const scan = join(repo, '.git/guard/scan.mjs')
+    write(repo, '.git/guard/scan.mjs', '// an older copy\n')
+    appendFileSync(hookPath(repo, 'pre-commit'), '# kept\n')
+    expect(ifMissing(repo).status).toBe(0)
+    rmSync(hookPath(repo, 'pre-push'))
+    expect(ifMissing(repo).status).toBe(0)
+    expect(readFileSync(scan, 'utf8')).toBe('// an older copy\n')
+    expect(readFileSync(hookPath(repo, 'pre-commit'), 'utf8')).toContain('# kept')
+    expect(existsSync(hookPath(repo, 'pre-push'))).toBe(true)
+  })
+
+  it('says why in one line, and still succeeds, when it cannot install', () => {
+    const outside = makeFolder()
+    const foreign = makeRepo()
+    write(foreign, '.git/hooks/pre-push', '#!/bin/sh\n')
+    const redirected = makeRepo()
+    git(redirected, 'config', 'core.hooksPath', 'elsewhere')
+    for (const cwd of [outside, foreign, redirected]) {
+      const result = ifMissing(cwd)
+      expect(result.status).toBe(0)
+      expect(result.output.trim().split('\n')).toHaveLength(1)
+      expect(result.output).toContain('guard: not installed')
+    }
   })
 })
