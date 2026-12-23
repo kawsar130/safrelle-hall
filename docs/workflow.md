@@ -183,6 +183,14 @@ The protected files are set by `PROTECTED` and `isRulebook` in [lib.mjs](../.cla
 
 **If the protection hook blocks every edit** (it does that when git itself fails, because a check that cannot run must not pass), the way out is the owner's and never an agent's: repair git, or switch the hooks off for a moment in the owner's own local settings, and switch them on again afterwards.
 
+**Checked in a fresh session on 2026-12-24.** Three hooks were seen to work:
+
+- A subagent's edit of `.prettierrc.json` was refused with "is protected. Only the lead session edits it".
+- A badly formatted new file was rewritten by Prettier right after it was written.
+- A file with a type error blocked the stop once, and the error from `tsc -b` was handed back to the agent.
+
+Not seen in that check: the block on `.env` files (a deny rule in the settings refused the write before the hook was asked, so the file is protected twice, but the hook's own block was only tested by giving it input directly); the lint step after an edit; the unit-test half of the stop check; and the stop check for `implementer` subagents.
+
 ## Checks on GitHub
 
 The checks are in [ci.yml](../.github/workflows/ci.yml). They run on every pull request and on every push to `main`. They run again when the title or description of a pull request is edited.
@@ -210,7 +218,7 @@ A change is done when:
 
 - the tests were written first;
 - all required checks are green;
-- `npm run test:e2e` and the screenshot comparison were run on the Mac, if the app changed;
+- `npm run test:e2e` and the screenshot comparison were run on the Mac, if the app changed. Close heavy programs first: on 2026-12-23 the frame-rate test failed at 42 to 54 ms per frame while the Mac was busy, and it passed the next day on a quiet Mac with no change to the code;
 - the review findings are addressed;
 - the documents and [CHANGELOG.md](../CHANGELOG.md) are updated;
 - the owner has seen any change of look.
