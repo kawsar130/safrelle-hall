@@ -36,6 +36,10 @@ export const PROTECTED = [
   'tools/guard/',
   '.guard/',
   '.git/',
+  // the settings that the edit hook hands to the formatter and the linter
+  '.prettierrc.json',
+  '.prettierignore',
+  '.oxlintrc.json',
 ]
 
 const formatted = new Set(['.ts', '.tsx', '.mjs', '.css', '.json', '.html', '.yml', '.yaml'])

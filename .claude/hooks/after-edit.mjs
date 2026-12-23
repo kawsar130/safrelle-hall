@@ -16,8 +16,22 @@ const file = root ? formatTarget(input, root) : null
 
 if (file && existsSync(file)) {
   if (existsSync(join(root, 'node_modules'))) {
-    const tools = [['prettier', '--write', file]]
-    if (['.ts', '.tsx', '.mjs'].includes(extname(file))) tools.push(['oxlint', '--deny-warnings', file])
+    // Each tool gets the project's own settings by name. Left to search, it would also load a settings file
+    // found beside the edited file, and such a file can be a program.
+    const named = (flag, name, none) => (existsSync(join(root, name)) ? [flag, join(root, name)] : none)
+    const tools = [
+      [
+        'prettier',
+        ...named('--config', '.prettierrc.json', ['--no-config']),
+        ...named('--ignore-path', '.prettierignore', []),
+        '--no-editorconfig',
+        '--write',
+        file,
+      ],
+    ]
+    if (['.ts', '.tsx', '.mjs'].includes(extname(file))) {
+      tools.push(['oxlint', ...named('-c', '.oxlintrc.json', []), '--deny-warnings', file])
+    }
     // Run from the root: Prettier and oxlint read their ignore and config files from there.
     for (const [tool, ...args] of tools) {
       const result = spawnSync(join(root, 'node_modules', '.bin', tool), args, {

@@ -242,9 +242,21 @@ function scanPush(remote, input, terms) {
     const [localRef, localSha, remoteRef] = row.split(' ')
     if (/^0+$/.test(localSha)) continue // the branch is being deleted
     findings.push(...scanName('ref name', localRef, terms), ...scanName('ref name', remoteRef, terms))
-    if (git('cat-file', '-t', localSha).trim() === 'tag') findings.push(...scanTag(localSha, terms))
-    for (const sha of git('rev-list', localSha, '--not', `--remotes=${remote}`).split('\n').filter(Boolean)) {
-      commits.add(sha)
+    // A tag can point at another tag, and so on: every one of them is pushed, so every one is checked.
+    let sha = localSha
+    let type = git('cat-file', '-t', sha).trim()
+    while (type === 'tag') {
+      findings.push(...scanTag(sha, terms))
+      sha = /^object ([0-9a-f]+)$/m.exec(git('cat-file', 'tag', sha))[1]
+      type = git('cat-file', '-t', sha).trim()
+    }
+    // A ref that ends at a file or a folder would push content that no commit check ever reads.
+    if (type !== 'commit') {
+      findings.push({ file: 'ref target', line: 0, rule: 'not-a-commit' })
+      continue
+    }
+    for (const commit of git('rev-list', sha, '--not', `--remotes=${remote}`).split('\n').filter(Boolean)) {
+      commits.add(commit)
     }
   }
   return [...findings, ...[...commits].flatMap((sha) => scanCommit(sha, emptyTree, terms))]

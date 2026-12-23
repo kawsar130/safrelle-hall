@@ -217,11 +217,35 @@ describe('after-edit', { timeout: 30_000 }, () => {
   // A stand-in for a checkout's own formatter: it leaves a mark when it is run.
   const withFakeFormatter = () => {
     const repo = makeRepo()
-    write(repo, 'node_modules/.bin/prettier', '#!/bin/sh\ntouch "$(dirname "$0")/ran"\n')
+    write(
+      repo,
+      'node_modules/.bin/prettier',
+      '#!/bin/sh\ntouch "$(dirname "$0")/ran"\necho "$@" > "$(dirname "$0")/args"\n',
+    )
     chmodSync(join(repo, 'node_modules/.bin/prettier'), 0o755)
     write(repo, 'src/a.css', 'a{}\n')
     return repo
   }
+
+  it('gives the formatter the project settings, so that it loads none it finds beside the file', () => {
+    const repo = withFakeFormatter()
+    write(repo, '.prettierrc.json', '{}\n')
+    write(repo, '.prettierignore', 'dist\n')
+    // what an agent could leave beside the file: a settings file that is a program
+    write(repo, 'src/.prettierrc.mjs', 'export default {}\n')
+    run('./after-edit.mjs', edit(repo, join(repo, 'src/a.css')), { extraEnv: { CLAUDE_PROJECT_DIR: repo } })
+    const args = readFileSync(join(repo, 'node_modules/.bin/args'), 'utf8')
+    const root = git(repo, 'rev-parse', '--show-toplevel')
+    expect(args).toContain(`--config ${join(root, '.prettierrc.json')}`)
+    expect(args).toContain(`--ignore-path ${join(root, '.prettierignore')}`)
+    expect(args).toContain('--no-editorconfig')
+  })
+
+  it('tells the formatter to load no settings at all when the project has none', () => {
+    const repo = withFakeFormatter()
+    run('./after-edit.mjs', edit(repo, join(repo, 'src/a.css')), { extraEnv: { CLAUDE_PROJECT_DIR: repo } })
+    expect(readFileSync(join(repo, 'node_modules/.bin/args'), 'utf8')).toContain('--no-config')
+  })
 
   it('runs the tools of the project the session belongs to', () => {
     const repo = withFakeFormatter()

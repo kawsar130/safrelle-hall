@@ -288,6 +288,32 @@ describe('push', () => {
     expect(guard(repo, ['push', 'origin'], deletion).status).toBe(0)
   })
 
+  it('checks every tag in a chain of tags', () => {
+    const repo = makeRepo()
+    commit(repo, 'a.md', 'fine\n')
+    git(repo, 'tag', '-a', 'inner', '-m', 'about blockedword')
+    git(repo, 'tag', '-a', 'outer', '-m', 'fine', 'inner')
+    const outer = git(repo, 'rev-parse', 'outer')
+    const result = guard(repo, ['push', 'origin'], pushLine(outer, 'refs/tags/outer'))
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('rule term-1')
+    expect(result.output.toLowerCase()).not.toContain('blockedword')
+  })
+
+  it('refuses a tag that points at something other than a commit', () => {
+    const repo = makeRepo()
+    commit(repo, 'a.md', 'fine\n')
+    write(repo, 'loose.txt', 'blockedword\n')
+    const blob = git(repo, 'hash-object', '-w', 'loose.txt')
+    git(repo, 'tag', '-a', 'odd', '-m', 'fine', blob)
+    const result = guard(repo, ['push', 'origin'], pushLine(git(repo, 'rev-parse', 'odd'), 'refs/tags/odd'))
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('rule not-a-commit')
+    // a lightweight tag straight onto a file's content is refused too
+    git(repo, 'tag', 'bare', blob)
+    expect(guard(repo, ['push', 'origin'], pushLine(blob, 'refs/tags/bare')).status).toBe(1)
+  })
+
   it('checks the author and committer names of a commit, and the tagger name', () => {
     const repo = makeRepo()
     git(repo, 'config', 'user.name', 'A BlockedWord Person')

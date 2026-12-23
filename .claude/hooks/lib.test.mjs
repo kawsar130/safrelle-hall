@@ -45,6 +45,9 @@ describe('editDecision', () => {
       'tools/guard/',
       '.guard/',
       '.git/',
+      '.prettierrc.json',
+      '.prettierignore',
+      '.oxlintrc.json',
     ])
     for (const entry of PROTECTED) {
       const path = entry.endsWith('/') ? `/p/${entry}file` : `/p/${entry}`
