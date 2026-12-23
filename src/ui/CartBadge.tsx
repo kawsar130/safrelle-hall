@@ -17,7 +17,11 @@ export function CartBadge({ count, open, onToggle, ref }: Props) {
       onClick={onToggle}
     >
       {/* The key restarts the CSS bump on every change of the count. */}
-      <span key={count} className={count > 0 ? 'cart-badge-face cart-badge-bump' : 'cart-badge-face'} aria-hidden="true">
+      <span
+        key={count}
+        className={count > 0 ? 'cart-badge-face cart-badge-bump' : 'cart-badge-face'}
+        aria-hidden="true"
+      >
         {count}
       </span>
     </button>

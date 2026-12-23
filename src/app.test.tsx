@@ -10,9 +10,7 @@ import { ARRIVAL_SCALE, createAddToCartAnimation } from './stage/addToCartAnimat
 // jsdom has no WebGL, so the 3D canvas is stubbed.
 const webgl = vi.hoisted(() => ({ available: true }))
 vi.mock('./stage/StageCanvas', () => ({
-  StageCanvas: (props: { onContextLost(): void }) => (
-    <button data-testid="stage" onClick={props.onContextLost} />
-  ),
+  StageCanvas: (props: { onContextLost(): void }) => <button data-testid="stage" onClick={props.onContextLost} />,
 }))
 vi.mock('./device/webgl', () => ({ isWebGLAvailable: () => webgl.available }))
 

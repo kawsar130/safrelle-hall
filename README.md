@@ -27,6 +27,8 @@ npm run dev
 
 Then open <http://localhost:3000/>.
 
+`npm ci` also installs any local guard hook that is missing (it never replaces one), and committing then needs a private word list (see the [workflow guide](docs/workflow.md#the-local-guard)).
+
 ## Check it
 
 | Command | What it does |
@@ -34,6 +36,7 @@ Then open <http://localhost:3000/>.
 | `npm test` | Unit tests |
 | `npm run typecheck` | Type check |
 | `npm run lint` | Lint |
+| `npm run format:check` | Checks the formatting (`npm run format` fixes it) |
 | `npm run test:e2e` | Browser tests in Chromium, on the real GPU |
 | `npm run build` | Production build into `dist/` |
 | `npm run budgets` | Checks the build against the size limits in `docs/budgets.json` |
@@ -54,8 +57,14 @@ The screenshots in `e2e/baselines/` were made on an Apple Silicon Mac. On anothe
 | `src/` | The app: `stage/` (3D scene), `ui/` (interface), `state/`, `engine/`, `device/`, `audio/`, `data/`, `brand/` |
 | `e2e/` | Browser tests and their baseline screenshots |
 | `docs/` | The project's source of truth: decisions, brand, product catalog, store layout, lighting, research and plans. Start at [docs/README.md](docs/README.md) |
-| `tools/` | The budget check |
+| `tools/` | The budget check, the local guard (`tools/guard/`) and a small helper for the GitHub checks (`tools/ci/`) |
 | `lib/`, `scripts/`, `test/visual/` | Visual-check tooling from parallax-threejs, used during development |
+
+## Contributing and workflow
+
+- [Workflow guide](docs/workflow.md): how a change reaches `main` and becomes a release.
+- [Security](SECURITY.md): how to report a problem.
+- [Changelog](CHANGELOG.md): what changed.
 
 ## Licence
 

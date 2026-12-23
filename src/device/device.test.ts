@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getDeviceTier } from './deviceTier'
 import { createQualityScaler, qualityLevels } from './qualityScaler'
@@ -31,6 +31,26 @@ describe('device checks', () => {
     }))
     const { result } = renderHook(() => usePrefersReducedMotion())
     expect(result.current).toBe(true)
+  })
+
+  it('follows the reduced-motion setting when it changes', () => {
+    type Listener = (event: { matches: boolean }) => void
+    const listeners = new Set<Listener>()
+    const query = {
+      matches: false,
+      addEventListener: (_: string, fn: Listener) => listeners.add(fn),
+      removeEventListener: (_: string, fn: Listener) => listeners.delete(fn),
+    }
+    vi.stubGlobal('matchMedia', () => query)
+    const { result, unmount } = renderHook(() => usePrefersReducedMotion())
+    expect(result.current).toBe(false)
+    act(() => {
+      query.matches = true
+      listeners.forEach((fn) => fn({ matches: query.matches }))
+    })
+    expect(result.current).toBe(true)
+    unmount()
+    expect(listeners.size).toBe(0)
   })
 
   it('lists quality levels per tier', () => {

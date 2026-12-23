@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  formatPrice,
-  getCatalog,
-  getHeroProduct,
-  getProduct,
-  getVariant,
-  validateCatalog,
-} from './catalog'
+import { formatPrice, getCatalog, getHeroProduct, getProduct, getVariant, validateCatalog } from './catalog'
 
 describe('catalog', () => {
   it('finds the hero product', () => expect(getHeroProduct().id).toBe('olive-oil-koroneiki'))
@@ -17,8 +10,7 @@ describe('catalog', () => {
     getCatalog().products.forEach((p) => expect(p.variants.length).toBeGreaterThan(0))
   })
 
-  it('reads variant colours', () =>
-    expect(getVariant(getHeroProduct(), 'late-harvest').colors?.liquid).toBe('#C9A227'))
+  it('reads variant colours', () => expect(getVariant(getHeroProduct(), 'late-harvest').colors?.liquid).toBe('#C9A227'))
 
   it('rejects an unknown shape, naming the product', () => {
     const bad = structuredClone(getCatalog())

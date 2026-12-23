@@ -283,18 +283,19 @@ An official Blender Lab server also exists ([readme](https://projects.blender.or
 
 ## 7. Project settings to create
 
-None of these exist yet. They are created in Phase 0, after you approve the workflow.
+Some of these exist now (ticked). The others are not created yet.
 
-- [ ] `.nvmrc` containing `24`
-- [ ] `CLAUDE.md`, under 100 lines, pointing to `docs/README.md`
-- [ ] `.claude/agents/`, `.claude/rules/`, `.claude/skills/`, and hooks in `.claude/settings.json`
+- [x] `.nvmrc` containing `24`
+- [x] `CLAUDE.md`, under 100 lines, pointing to `docs/README.md`
+- [x] `.claude/agents/`, and hooks in `.claude/settings.json`
+- [ ] `.claude/rules/` and `.claude/skills/`
 - [ ] `.mcp.json` for project MCP servers
-- [ ] `.gitignore` entries: `node_modules`, `dist`, `test-results`, `.parallax`, `.claude/worktrees/`, `.superpowers/`, `docs/references/moodboard/reels/`
-- [ ] `docs/budgets.md` and `docs/quality-rubric.md`
+- [x] `.gitignore` entries: `node_modules`, `dist`, `test-results`, `.parallax`, `.claude/worktrees/`, `.superpowers/`, `docs/references/moodboard/reels/`
+- [ ] `docs/budgets.md` (the budgets are in `docs/budgets.json`) and `docs/quality-rubric.md`
 
 Things to know about this setup:
 
-- The GitHub repository is public (decided 2026-12-21). Until the first push the local checkout has no remote: worktrees still work, `/security-review` does not, and `/code-review` needs an explicit range.
+- The GitHub repository is public (decided 2026-12-21) and `origin` is set. Changes will go through pull requests once `main` is protected (see [workflow.md](workflow.md)).
 - The project is under `~/Desktop`. Background terminal sessions may ask once for macOS permission to read the Desktop folder (System Settings → Privacy & Security → Files and Folders).
 - Seven studio reel frames sit in `docs/references/moodboard/reels/` on the owner's machine only. They are private reference: the folder is git-ignored, and the frames were removed from every commit on 2026-12-21. Never commit them.
 

@@ -26,7 +26,9 @@ beforeEach(() => {
 describe('stage canvas', () => {
   it('falls back, and keeps the panel working, when the renderer cannot be created', async () => {
     render(<App />)
-    expect(screen.getByText('The 3D view needs WebGL. You can still add this product to your cart.')).toBeInTheDocument()
+    expect(
+      screen.getByText('The 3D view needs WebGL. You can still add this product to your cart.'),
+    ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
     expect(screen.getByLabelText('Cart, 1 item')).toBeInTheDocument()
   })

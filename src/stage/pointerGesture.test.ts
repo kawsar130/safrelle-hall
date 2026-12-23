@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createPointerGesture, type PointerInput } from './pointerGesture'
 
-const touch = (pointerId: number, x: number, y: number): PointerInput => ({ pointerId, pointerType: 'touch', button: 0, x, y })
+const touch = (pointerId: number, x: number, y: number): PointerInput => ({
+  pointerId,
+  pointerType: 'touch',
+  button: 0,
+  x,
+  y,
+})
 const mouse = (x: number, y: number, button = 0): PointerInput => ({ pointerId: 1, pointerType: 'mouse', button, x, y })
 
 /** Runs a gesture and counts the grab and release sounds it asks for. */

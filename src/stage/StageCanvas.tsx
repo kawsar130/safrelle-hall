@@ -28,7 +28,9 @@ const flightTarget = (canvas: HTMLCanvasElement) => {
 }
 
 const hintText = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? 'Swipe to turn' : 'Drag to turn'
+  typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+    ? 'Swipe to turn'
+    : 'Drag to turn'
 
 /**
  * Mounts the stage canvas and keeps the stage in step with the selection, the cart and the layout.
