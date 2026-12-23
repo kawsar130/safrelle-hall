@@ -31,7 +31,7 @@ Date: 2026-12-23. This page describes the workflow as it works after all steps b
 
 **Not done yet:**
 
-- The browser tests on GitHub are not proven yet. The first seven jobs all finished on 2026-12-23. Three were cancelled; on the first of them, GitHub had no free macOS computer for 15 minutes. Four ran, in about 3 minutes each, and none passed fully: 61 passed and 2 failed, 59 and 4, 60 and 3, 62 and 1. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Every failure was in one of three tests that depend on speed or timing. All other tests passed each time. Those three tests are now skipped on GitHub (see [Checks on GitHub](#checks-on-github)), and the job has not yet run without them.
+- The browser tests on GitHub are not dependable yet. The first seven jobs all finished on 2026-12-23. Three were cancelled; on the first of them, GitHub had no free macOS computer for 15 minutes. Four ran, in about 3 minutes each, and none passed fully: 61 passed and 2 failed, 59 and 4, 60 and 3, 62 and 1. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Every failure was in one of three tests that depend on speed or timing. All other tests passed each time. Those three tests are now skipped on GitHub (see [Checks on GitHub](#checks-on-github)). With them skipped, the job passed for the first time on the same day: 58 passed, 32 were skipped and none failed. Of the ten jobs that day, five were cancelled because no macOS computer was free, so the job is still not something to rely on.
 
 ## How a change flows
 
