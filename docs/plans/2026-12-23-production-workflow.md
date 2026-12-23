@@ -518,7 +518,7 @@ Tasks 1 to 5 were reviewed task by task. The reviews, and an automated security 
 
 Accepted risks, for the owner to know:
 
-- **`npm run lint`, `npm run format` and `npm run format:check` still search for settings files in subfolders.** Only the edit hook names its settings. A settings program left in a subfolder would run when a person or the GitHub checks run those commands; the review of each pull request is the guard against that.
+- **`npm run lint`, `npm run format` and `npm run format:check` still search for settings files in subfolders.** Only the edit hook names its settings. A settings program left in a subfolder would run when a person or the GitHub checks run those commands. The review of each pull request only keeps such a file out of `main`; it does not stop one from running on a branch, where the checks run before any review.
 
 - **The guard matches an entry's exact text on one line.** Another spelling of the same word passes. The word list therefore holds single words with no space or punctuation, and each spelling that matters is its own entry.
 - **Nothing confirms that the guard is switched on.** A clone without `npm ci`, a `core.hooksPath` set later, `--no-verify`, or an edit made on the GitHub website all skip it without a sign.
