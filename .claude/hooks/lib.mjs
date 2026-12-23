@@ -166,6 +166,16 @@ export function checkoutRoots(folders, always = []) {
   return [...roots]
 }
 
+// Claude Code also loads instruction files from folders below the root, so the root entries in PROTECTED
+// are not enough: a CLAUDE.md or a .claude folder anywhere in the tree is part of the rulebook.
+const rulebookFiles = ['claude.md', 'claude.local.md']
+
+/** @param {string} lower a project-relative path with forward slashes, in lower case */
+function isRulebook(lower) {
+  const segments = lower.split('/')
+  return rulebookFiles.includes(segments.at(-1)) || segments.includes('.claude')
+}
+
 /**
  * @param {HookInput} input
  * @param {string} projectDir
@@ -188,7 +198,7 @@ export function editDecision(input, projectDir) {
       const name = entry.toLowerCase()
       return name.endsWith('/') ? lower.startsWith(name) || lower === name.slice(0, -1) : lower === name
     }
-    if (input.agent_id && PROTECTED.some(protects)) {
+    if (input.agent_id && (PROTECTED.some(protects) || isRulebook(lower))) {
       return { block: true, reason: `${rel} is protected. Only the lead session edits it: report the change you need.` }
     }
   }

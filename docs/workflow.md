@@ -111,7 +111,7 @@ It refuses a commit or a push that contains:
 
 - `npm ci` or `npm install` installs any hook that is missing. It never replaces one that is installed.
 - `npm run guard:install` installs or updates them.
-- Both work only from the top folder of the checkout. From any other folder nothing is installed, so that the hooks can never land in some other repository.
+- The installer script itself installs only when it runs from the top folder of its own checkout, which is where npm runs it. So when this project's folder sits inside some other repository, `npm ci` does not put the hooks into that repository.
 
 The hooks and a copy of the guard are placed inside the `.git` folder, not in the tracked files. So a branch that you check out cannot replace or remove them. When `tools/guard/scan.mjs` changes, the hooks print a warning. Run `npm run guard:install` again, from a branch that you trust.
 
@@ -131,13 +131,13 @@ This file exists on the owner's computer only. Git ignores it. Never commit, pri
 
 The hooks see commits only. They do not see a pull-request title or description, a comment, or release notes. Those are public too, and a squash merge turns the pull-request title into a commit on `main`.
 
-Before `gh pr create`, `gh pr comment` and `gh release create`, write the text to a file and check the file with the installed guard:
+Before `gh pr create`, `gh pr edit`, `gh pr comment` and `gh release create`, write the text to a file and check the file with the installed guard:
 
 ```bash
 node "$(git rev-parse --git-common-dir)/guard/scan.mjs" message <file>
 ```
 
-Check the title the same way, as a file with that one line. Exit code 0 means nothing was found.
+Check the title the same way, as a file with that one line. Exit code 0 means that no word from the word list was found. This check looks for those words only: read the text yourself for an email address, a path on your computer, or anything else that is private.
 
 ### When a commit is refused
 
@@ -175,7 +175,7 @@ Never use `--no-verify`.
 
 The stop hook blocks once. After that, it lets the agent stop and report.
 
-The protected files are the list `PROTECTED` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that the next session loads (`CLAUDE.md`, `.mcp.json` and everything under `.claude/`); and the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`).
+The protected files are the list `PROTECTED` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that a later session loads (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth in the tree); and the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`).
 
 **Known limit:** the hooks see only the Edit and Write tools. A shell command can still change a protected file. So the reviewer checks every diff for changes to protected paths.
 

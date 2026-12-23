@@ -27,7 +27,7 @@ export PATH="$HOME/.nvm/versions/node/v24.18.0/bin:$PATH"
 | `npm run build` | Type check and production build |
 | `npm run budgets` | Check the limits in `docs/budgets.json` |
 | `npm run guard` | Check tracked file paths for frames and environment files |
-| `npm run guard:install` | Install the git hooks: once after cloning (`npm install` does it when no guard is installed), and again after `tools/guard/scan.mjs` changes on a trusted branch |
+| `npm run guard:install` | Install the git hooks: once after cloning (`npm install` installs any hook that is missing, and never replaces one), and again after `tools/guard/scan.mjs` changes on a trusted branch |
 
 ## Rules that are never broken
 
@@ -52,7 +52,7 @@ export PATH="$HOME/.nvm/versions/node/v24.18.0/bin:$PATH"
 
 - `docs/README.md` is the index. Read it first, then the document for your area.
 - `docs/decisions.md` wins when documents disagree.
-- Some files are protected: only the lead session edits them, and a subagent reports the change it needs. They are the catalog, brand, budgets, targets, baselines and the licence; this file, `.mcp.json` and everything under `.claude/`; and the guards (`.github/`, `tools/guard/`, `.guard/`, `.git/`). The exact list is `PROTECTED` in `.claude/hooks/lib.mjs`.
+- Some files are protected: only the lead session edits them, and a subagent reports the change it needs. They are the catalog, brand, budgets, targets, baselines and the licence; the rulebook (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth); and the guards (`.github/`, `tools/guard/`, `.guard/`, `.git/`). The exact rules are `PROTECTED` and `isRulebook` in `.claude/hooks/lib.mjs`.
 
 ## 3D rules
 

@@ -4,7 +4,7 @@ Newest first. Each decision holds until a later row replaces it.
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| 2026-12-23 | Subagents cannot edit the rulebook: `CLAUDE.md`, `.mcp.json` and everything under `.claude/`. Only the lead session does | A subagent could otherwise change the rule it is judged by, or leave a skill or command that the next session loads with the lead's rights |
+| 2026-12-23 | Subagents cannot edit the rulebook: `.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder at any depth in the tree. Only the lead session does | A subagent could otherwise change the rule it is judged by, or leave a skill or command that the next session loads with the lead's rights |
 | 2026-12-23 | Text sent to GitHub outside git (a pull-request title or description, a comment, release notes) is checked with the guard by hand before it is posted. A merge names the title and the author's email in the command | The git hooks see commits only, and GitHub writes the squash commit itself |
 | 2026-12-23 | The guard installs only from the top folder of its own checkout | From a folder inside another repository, the hooks would land in that repository |
 | 2026-12-23 | The guard's git hooks are installed into `.git/hooks` with a copy of the guard, not kept in the tracked files | A checked-out branch could otherwise replace or remove them |

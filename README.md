@@ -27,7 +27,7 @@ npm run dev
 
 Then open <http://localhost:3000/>.
 
-`npm ci` also installs the local guard hooks if none are installed, and committing then needs a private word list (see the [workflow guide](docs/workflow.md#the-local-guard)).
+`npm ci` also installs any local guard hook that is missing (it never replaces one), and committing then needs a private word list (see the [workflow guide](docs/workflow.md#the-local-guard)).
 
 ## Check it
 

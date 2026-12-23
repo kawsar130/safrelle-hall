@@ -182,6 +182,25 @@ describe('the rulebook', () => {
     }
   })
 
+  it('keeps instruction files from a subagent wherever they are in the tree', () => {
+    for (const path of [
+      '/p/CLAUDE.local.md',
+      '/p/src/CLAUDE.md',
+      '/p/docs/deep/claude.md',
+      '/p/src/.claude/skills/x/SKILL.md',
+      '/p/e2e/.CLAUDE/rules/x.md',
+      '/p/.claude/worktrees/w/src/CLAUDE.md',
+      '/p/.claude/worktrees/w/src/.claude/commands/x.md',
+    ]) {
+      expect(editDecision(subagent(path), '/p').block, path).toBe(true)
+      expect(editDecision(edit(path), '/p').block, path).toBe(false)
+    }
+    // names that only look alike stay open
+    for (const path of ['/p/docs/my-claude.md', '/p/src/claude.md.ts', '/p/src/claude/a.ts', '/p/docs/CLAUDE.md.bak']) {
+      expect(editDecision(subagent(path), '/p').block, path).toBe(false)
+    }
+  })
+
   it('leaves the files of a worktree inside .claude open, apart from its own protected ones', () => {
     expect(editDecision(subagent('/p/.claude/worktrees/w/src/a.ts'), '/p').block).toBe(false)
     expect(editDecision(subagent('/p/.claude/worktrees/w/docs/notes.md'), '/p').block).toBe(false)
