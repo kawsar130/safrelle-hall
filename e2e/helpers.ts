@@ -2,6 +2,13 @@ import type { Page } from '@playwright/test'
 
 export type ScreenRect = { left: number; top: number; right: number; bottom: number }
 
+/**
+ * True on GitHub's computers. Their macOS graphics device is a slow virtual one, so the tests that
+ * depend on speed or timing are skipped there. They still run on the owner's Mac.
+ */
+export const onGitHub = process.env.GITHUB_ACTIONS === 'true'
+export const skippedOnGitHub = "depends on speed or timing, and GitHub's graphics device is too slow"
+
 /** Opens the stage in test mode with extra URL options, e.g. `yaw=90`, and waits for the first full render. */
 export async function openStage(page: Page, query: string): Promise<void> {
   await page.goto(`/?test=1&${query}`)

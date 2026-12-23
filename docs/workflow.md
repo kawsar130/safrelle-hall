@@ -31,7 +31,7 @@ Date: 2026-12-23. This page describes the workflow as it works after all steps b
 
 **Not done yet:**
 
-- The browser tests on GitHub are not steady yet. The first seven jobs all finished on 2026-12-23. Three were cancelled; on the first of them, GitHub had no free macOS computer for 15 minutes. Four ran, in about 3 minutes each, and none passed fully: 61 passed and 2 failed, 59 and 4, 60 and 3, 62 and 1. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Every failure depends on speed or timing: the frame rate, and two tests that read an animation at a fixed moment (the bottle flying to the cart badge, and taking hold of the bottle during its turn). All other tests passed each time. The job stays an experiment until the owner decides what to do with it.
+- The browser tests on GitHub are not proven yet. The first seven jobs all finished on 2026-12-23. Three were cancelled; on the first of them, GitHub had no free macOS computer for 15 minutes. Four ran, in about 3 minutes each, and none passed fully: 61 passed and 2 failed, 59 and 4, 60 and 3, 62 and 1. The graphics device was "ANGLE Metal Renderer: Apple Paravirtual device", so the tests did use a graphics processor. Every failure was in one of three tests that depend on speed or timing. All other tests passed each time. Those three tests are now skipped on GitHub (see [Checks on GitHub](#checks-on-github)), and the job has not yet run without them.
 
 ## How a change flows
 
@@ -190,9 +190,17 @@ The checks are in [ci.yml](../.github/workflows/ci.yml). They run on every pull 
 | Job | Runs on | What it does | Required |
 | --- | --- | --- | --- |
 | `checks` | Linux | Guard (file paths), pull-request title, format, lint, types, unit tests, build, budgets | Yes |
-| `browser tests (experimental)` | GitHub's macOS computer | Prints the WebGL renderer name and runs the browser tests | No. It cannot block a merge. If GitHub finds no free macOS computer, it cancels the job and the run shows as failed |
+| `browser tests (experimental)` | GitHub's macOS computer | Prints the WebGL renderer name and runs the browser tests, except three timing tests | No. It cannot block a merge. If GitHub finds no free macOS computer, it cancels the job and the run shows as failed |
 
 GitHub does not promise a graphics processor on that macOS computer, and it does not promise a free one: it says that macOS jobs can wait a long time. So the browser tests there are an experiment. The screenshot comparison stays on the owner's Mac.
+
+Three browser tests depend on speed or timing, and they fail on the macOS computer's virtual graphics device. They are skipped on GitHub and run on the owner's Mac only:
+
+- "keeps a playable frame rate";
+- "taking hold of the bottle during the turn still swaps the oil";
+- "the flying bottle stays in frame and reaches the badge".
+
+The skip is `onGitHub` in [e2e/helpers.ts](../e2e/helpers.ts). It reads the `GITHUB_ACTIONS` variable, which GitHub sets by itself. A browser job that ran and failed should now be looked into. A job that GitHub cancelled, because no macOS computer was free, says nothing about the change.
 
 The GitHub actions used by the checks are fixed to one exact version (a commit SHA).
 

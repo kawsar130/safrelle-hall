@@ -4,6 +4,10 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+
+- The browser tests on GitHub skip three tests that depend on speed or timing. They still run on the owner's Mac.
+
 ## [0.1.0] - 2026-12-23
 
 The first release: the inspection stage and the production workflow.
