@@ -2,10 +2,10 @@
 
 As of 2026-12-20. Everything needed before implementation starts: software, packages, MCP servers and settings. All free. Most are open source; the few that are free but not open source are marked, and both kinds are allowed.
 
-- **Status** comes from read-only checks run on this Mac on 2026-12-20. Nothing was installed or changed that day. The rows of Blender, Inkscape and resvg, and the free disk space, were checked again on 2026-12-23.
+- **Status** comes from read-only checks run on this Mac on 2026-12-20. Nothing was installed or changed that day. The rows of Blender, Inkscape and resvg, and the free disk space, were checked again on 2026-12-23, and the row of KTX-Software on 2026-12-24.
 - **Latest versions and licences** come from the Homebrew, npm and PyPI public records and project pages opened that day. **Unverified** means the detail was not seen on an opened page.
 - `[x]` means installed. `[ ]` means missing or needs action.
-- **Three tools were installed on 2026-12-23**, with the owner's go-ahead: Blender, Inkscape and resvg. Their rows give the installed version. No other install command here has been run; each one waits for your go-ahead.
+- **Four tools have been installed since the first check**, with the owner's go-ahead: Blender, Inkscape and resvg on 2026-12-23, and KTX-Software on 2026-12-24. Their rows give the installed version. No other install command here has been run; each one waits for your go-ahead.
 
 ## This Mac
 
@@ -30,7 +30,7 @@ As of 2026-12-20. Everything needed before implementation starts: software, pack
 | --- | --- | --- |
 | Core tools | Homebrew, Node (see note), npm, pnpm, git, GitHub CLI, Python, uv, Deno, jq, ffmpeg, Claude Code | — |
 | 3D and 2D authoring | Blender, Inkscape | Krita or GIMP |
-| Asset pipeline | resvg | KTX-Software, glTF Transform |
+| Asset pipeline | resvg, KTX-Software | glTF Transform |
 | Browsers | Chrome 159, Safari 27.3, Playwright's Chromium | Firefox (optional), Playwright WebKit (optional) |
 | MCP servers | Browser, DevTools and three.js tools (through the parallax-threejs plugin) | A Blender server (your decision) |
 
@@ -122,14 +122,14 @@ Notes:
 
 | | Tool | For | On this Mac | Latest | Licence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | **KTX-Software** (`ktx`) | KTX2 textures that stay compressed on the GPU | Missing | 4.4.2 | Apache-2.0 (unverified on a page) |
+| [x] | **KTX-Software** (`ktx`) | KTX2 textures that stay compressed on the GPU | 4.4.2, installed 2026-12-24 | 4.4.2 | Apache-2.0 (unverified on a page) |
 | [ ] | **glTF Transform CLI** | Compress, resize, inspect and validate models | Missing | 4.5.1 | MIT |
 | [x] | **resvg** | Turn label SVGs into PNGs from a script | 0.51.0, installed 2026-12-23 | 0.51.0 | MPL-2.0 |
 | [ ] | oxipng (optional) | Smaller PNGs without quality loss | Missing | 10.2.1 | MIT |
 | [ ] | ImageMagick (optional) | Batch image work | Missing | 7.1.2-38 | ImageMagick licence |
 | [ ] | OpenImageIO (optional) | Shrink HDR and EXR environment maps | Missing | 3.2.3.0 | Apache-2.0 |
 
-**KTX-Software has no Homebrew package.** It comes as a signed installer from the Khronos GitHub releases (6.5 MB). The link was checked and exists. This is a download and an admin install, so it needs your approval:
+**KTX-Software has no Homebrew package.** It comes as a signed installer from the Khronos GitHub releases (6.5 MB). The link was checked and exists. This is a download and an admin install, so the owner ran it, on 2026-12-24, with these two commands:
 
 ```bash
 curl -L -o ~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Darwin-arm64.pkg
@@ -142,6 +142,8 @@ sudo installer -pkg ~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg -target /
 ```bash
 ktx --version
 ```
+
+Checked on 2026-12-24: the installer is signed by The Khronos Group and notarized by Apple. The owner installed it. `ktx --version` prints `v4.4.2`, the command is at `/usr/local/bin/ktx`, and it turned a test PNG into a valid KTX2 file with UASTC compression and mipmaps.
 
 glTF Transform's texture commands call `ktx` and need version 4.4.0 or later ([source](https://raw.githubusercontent.com/donmccurdy/glTF-Transform/main/packages/cli/src/transforms/toktx.ts)). The older `toktx` command is being removed; use `ktx create`.
 
@@ -346,7 +348,7 @@ When you approve, in this order. Each line is one command from the sections abov
 2. Blender (done on 2026-12-23)
 3. Inkscape (done on 2026-12-23)
 4. Krita or GIMP
-5. KTX-Software (download, then admin install)
+5. KTX-Software (done on 2026-12-24)
 6. resvg (done on 2026-12-23)
 7. Then, inside the project at scaffold time: the web packages, glTF Transform, Playwright's Chromium, the parallax-threejs `init`
 8. A Blender server, only after the decision in section 6
