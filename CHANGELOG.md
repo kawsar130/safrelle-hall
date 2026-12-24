@@ -7,6 +7,7 @@ All notable changes to this project are written here. The format follows [Keep a
 ### Changed
 
 - The browser tests on GitHub skip three tests that depend on speed or timing. They still run on the owner's Mac.
+- On GitHub, release tags can no longer be moved or deleted, and the required check must come from GitHub Actions.
 
 ## [0.1.0] - 2026-12-23
 

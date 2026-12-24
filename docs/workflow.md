@@ -9,11 +9,11 @@ Words used here:
 - **Lead session:** the main agent session. It plans the work and gives tasks to other agents, called subagents.
 - **Hook:** a small program that runs by itself at a fixed moment, for example before a commit.
 - **Checkout:** a folder with a working copy of the repository. One repository can have several (git worktrees).
-- **Ruleset:** GitHub's list of rules for a branch.
+- **Ruleset:** GitHub's list of rules for branches or for tags.
 
 ## Status
 
-Date: 2026-12-23. This page describes the workflow as it works after all steps below are done.
+Date: 2026-12-24. This page describes the workflow as it works after all steps below are done.
 
 **In place today:**
 
@@ -24,6 +24,8 @@ Date: 2026-12-23. This page describes the workflow as it works after all steps b
 - Secret scanning and push protection on GitHub.
 - The checks on GitHub. They first ran on 2026-12-23, on the first pull request. The required job `checks` passed in about 20 seconds.
 - `main` is protected. The ruleset "Protect main" has been active since 2026-12-23, applied from [protect-main.json](../.github/rulesets/protect-main.json). A direct push to `main` was tried that day, and GitHub refused it.
+- The required check must come from GitHub Actions. Since 2026-12-24 the ruleset names the app that reports `checks` (`integration_id` 15368), so a check with the same name from another app does not count.
+- Release tags are protected. The ruleset "Protect release tags" has been active since 2026-12-24, applied from [protect-release-tags.json](../.github/rulesets/protect-release-tags.json). A tag whose name starts with `v`, such as `v0.2.0`, can be made, but after that it cannot be moved or deleted. This was not tried, on purpose: a test on `v0.1.0` could have removed the tag of that release, and a tag made only for the test could never be deleted again if the rule works.
 - The merge settings: squash only, with the pull-request title as the commit subject. GitHub deletes a branch when its pull request is merged.
 - Dependabot alerts, Dependabot security updates and private vulnerability reporting.
 - The pull-request template and the Dependabot settings. Dependabot opened its first pull request on 2026-12-23.
@@ -177,7 +179,7 @@ Never use `--no-verify`.
 
 The stop hook blocks once. After that, it lets the agent stop and report.
 
-The protected files are set by `PROTECTED` and `isRulebook` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that a later session loads (`.mcp.json`, and any `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth in the tree); the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`); and the formatter and linter settings that the edit hook uses (`.prettierrc.json`, `.prettierignore`, `.oxlintrc.json`).
+The protected files are set by `PROTECTED` and `isRulebook` in [lib.mjs](../.claude/hooks/lib.mjs): the catalog, brand, budgets, targets, baselines and the licence; the rulebook that a later session loads (any `.mcp.json`, `CLAUDE.md`, `CLAUDE.local.md` or `.claude/` folder, at any depth in the tree); the guards themselves (`.github/`, `tools/guard/`, `.guard/`, `.git/`); and the formatter and linter settings that the edit hook uses (`.prettierrc.json`, `.prettierignore`, `.oxlintrc.json`).
 
 **Known limit:** the hooks see only the Edit and Write tools. A shell command can still change a protected file. So the reviewer checks every diff for changes to protected paths.
 
@@ -233,7 +235,7 @@ Releases are made by hand.
 4. Commit and push the branch.
 5. Open a pull request with the title `chore: release 0.1.0`. Merge it in the normal way.
 6. Update your local `main`: `git switch main`, then `git pull`.
-7. Make the tag and push it: `git tag -a v0.1.0 -m "v0.1.0"`, then `git push origin v0.1.0`.
+7. Make the tag and push it: `git tag -a v0.1.0 -m "v0.1.0"`, then `git push origin v0.1.0`. Check first that the tag is on the merge commit of the release (`git log -1 v0.1.0`): once it is pushed, nobody can move or delete it.
 8. Put the changelog section of this version in a file. Then make the GitHub release from the tag: `gh release create v0.1.0 --verify-tag --title "0.1.0" --notes-file <file>`.
 
 ## Dependencies
@@ -248,7 +250,7 @@ Dependabot looks for updates once a week. It opens pull requests for npm package
 2. If a job failed for a reason outside your change (for example a network error), run it again: `gh run rerun <run-id> --failed`.
 3. If the check never starts, look for a merge conflict. GitHub does not run pull-request checks while there is one.
 4. If the branch is behind `main`, update it. The ruleset requires an up-to-date branch.
-5. If it waits for ever, compare the name in the ruleset with the job name. Both must be `checks`.
+5. If it waits for ever, compare the name in the ruleset with the job name. Both must be `checks`. The ruleset also expects the check to come from GitHub Actions; if the checks ever move to another service, the `integration_id` in the ruleset must change with them.
 6. If only the browser job fails, and it says that no runner took the job, GitHub had no free macOS computer. Nothing is wrong with the change.
 7. Close the pull request and open it again.
 8. If GitHub still starts no run at all, the owner switches Actions off and on again: Settings → Actions → General → "Disable actions" → Save, then "Allow all actions and reusable workflows" → Save. Then close and open the pull request once more. The first pull request needed this on 2026-12-23: GitHub had started nothing after six events, and no cause was found.
@@ -264,5 +266,7 @@ Nobody can bypass the ruleset, the owner too. In a real emergency, the owner doe
 5. Write a row in [decisions.md](decisions.md): what happened and why.
 
 While the ruleset is off, force pushes and deleting the branch are possible too. Push only the fix, and never force. After you switch the ruleset on again, check in Settings → Rules that it shows as active.
+
+A release tag in the wrong place is handled in the same way, with the ruleset "Protect release tags". Switch that ruleset off. Delete the wrong tag on GitHub (`git push origin :refs/tags/v0.1.0`, with the tag's own name) and on your Mac (`git tag -d v0.1.0`). Make the tag again in the right place and push it. Never force. Switch the ruleset on again, look at the release on GitHub to see that it still points at the tag, and write the row.
 
 The local guard stays on during an emergency.

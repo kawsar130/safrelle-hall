@@ -194,12 +194,22 @@ describe('the rulebook', () => {
       '/p/e2e/.CLAUDE/rules/x.md',
       '/p/.claude/worktrees/w/src/CLAUDE.md',
       '/p/.claude/worktrees/w/src/.claude/commands/x.md',
+      '/p/src/.mcp.json',
+      '/p/docs/deep/.MCP.json',
+      '/p/.claude/worktrees/w/tools/.mcp.json',
     ]) {
       expect(editDecision(subagent(path), '/p').block, path).toBe(true)
       expect(editDecision(edit(path), '/p').block, path).toBe(false)
     }
     // names that only look alike stay open
-    for (const path of ['/p/docs/my-claude.md', '/p/src/claude.md.ts', '/p/src/claude/a.ts', '/p/docs/CLAUDE.md.bak']) {
+    for (const path of [
+      '/p/docs/my-claude.md',
+      '/p/src/claude.md.ts',
+      '/p/src/claude/a.ts',
+      '/p/docs/CLAUDE.md.bak',
+      '/p/src/mcp.json',
+      '/p/src/.mcp.json.bak',
+    ]) {
       expect(editDecision(subagent(path), '/p').block, path).toBe(false)
     }
   })
