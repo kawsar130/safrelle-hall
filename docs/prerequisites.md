@@ -291,7 +291,8 @@ Some of these exist now (ticked). The others are not created yet.
 - [ ] `.claude/rules/` and `.claude/skills/`
 - [ ] `.mcp.json` for project MCP servers
 - [x] `.gitignore` entries: `node_modules`, `dist`, `test-results`, `.parallax`, `.claude/worktrees/`, `.superpowers/`, `docs/references/moodboard/reels/`
-- [ ] `docs/budgets.md` (the budgets are in `docs/budgets.json`) and `docs/quality-rubric.md`
+- [ ] `docs/budgets.md` (the budgets are in `docs/budgets.json`)
+- [x] `docs/quality-rubric.md`
 
 Things to know about this setup:
 

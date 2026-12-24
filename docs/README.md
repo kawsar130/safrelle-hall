@@ -16,6 +16,7 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [scene/store-layout.md](scene/store-layout.md) | Floor plan, zones, coordinates, human-scale numbers |
 | [scene/lighting.md](scene/lighting.md) | Store and inspection-stage lighting, material settings |
 | [targets/README.md](targets/README.md) | Screenshots each milestone must match |
+| [quality-rubric.md](quality-rubric.md) | How screenshots of the olive oil bottle are scored: the views, the criteria, the blockers, the pass rule and the report |
 | [budgets.json](budgets.json) | The limits the budget checks enforce: draw calls, triangles, frame time, download size |
 | [research/immersive-web-patterns.md](research/immersive-web-patterns.md) | Study of five immersive websites and what to borrow |
 | [research/2026-12-20-aaa-web-game-quality.md](research/2026-12-20-aaa-web-game-quality.md) | What AAA games do and what a browser can do, engine comparison, performance budgets, virality examples, and the recommended engine, roadmap and open decisions |
@@ -26,5 +27,6 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [plans/2026-12-20-inspection-stage-refinements.md](plans/2026-12-20-inspection-stage-refinements.md) | Second pass on the inspection stage: colour, label sharpness, layout, a closer view, drag hints, add-to-cart flight, a cart view, phone fit (not started) |
 | [plans/2026-12-23-production-workflow.md](plans/2026-12-23-production-workflow.md) | The production workflow: protected `main`, checks on every pull request, review, local guards, agent rules and releases (done) |
 | [plans/2026-12-24-real-bottle.md](plans/2026-12-24-real-bottle.md) | Phase 1B plan: the real bottle. A Blender model, real label artwork, the asset pipeline, the tone-mapper choice, the look review, the real-phone check and the owner's approval (not started) |
+| [plans/2026-12-24-real-bottle-review-notes.md](plans/2026-12-24-real-bottle-review-notes.md) | Notes from the Phase 1B build: the numbers from Task 1, rulings made during the build, the critic's reports and the phone results |
 
 Folders still to fill: `brand/assets/labels/` (the two olive oil labels are drawn; labels for the other nine products are still to draw), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).
