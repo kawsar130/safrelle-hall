@@ -1,0 +1,204 @@
+# Real bottle: review notes (Phase 1B)
+
+This file holds the notes for [the Real Bottle plan](2026-12-24-real-bottle.md): the numbers from Task 1, rulings made during the build, the look critic's reports and the phone results.
+
+## Known state
+
+Measured before any work on the real bottle, so that later tasks can be compared with it. The code at this commit was the same as `main`; only documents had uncommitted changes.
+
+| What | Desktop | Phone |
+| --- | --- | --- |
+| Date | 2026-12-24 | 2026-12-24 |
+| Commit | `1f77859` | `1f77859` |
+| Frame time | 16.67 ms | 16.67 ms |
+| Blank-page frame time | 16.70 ms | 16.70 ms |
+| Quality level | 0 | 0 |
+| Draw calls | 10 | 6 |
+| Triangles | 3420 | 2300 |
+
+The "Desktop" and "Phone" columns are the two browser test projects, both run on this Mac.
+
+`npm run build && npm run budgets` printed:
+
+- JavaScript (gzip): 237.5 KB of 500 KB
+- dist/ total (gzip): 509.9 KB of 2000 KB
+- Largest file: 0.83 MB of 25 MB (`dist/assets/index-B43q-tVN.js`)
+
+### How it was measured
+
+- Node `v24.18.0`, TypeScript `Version 7.1.2`.
+- Fast checks (format check, lint, type check, unit tests, guard): all passed. Unit tests: 228 passed in 20 files.
+- `npm run test:e2e` (both projects together): 63 passed, 27 skipped, 0 failed. "keeps a playable frame rate" passed on both projects, but this run does not print its numbers.
+- Second run, only the frame rate and render budget tests (the frame times, draw calls and triangles in the table come from this run): 4 passed, 0 skipped, 0 failed.
+- `npx playwright test e2e/visual.spec.ts --grep @visual`: 12 passed, 0 skipped, 0 failed (10 baseline pictures and 2 tone preview tests).
+- State of the Mac: charger in. Chrome was closed, but three idle windowless Chrome processes started by other tools were left running.
+- Load average (`uptime`) just before `npm run test:e2e`: 13.05, 5.49, 3.19. This is high. The cause was not checked; `npm ci` and the unit tests had run about a minute before, which is the likely reason. Every test still passed in that run, the frame-rate test too.
+- Load average just before the second run (the one in the table): 1.97, 3.81, 2.96.
+- Other work on this Mac at the same time: the look critic agent (see the next section) was reading the ten baseline pictures while `npm ci` ran, and it had finished before the browser tests started. No agent of this project worked during the browser tests or the screenshot comparison.
+
+## Look review of the stand-in: proof that the rubric can fail
+
+Date: 2026-12-24. Task 2 Step 2 of [the plan](2026-12-24-real-bottle.md). The `look-critic` agent was given the ten stand-in baselines in `e2e/baselines/` and [the rubric](../quality-rubric.md), and nothing else. The plan expects the stand-in to fail, at least on criteria 1 and 8. It failed: criterion 1 got 3, criterion 8 got 2, and the average is 3.8. So the rubric is not too soft, and its wording was not changed because of this run. (One sentence was made clearer later; see the end of this section.)
+
+When this review ran, the agent file `.claude/agents/look-critic.md` still said that the rubric does not exist yet. The critic was told in its task that this sentence is out of date, and it used the rubric. The sentence was removed from the agent file afterwards, in the same commit as this report.
+
+The critic's report follows, whole. Only the heading levels were changed, so that it fits into this file.
+
+### Look review: inspection stage, ten baseline screenshots
+
+**Did I build any of this?** No. I built no part of what I was shown, and I changed nothing in the project. A few enlarged crops are in my scratchpad folder.
+
+**Scored with:** `docs/quality-rubric.md`, then the brand bible, `docs/scene/lighting.md`, the catalog, `docs/decisions.md` and the Phase 1B plan.
+
+**What the pictures show:** the stand-in bottle, not the real Blender bottle (`docs/targets/README.md`, "Regression baselines"). A low result is expected. It measures the stand-in and is not a verdict on the Phase 1B work.
+
+**Missing views:** `turned` and `plain-glass`. This affects criteria 5 and 9. I looked at all ten pictures. The colours below are single pixels read from the image files, after lighting and tone mapping, so they are not the material settings.
+
+### Criteria
+
+#### 1. Glass reads as glass: 3/10
+
+- **Judged on:** `front-early`, `side`, `back`, `closer`.
+- **Matches:** There is a warm line on the left edge and a thin cool line on the right edge. The neck looks hollow and see-through. No face is white or grey.
+- **Does not match:**
+  - The body is one flat sheet of green. All five points I sampled on the `side` face, from top to bottom and left to right, are exactly `#9AA54A`. `lighting.md`, "Materials that sell luxury", asks for `transmission` 1, `ior` 1.5 and low roughness; none of that can be seen on the flat faces.
+  - There is no thick clear base. The oil runs almost to the floor, with only a dark green line about 6 px high under it. The catalog asks for "slight thickness at the base".
+  - The catalog asks for "dark green tinted glass". The body reads as light lime green.
+  - No highlight flows along the shoulder. It stops at a hard seam.
+- **Best change:** Give the glass real wall thickness and a clear, thick base, with a soft gradient reflection running down the faces.
+
+#### 2. Oil reads as a liquid inside: 4/10
+
+- **Judged on:** `front-early`, `front-late`, `side`.
+- **Matches:** The two variants are clearly different: `#9AA54A` for Early and `#D0A748` for Late on desktop, against `#8FA02A` and `#C9A227` in the catalog's `variants[].colors`. The hues are right, but paler than the catalog on desktop. The phone is closer for Early (`#818E32`).
+- **Does not match:**
+  - There is no believable fill line. The colour stops at the join between the shoulder and the neck, so it looks like a painted part and not a liquid surface.
+  - The oil has no depth, no darker edges from thickness and no bending of light. It reads as a solid block.
+  - On desktop it reaches almost to the outline, so it seems to be on the glass and not inside it.
+- **Best change:** Inset the oil behind a visible glass wall and end it in a level surface with a thin bright line at the shoulders.
+
+#### 3. Label paper: 4/10
+
+- **Judged on:** `closer`, `closer-phone`.
+- **Matches:** The paper is matt, with no shine. It sits straight and covers the front face.
+- **Does not match:**
+  - No grain. A full row of 250 pixels across the paper in `closer` is one single colour. The brand bible asks for "slightly textured", and `lighting.md` for a "normal map with fine paper grain".
+  - The colour is peach-pink, `#F0DCC9`, not Parchment `#F4EEE2`.
+  - The label is a flat card. It does not follow the glass round the corners (Phase 1B plan, choice 2: it wraps 4 mm into each front corner). In `closer-phone` its edges stick out past the oil and it seems to float.
+- **Best change:** Add the paper grain and wrap the label into the corners. Correcting the pink cast comes next.
+
+#### 4. Label print: 4/10
+
+- **Judged on:** `closer`, `front-late`.
+- **Matches:** Nothing is clipped. All the text can be read in `closer`. The band is right in both variants: olive `#5B641D` (brand value `#5B6B2F`) and brass `#B48547` (brand value `#B08D57`), both allowing for the lighting. The order of the content follows the label system.
+- **Does not match:**
+  - The serif is not Cormorant Garamond (brand bible, "Typography"). It is a heavier, wider fallback that looks like Georgia. The page's own panel title shows the right font next to it, so the difference is easy to see.
+  - The small text looks like Helvetica or Arial, not Inter.
+  - "Koroneiki" is so wide that it almost touches the frame.
+  - The bottle number is missing. The brand bible's finish for olive oil is "Brass foil, numbered bottle".
+  - The print is slightly soft in `closer`.
+- **Best change:** Use the label art with its text converted to shapes in the brand fonts, and add the number line.
+
+#### 5. Foil: 2/10
+
+- **Judged on:** `closer` and `front-early` only. **The `turned` view is missing**, so the rubric's real test, whether the metal changes while the paper stays the same, could not be made. This score is provisional.
+- **Matches:** The wordmark, short rule and frame are in a brass colour close to `#B08D57`.
+- **Does not match:** They look like flat tan ink, with no highlight or change of brightness. `lighting.md` asks for a "metalness map, low roughness". The number is missing, so one of the three foil parts is not there.
+- **Best change:** Add a metal mask for the wordmark, frame and number, then take the `turned` picture.
+
+#### 6. Cap: 5/10
+
+- **Judged on:** `front-early`, `front-early-phone`.
+- **Matches:** It reads as metal, with clear bright and dark vertical bands. It is not yellow paint. The middle is about `#BB914D`, near Aged Brass `#B08D57`.
+- **Does not match:**
+  - There are no grip grooves at any distance, and the rubric asks for them at normal distance.
+  - No brushed grain. The catalog says "Brushed brass screw cap".
+  - The left third is strong orange (`#CA7213` at one point), so it leans to copper.
+  - It is a plain cylinder with hard edges.
+- **Best change:** Add the grip grooves and a small rounded edge. They will also break up the orange band.
+
+#### 7. Light and framing: 7/10
+
+- **Judged on:** `front-early`, `front-early-phone`.
+- **Matches:**
+  - The bottle measures about 63% of the stage height on desktop (target 62%) and about 87% on the phone (target 84%). Both are close.
+  - Warm light comes from the left and a thin cool rim shows on the right.
+  - The background is a soft gradient in the category's olive colour, and the shadow is soft.
+- **Does not match:**
+  - The key light can be seen on the cap and the edge only. The body and the label are evenly lit, so there is no feeling of light from the _upper_ left.
+  - On desktop the shadow is a wide, faint oval with no darker line where the bottle touches the floor, so the bottle floats slightly. On the phone the shadow almost disappears into the dark background.
+- **Best change:** Make the shadow smaller and darker at the contact line. After that, let the key light fall off across the body.
+
+#### 8. Shape: 2/10
+
+- **Judged on:** `front-early`, `side`, `closer`.
+- **Matches:** The tall square body is believable for 500 ml, and the vertical corners are rounded. I see no facets in `closer`, but that view shows no strong curves. The pictures show no broken pixels where the label meets the glass; flicker itself cannot be judged from still pictures.
+- **Does not match:**
+  - The shoulders are a straight-sided, sloping cone, not rounded. The Phase 1B plan asks for "shoulders that curve softly into a short round neck".
+  - The shoulder's lower corners stick out past the body, with a dark gap under them.
+  - The neck is wider than the top of the shoulder and overhangs it. The parts look stacked, not made as one piece.
+- **Best change:** Replace it with one continuous bottle shape with curved shoulders, as Task 6 plans.
+
+#### 9. Phone: 5/10
+
+- **Judged on:** `front-early-phone`, `closer-phone`. **The `plain-glass` view is missing**, so the cheaper glass was not judged as its own view. This score is provisional.
+- **Matches:** It reads at once as a bottle of olive oil. The glass is a little better than on desktop: a darker wall shows round the oil and a dark base shows under it. The framing is good and the main text is clear.
+- **Does not match:** The oil is still a flat block, and the stepped shoulder is just as visible. In `closer-phone` the label looks like a card in front of the bottle. "CRETE, GREECE" and "Cold-pressed in October" can hardly be read there; `docs/decisions.md` (2026-12-20, the closer view row) already accepts this.
+- **Best change:** The new bottle shape with the oil set inside the glass.
+
+#### 10. Photograph test: 2/10
+
+- **Judged on:** `front-early`.
+- **Matches:** The composition, the background and the calm mood suit a product picture.
+- **Does not match:** At a glance it is clearly computer-made: flat body colour, cone shoulder, overlapping parts, flat label. The research's Phase 1 row asks for "One product you would believe is a photo".
+- **Best change:** The real bottle shape, with glass and oil that show depth.
+
+### Blockers
+
+**None found.**
+
+| Blocker | Result |
+| --- | --- |
+| Colour in neither document | Not a blocker, by my judgement. The paper shows as `#F0DCC9`, but the label file uses Parchment `#F4EEE2`, so I read the pink as the effect of the light and tone mapping. A stricter reader could disagree. The cap's orange is the same case |
+| Saffron in the 3D scene | None. The orange on the cap is a warm reflection. The saffron "Add to cart" button is page interface, which the brand bible allows |
+| Text unreadable in `closer` | None on desktop. I applied this to `closer` as written, not to `closer-phone`, where two small lines nearly fail. The rubric does not say whether the phone view counts |
+| Maker's credit | None |
+| Part missing or see-through | None of the four main parts is missing. The bottle number is absent; I counted that under criteria 4 and 5 |
+
+### Scores
+
+| # | Criterion | Score |
+| --- | --- | --- |
+| 1 | Glass reads as glass | 3 |
+| 2 | Oil reads as a liquid inside | 4 |
+| 3 | Label paper | 4 |
+| 4 | Label print | 4 |
+| 5 | Foil (provisional, no `turned`) | 2 |
+| 6 | Cap | 5 |
+| 7 | Light and framing | 7 |
+| 8 | Shape | 2 |
+| 9 | Phone (provisional, no `plain-glass`) | 5 |
+| 10 | Photograph test | 2 |
+
+**Average: 3.8** (38 out of 100)
+
+| Pass rule | Needed | Result |
+| --- | --- | --- |
+| Blockers | None | None: met |
+| Every criterion | 7 or more | Only criterion 7 reaches 7: not met |
+| Average | 8 or more | 3.8: not met |
+
+The two missing views do not change the result: even with 10 for criteria 5 and 9, the average would be 5.1 and seven other criteria would still be under 7.
+
+**The single most useful change overall:** the real bottle shape, with curved shoulders, a glass wall, a thick clear base and the oil set inside. It would raise criteria 1, 2, 8, 9 and 10 together.
+
+**Result: FAIL**
+
+### What the lead takes from this review
+
+These are notes for later tasks. The review did not lead to a softer rubric. One sentence of it was made clearer afterwards, as the second point says.
+
+- The rubric's blocker "text that cannot be read in `closer`" names the desktop view only. The critic applied it to `closer` and not to `closer-phone`. Ruling Q8 of plan 1A already accepts that the smallest print is too small on a phone, so this reading agrees with the plan.
+- Criterion 1 said "the thick base is clear glass". "Clear" was meant as see-through, not as without tint: the catalog asks for dark green tinted glass. The owner asked the lead to decide, and on 2026-12-24 the sentence became "the thick base is see-through glass, in the glass's own tint". The standard is the same. The owner chooses the tint at gate G4.
+- The critic read the pink cast on the paper as an effect of the light and the tone mapper, not as a wrong colour. Tasks 9 and 10 measure the paper colour under both tone mappers.
+- The agent file `.claude/agents/look-critic.md` asked for a score for each screenshot, while the rubric scores each criterion. On the same day, also by the owner's wish, its last paragraph was changed to ask for the rubric's form of report.
