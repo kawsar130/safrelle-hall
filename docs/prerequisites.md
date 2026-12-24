@@ -123,7 +123,7 @@ Notes:
 | | Tool | For | On this Mac | Latest | Licence |
 | --- | --- | --- | --- | --- | --- |
 | [x] | **KTX-Software** (`ktx`) | KTX2 textures that stay compressed on the GPU | 4.4.2, installed 2026-12-24 | 4.4.2 | Apache-2.0 (unverified on a page) |
-| [ ] | **glTF Transform CLI** | Compress, resize, inspect and validate models | Missing | 4.5.1 | MIT |
+| [ ] | **glTF Transform** (library packages) | Make models small and check them | Not in the project yet. The owner approved it on 2026-12-24; [the Phase 1B plan](plans/2026-12-24-real-bottle.md), Task 6, adds it | 4.5.1 | MIT |
 | [x] | **resvg** | Turn label SVGs into PNGs from a script | 0.51.0, installed 2026-12-23 | 0.51.0 | MPL-2.0 |
 | [ ] | oxipng (optional) | Smaller PNGs without quality loss | Missing | 10.2.1 | MIT |
 | [ ] | ImageMagick (optional) | Batch image work | Missing | 7.1.2-38 | ImageMagick licence |
@@ -145,19 +145,15 @@ ktx --version
 
 Checked on 2026-12-24: the installer is signed by The Khronos Group and notarized by Apple. The owner installed it. `ktx --version` prints `v4.4.2`, the command is at `/usr/local/bin/ktx`, and it turned a test PNG into a valid KTX2 file with UASTC compression and mipmaps.
 
-glTF Transform's texture commands call `ktx` and need version 4.4.0 or later ([source](https://raw.githubusercontent.com/donmccurdy/glTF-Transform/main/packages/cli/src/transforms/toktx.ts)). The older `toktx` command is being removed; use `ktx create`.
+The texture commands of glTF Transform's command-line package call `ktx` and need version 4.4.0 or later ([source](https://raw.githubusercontent.com/donmccurdy/glTF-Transform/main/packages/cli/src/transforms/toktx.ts)). This project does not use that package: its build scripts call `ktx create` themselves. The older `toktx` command is being removed.
 
-**glTF Transform** is best added to the project when the app is scaffolded, so every agent uses the same version:
-
-```bash
-npm install --save-dev @gltf-transform/cli
-```
-
-Or for use anywhere on this Mac:
+**glTF Transform** is added to the project in Task 6 of [the Phase 1B plan](plans/2026-12-24-real-bottle.md), as three library packages with `meshoptimizer`, so every agent uses the same version. The owner approved this on 2026-12-24. The command-line package is not used: by its documentation, its one-step command joins meshes, which would break the part names.
 
 ```bash
-npm install --global @gltf-transform/cli
+npm install --save-dev --save-exact @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@1.3.0
 ```
+
+A trial in a folder outside the project on 2026-12-24 showed what this brings: 21 packages, about 27 MB. `@gltf-transform/functions` brings the image library `sharp` 0.35.6 (Apache-2.0) and the native library it uses, libvips (`@img/sharp-libvips-*` 1.3.5, LGPL-3.0-or-later), as ready-built files of about 18 MB with no install script. Nothing of them is sent to visitors.
 
 **resvg** and the optional tools:
 
@@ -350,5 +346,5 @@ When you approve, in this order. Each line is one command from the sections abov
 4. Krita or GIMP
 5. KTX-Software (done on 2026-12-24)
 6. resvg (done on 2026-12-23)
-7. Then, inside the project at scaffold time: the web packages, glTF Transform, Playwright's Chromium, the parallax-threejs `init`
+7. Then, inside the project at scaffold time: the web packages, Playwright's Chromium, the parallax-threejs `init`. glTF Transform is added later, in Task 6 of [the Phase 1B plan](plans/2026-12-24-real-bottle.md).
 8. A Blender server, only after the decision in section 6
