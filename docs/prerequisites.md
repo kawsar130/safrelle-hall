@@ -2,10 +2,10 @@
 
 As of 2026-12-20. Everything needed before implementation starts: software, packages, MCP servers and settings. All free. Most are open source; the few that are free but not open source are marked, and both kinds are allowed.
 
-- **Status** comes from read-only checks run on this Mac on 2026-12-20. Nothing was installed or changed.
+- **Status** comes from read-only checks run on this Mac on 2026-12-20. Nothing was installed or changed that day. The rows of Blender, Inkscape and resvg, and the free disk space, were checked again on 2026-12-23, and the row of KTX-Software on 2026-12-24.
 - **Latest versions and licences** come from the Homebrew, npm and PyPI public records and project pages opened that day. **Unverified** means the detail was not seen on an opened page.
 - `[x]` means installed. `[ ]` means missing or needs action.
-- **No install command here has been run.** Each one waits for your go-ahead.
+- **Four tools have been installed since the first check**, with the owner's go-ahead: Blender, Inkscape and resvg on 2026-12-23, and KTX-Software on 2026-12-24. Their rows give the installed version. No other install command here has been run; each one waits for your go-ahead.
 
 ## This Mac
 
@@ -14,7 +14,7 @@ As of 2026-12-20. Everything needed before implementation starts: software, pack
 | Model | Apple M3, 8 cores, Metal 4, built-in display 2560 × 1664 |
 | Memory | **8 GB** |
 | macOS | 27.3 |
-| Free disk space | About 50 GB |
+| Free disk space | About 41 GB (2026-12-23, after the installs) |
 | Homebrew | 7.0.19 at `/opt/homebrew` |
 | Xcode | 27.3, command-line tools present |
 
@@ -29,12 +29,12 @@ As of 2026-12-20. Everything needed before implementation starts: software, pack
 | Group | Installed | Missing |
 | --- | --- | --- |
 | Core tools | Homebrew, Node (see note), npm, pnpm, git, GitHub CLI, Python, uv, Deno, jq, ffmpeg, Claude Code | — |
-| 3D and 2D authoring | — | Blender, Inkscape, Krita or GIMP |
-| Asset pipeline | — | KTX-Software, glTF Transform, resvg |
+| 3D and 2D authoring | Blender, Inkscape | Krita or GIMP |
+| Asset pipeline | resvg, KTX-Software | glTF Transform |
 | Browsers | Chrome 159, Safari 27.3, Playwright's Chromium | Firefox (optional), Playwright WebKit (optional) |
 | MCP servers | Browser, DevTools and three.js tools (through the parallax-threejs plugin) | A Blender server (your decision) |
 
-Downloads needed for the required items: about 1 GB (Blender 360 MB, Inkscape 157 MB, Krita 392 MB, the rest small).
+Downloads still needed for the required items: about 400 MB (Krita 392 MB, the rest small). Blender and Inkscape are installed and take 953 MB and 658 MB on the disk.
 
 ## 1. Core tools
 
@@ -80,8 +80,8 @@ GitHub's free plan gives 10 GiB of LFS storage and 10 GiB of LFS bandwidth a mon
 
 | | Tool | For | On this Mac | Latest | Licence | Download |
 | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | **Blender** | Modelling, UVs, materials, light baking, glTF export | Missing | 5.3.1 stable; 5.2 is the LTS ([release list](https://projects.blender.org/blender/blender-developer-docs/raw/branch/main/docs/release_notes/index.md)) | GPL (unverified on a page) | 360 MB |
-| [ ] | **Inkscape** | Labels and logo; text to paths | Missing | 1.4.4 | GPL (unverified on a page) | 157 MB |
+| [x] | **Blender** | Modelling, UVs, materials, light baking, glTF export | 5.3.1, installed 2026-12-23 | 5.3.1 stable; 5.2 is the LTS ([release list](https://projects.blender.org/blender/blender-developer-docs/raw/branch/main/docs/release_notes/index.md)) | GPL (unverified on a page) | 360 MB |
+| [x] | **Inkscape** | Labels and logo; text to paths | 1.4.4, installed 2026-12-23 | 1.4.4 | GPL (unverified on a page) | 157 MB |
 | [ ] | **Krita** *or* GIMP | Texture painting and clean-up | Both missing | Krita 5.3.5; GIMP 3.2.8 | GPL v3 ([Krita](https://krita.org/en/about/license/)) | 392 MB / 186 MB |
 
 ```bash
@@ -108,6 +108,8 @@ Check Blender after install:
 /Applications/Blender.app/Contents/MacOS/Blender --version
 ```
 
+Checked on 2026-12-23: Blender 5.3.1 runs without its window, its Python is 3.13, the glTF exporter is present, and Cycles lists the Metal and CPU devices. Inkscape and resvg each turned a test SVG into a PNG. Homebrew also put the commands `blender` and `inkscape` on the path.
+
 Notes:
 
 - The Homebrew cask always installs the newest stable Blender ([cask](https://formulae.brew.sh/api/cask/blender.json)). Record the exact version in the bake scripts so bakes can be repeated.
@@ -120,14 +122,14 @@ Notes:
 
 | | Tool | For | On this Mac | Latest | Licence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | **KTX-Software** (`ktx`) | KTX2 textures that stay compressed on the GPU | Missing | 4.4.2 | Apache-2.0 (unverified on a page) |
+| [x] | **KTX-Software** (`ktx`) | KTX2 textures that stay compressed on the GPU | 4.4.2, installed 2026-12-24 | 4.4.2 | Apache-2.0 (unverified on a page) |
 | [ ] | **glTF Transform CLI** | Compress, resize, inspect and validate models | Missing | 4.5.1 | MIT |
-| [ ] | **resvg** | Turn label SVGs into PNGs from a script | Missing | 0.51.0 | MPL-2.0 |
+| [x] | **resvg** | Turn label SVGs into PNGs from a script | 0.51.0, installed 2026-12-23 | 0.51.0 | MPL-2.0 |
 | [ ] | oxipng (optional) | Smaller PNGs without quality loss | Missing | 10.2.1 | MIT |
 | [ ] | ImageMagick (optional) | Batch image work | Missing | 7.1.2-38 | ImageMagick licence |
 | [ ] | OpenImageIO (optional) | Shrink HDR and EXR environment maps | Missing | 3.2.3.0 | Apache-2.0 |
 
-**KTX-Software has no Homebrew package.** It comes as a signed installer from the Khronos GitHub releases (6.5 MB). The link was checked and exists. This is a download and an admin install, so it needs your approval:
+**KTX-Software has no Homebrew package.** It comes as a signed installer from the Khronos GitHub releases (6.5 MB). The link was checked and exists. This is a download and an admin install, so the owner ran it, on 2026-12-24, with these two commands:
 
 ```bash
 curl -L -o ~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Darwin-arm64.pkg
@@ -140,6 +142,8 @@ sudo installer -pkg ~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg -target /
 ```bash
 ktx --version
 ```
+
+Checked on 2026-12-24: the installer is signed by The Khronos Group and notarized by Apple. The owner installed it. `ktx --version` prints `v4.4.2`, the command is at `/usr/local/bin/ktx`, and it turned a test PNG into a valid KTX2 file with UASTC compression and mipmaps.
 
 glTF Transform's texture commands call `ktx` and need version 4.4.0 or later ([source](https://raw.githubusercontent.com/donmccurdy/glTF-Transform/main/packages/cli/src/transforms/toktx.ts)). The older `toktx` command is being removed; use `ktx create`.
 
@@ -251,7 +255,7 @@ Two manual checks, once, in Chrome:
 | [x] | Chrome DevTools MCP | Performance traces, console, network | Provided by the plugin (pinned 1.6.0; latest 1.17.0) | BSD-3-Clause. **Sends usage statistics by default**; the plugin does not turn this off |
 | [x] | three.js devtools MCP | Scene tree, materials, draw calls, memory | Provided by the plugin (pinned 0.2.1; latest 0.5.0 needs Node 22.18+) | MIT |
 | [ ] | Spector (WebGL state capture) | Deep WebGL debugging | **Fails to connect.** Its one-time build was never run | Optional. Skip until needed. The build clones and compiles outside code inside the plugin folder, so it needs your approval |
-| [ ] | A Blender server | Let an agent drive Blender | Not installed. Needs Blender first | Your decision; see below |
+| [ ] | A Blender server | Let an agent drive Blender | Not installed. Blender itself is installed | Your decision; see below |
 
 Plugins present (synced from your claude.ai account): superpowers 7.1.0, parallax-threejs 0.4.12, and others. See the [workflow doc](research/2026-12-20-agentic-development-workflow.md) for which to use.
 
@@ -341,10 +345,10 @@ Keep a list of every outside asset with its source, licence and date, starting w
 When you approve, in this order. Each line is one command from the sections above.
 
 1. `nvm alias default 24` (no download)
-2. Blender
-3. Inkscape
+2. Blender (done on 2026-12-23)
+3. Inkscape (done on 2026-12-23)
 4. Krita or GIMP
-5. KTX-Software (download, then admin install)
-6. resvg
+5. KTX-Software (done on 2026-12-24)
+6. resvg (done on 2026-12-23)
 7. Then, inside the project at scaffold time: the web packages, glTF Transform, Playwright's Chromium, the parallax-threejs `init`
 8. A Blender server, only after the decision in section 6

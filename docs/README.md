@@ -24,6 +24,6 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [plans/2026-12-06-inspection-stage.md](plans/2026-12-06-inspection-stage.md) | Phase 1A plan: the inspection stage with a stand-in bottle (implemented, awaiting review and merge) |
 | [plans/2026-12-20-phase-1a-review-notes.md](plans/2026-12-20-phase-1a-review-notes.md) | What was ruled on during the Phase 1A build, what the owner still has to check, and what is left for later |
 | [plans/2026-12-20-inspection-stage-refinements.md](plans/2026-12-20-inspection-stage-refinements.md) | Second pass on the inspection stage: colour, label sharpness, layout, a closer view, drag hints, add-to-cart flight, a cart view, phone fit (not started) |
-| [plans/2026-12-23-production-workflow.md](plans/2026-12-23-production-workflow.md) | The production workflow: protected `main`, checks on every pull request, review, local guards, agent rules and releases (in progress) |
+| [plans/2026-12-23-production-workflow.md](plans/2026-12-23-production-workflow.md) | The production workflow: protected `main`, checks on every pull request, review, local guards, agent rules and releases (done) |
 
 Folders still to fill: `brand/assets/labels/` (the two olive oil labels are drawn; labels for the other nine products are still to draw), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).
