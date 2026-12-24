@@ -346,5 +346,5 @@ When you approve, in this order. Each line is one command from the sections abov
 4. Krita or GIMP
 5. KTX-Software (done on 2026-12-24)
 6. resvg (done on 2026-12-23)
-7. Then, inside the project at scaffold time: the web packages, Playwright's Chromium, the parallax-threejs `init` glTF Transform is added later, in Task 6 of [the Phase 1B plan](plans/2026-12-24-real-bottle.md).
+7. Then, inside the project at scaffold time: the web packages, Playwright's Chromium, the parallax-threejs `init`. glTF Transform is added later, in Task 6 of [the Phase 1B plan](plans/2026-12-24-real-bottle.md).
 8. A Blender server, only after the decision in section 6
