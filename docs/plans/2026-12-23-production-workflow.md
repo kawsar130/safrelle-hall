@@ -536,7 +536,7 @@ Accepted risks, for the owner to know:
 
 Still owed from Tasks 1 to 5:
 
-- A live check of the hooks in a fresh Claude Code session (the project's deny rules were seen to apply to the running session; the hooks themselves were tested by piping input into them).
+- Nothing more. The live check of the hooks was made in a fresh Claude Code session on 2026-12-24, with some parts not covered: the protection of a file from a subagent, the format on edit and the stop check were seen to work. What that check did not cover is listed in [the workflow guide](../workflow.md#agent-hooks).
 
 Notes carried into Tasks 6 to 8:
 
