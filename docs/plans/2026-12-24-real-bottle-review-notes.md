@@ -38,7 +38,7 @@ The "Desktop" and "Phone" columns are the two browser test projects, both run on
 
 ## Look review of the stand-in: proof that the rubric can fail
 
-Date: 2026-12-24. Task 2 Step 2 of [the plan](2026-12-24-real-bottle.md). The `look-critic` agent was given the ten stand-in baselines in `e2e/baselines/` and [the rubric](../quality-rubric.md), and nothing else. The plan expects the stand-in to fail, at least on criteria 1 and 8. It failed: criterion 1 got 3, criterion 8 got 2, and the average is 3.8. So the rubric is not too soft, and its wording was not changed.
+Date: 2026-12-24. Task 2 Step 2 of [the plan](2026-12-24-real-bottle.md). The `look-critic` agent was given the ten stand-in baselines in `e2e/baselines/` and [the rubric](../quality-rubric.md), and nothing else. The plan expects the stand-in to fail, at least on criteria 1 and 8. It failed: criterion 1 got 3, criterion 8 got 2, and the average is 3.8. So the rubric is not too soft, and its wording was not changed because of this run. (One sentence was made clearer later; see the end of this section.)
 
 When this review ran, the agent file `.claude/agents/look-critic.md` still said that the rubric does not exist yet. The critic was told in its task that this sentence is out of date, and it used the rubric. The sentence was removed from the agent file afterwards, in the same commit as this report.
 
@@ -196,8 +196,9 @@ The two missing views do not change the result: even with 10 for criteria 5 and 
 
 ### What the lead takes from this review
 
-These are notes for later tasks. Nothing in the rubric was changed.
+These are notes for later tasks. The review did not lead to a softer rubric. One sentence of it was made clearer afterwards, as the second point says.
 
 - The rubric's blocker "text that cannot be read in `closer`" names the desktop view only. The critic applied it to `closer` and not to `closer-phone`. Ruling Q8 of plan 1A already accepts that the smallest print is too small on a phone, so this reading agrees with the plan.
-- Criterion 1 says "the thick base is clear glass". Here "clear" means see-through, not without tint: the catalog asks for dark green tinted glass. The owner chooses the tint at gate G4.
+- Criterion 1 said "the thick base is clear glass". "Clear" was meant as see-through, not as without tint: the catalog asks for dark green tinted glass. The owner asked the lead to decide, and on 2026-12-24 the sentence became "the thick base is see-through glass, in the glass's own tint". The standard is the same. The owner chooses the tint at gate G4.
 - The critic read the pink cast on the paper as an effect of the light and the tone mapper, not as a wrong colour. Tasks 9 and 10 measure the paper colour under both tone mappers.
+- The agent file `.claude/agents/look-critic.md` asked for a score for each screenshot, while the rubric scores each criterion. On the same day, also by the owner's wish, its last paragraph was changed to ask for the rubric's form of report.

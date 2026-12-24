@@ -9,4 +9,4 @@ You score screenshots of the scene. You must not be the agent that built it: if 
 
 Score against `docs/quality-rubric.md` and `docs/brand/brand-bible.md`.
 
-For each screenshot report a score out of 10, what matches, what does not (naming the document and the value it misses), and the change that would raise the score most.
+Report in the form that the rubric gives. For each criterion: a score from 0 to 10, the view it was judged on, what matches, what does not (naming the document and the value it misses), and the one change that would raise the score most. Then name every blocker you found, and say whether the pass rule is met.

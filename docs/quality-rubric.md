@@ -21,7 +21,7 @@ Each gets a score from 0 to 10.
 
 | # | Criterion | What a 10 looks like | Where the values are |
 | --- | --- | --- | --- |
-| 1 | Glass reads as glass | Highlights flow along the shoulders and the vertical edges. The thick base is clear glass. No flat face is a white or grey sheet | [`docs/scene/lighting.md`](scene/lighting.md), "Materials that sell luxury" |
+| 1 | Glass reads as glass | Highlights flow along the shoulders and the vertical edges. The thick base is see-through glass, in the glass's own tint. No flat face is a white or grey sheet | [`docs/scene/lighting.md`](scene/lighting.md), "Materials that sell luxury" |
 | 2 | Oil reads as a liquid inside | Green-gold for Early Harvest, golden yellow for Late Harvest, clearly different. A level fill line at the shoulders. The oil sits inside the glass, not on it | `variants[].colors` in [the catalog](products/catalog.json) |
 | 3 | Label paper | Parchment, matt, with fine grain when close. It follows the glass and does not float | [Brand bible](brand/brand-bible.md), "Packaging and label system" |
 | 4 | Label print | Cormorant Garamond and Inter. Sharp in `closer`. Nothing clipped. The band is Olive on Early Harvest and Aged Brass on Late Harvest | [Brand bible](brand/brand-bible.md), "Typography" and the band table |
