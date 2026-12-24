@@ -8,7 +8,7 @@
 
 **Architecture:** Build scripts on this Mac make the assets. Inkscape, resvg and `ktx` turn the label artwork into KTX2 textures. A Blender script, run without Blender's window, builds the bottle and exports it as glTF. glTF Transform makes the model small. The finished files are committed under `src/assets/`, because the Linux computer that runs the GitHub checks has none of these tools; a small list of input hashes proves that the committed files are current. On the stage, three.js loads the model and the textures and puts its own materials on the four named parts. The stand-in bottle of plan 1A stays as the fallback when the model cannot load. The look is judged by a separate agent against a written rubric, then on real phones, then by the owner.
 
-**Tech Stack:** Blender 5.3.1 in background mode (Python 3.13), Inkscape 1.4.4, resvg 0.51.0, KTX-Software 4.4.2 (`ktx`), glTF Transform 4 (not installed; Task 6 asks first), three 0.187.0 with its own `GLTFLoader`, `KTX2Loader` and Meshopt decoder (all are inside the `three` package already), Node 24, Vitest, Playwright on the real GPU.
+**Tech Stack:** Blender 5.3.1 in background mode (Python 3.13), Inkscape 1.4.4, resvg 0.51.0, KTX-Software 4.4.2 (`ktx`), glTF Transform 4.5.1 with `meshoptimizer` 1.3.0 (the owner approved the install on 2026-12-24; Task 6 adds them to the project), three 0.187.0 with its own `GLTFLoader`, `KTX2Loader` and Meshopt decoder (all are inside the `three` package already), Node 24, Vitest, Playwright on the real GPU.
 
 **Spec:** [docs/README.md](../README.md) and the documents it lists, mainly [decisions.md](../decisions.md) (it wins when documents disagree), [workflow.md](../workflow.md), [brand-bible.md](../brand/brand-bible.md), [catalog.json](../products/catalog.json), [lighting.md](../scene/lighting.md), [targets/README.md](../targets/README.md), [budgets.json](../budgets.json), the "Out of Scope" section of [the Phase 1A plan](2026-12-06-inspection-stage.md), [the Phase 1A review notes](2026-12-20-phase-1a-review-notes.md), and sections 1.4, 1.5, 1.8 and 1.11 and the recommendations of [the game-quality research](../research/2026-12-20-aaa-web-game-quality.md).
 
@@ -43,7 +43,7 @@ These are mine. Change any of them before execution.
 | 3 | **The brand fonts are not installed on this Mac.** A script unpacks the font files that are already in `node_modules/@fontsource` into a work folder, and Inkscape is pointed at that folder | Tested on 2026-12-24: Inkscape drew the label with the right fonts this way. Nothing is downloaded, and the label uses the same font version as the page |
 | 4 | **The label file that the app and the textures use has its text converted to shapes** by Inkscape. A master file with real, editable text is kept beside it | A file with shapes looks the same in every program, with or without the fonts. It also fixes the stand-in's label, which showed fallback fonts |
 | 5 | **Built assets are committed** under `src/assets/`, with a list of the hashes of their inputs | The GitHub checks run on Linux without Blender, Inkscape or `ktx`. The hash list makes a check fail when a source changed and the asset was not rebuilt |
-| 6 | **glTF Transform is added as three library packages plus `meshoptimizer`**, not as the command-line package | The command-line package also installs a native image library that we do not need, and its one-step command merges meshes by default, which would break the four part names. Asked at Task 6 either way |
+| 6 | **glTF Transform is added as three library packages plus `meshoptimizer`**, not as the command-line package. The owner approved the install on 2026-12-24 | By its documentation, the command-line package's one-step command joins meshes by default, which would break the four part names (this was read, not tried: the package was not installed). A trial on 2026-12-24 showed that the three library packages also bring the native image library `sharp` (through `@gltf-transform/functions`), so that is not a reason to prefer them, as an earlier version of this plan said. `sharp` and its native library libvips (LGPL-3.0-or-later) are ready-built files with no install script, and nothing of them is sent to visitors |
 | 7 | **New limits for the hero asset** in `docs/budgets.json`: at most 30,000 triangles, 300 KB for the model, 300 KB for one texture, 2048 px on a texture's longest side, 900 KB for the model and all its textures together | From the research's starting budgets and from what is left of the 2,000 KB limit for the whole build (506 KB today, plus about 260 KB for the texture decoder). The existing limits are not raised |
 | 8 | **The stand-in bottle stays as the fallback** when the model file cannot load, and can be shown with `?model=standin` | It is already built and tested, and a broken download should not leave an empty stage |
 | 9 | **A small readout** with frame time, quality level and GPU name appears only with `?stats=1` | On a phone there are no developer tools. The owner can read real numbers during the phone check |
@@ -58,7 +58,7 @@ An agent never accepts a change of look. These are the points where the work wai
 | Gate | When | What the owner decides |
 | --- | --- | --- |
 | G1 | Task 4 | The label artwork, from flat pictures and from the stand-in bottle wearing it |
-| G2 | Task 6 | Adding the glTF Transform packages to the project (an install) |
+| G2 | Task 6 | Adding the glTF Transform packages to the project (an install). **Answered on 2026-12-24: yes**, for the four packages named in Task 6 |
 | G3 | Task 7 | The new asset limits in `docs/budgets.json` |
 | G4 | Task 10 | The tone mapper, then the glass tint |
 | G5 | Task 12 | The result of the phone check (the owner holds the phones) |
@@ -107,13 +107,13 @@ flowchart TD
 - Check the tools. Each command must print the version shown: `blender --version` (5.3.1), `inkscape --version` (1.4.4), `resvg --version` (0.51.0), `ktx --version` (v4.4.2). If one differs, stop and report it. `docs/prerequisites.md` may be out of date; the commands are the truth.
 - Krita and GIMP are not installed, and this plan does not need them.
 - This plan bakes nothing in Blender and renders nothing with Cycles. The scripts make shapes and one small noise picture, so the 8 GB of memory is not a limit here. Still: never run Blender and the browser tests at the same time.
-- Downloads and installs this plan causes: the glTF Transform packages from npm (Task 6, gate G2). Nothing else. If a step seems to need another tool, stop and ask.
+- Downloads and installs this plan causes: the glTF Transform packages from npm (Task 6; the owner said yes on 2026-12-24). Nothing else. If a step seems to need another tool, stop and ask.
 
 ## Global Constraints
 
 - Every Global Constraint of [the Phase 1A plan](2026-12-06-inspection-stage.md) and of [the refinement plan](2026-12-20-inspection-stage-refinements.md) still binds, with the three exceptions in the next point. The ones that matter most here: `three` and `@types/three` stay at 0.187.0 exactly; built-in materials only, no `ShaderMaterial`, no `onBeforeCompile`, no custom GLSL; only the glass uses `transmission`, and the liquid is an opaque physical material; product data only from `docs/products/catalog.json`; colours only from `PALETTE` or the CSS custom properties set from it; no runtime request to another host; no `Math.random` in `src/engine/` or `src/stage/`; 1 three.js unit is 1 metre.
 - Three exceptions to those older constraints, and no others:
-  1. **"No new npm dependency"** (refinement plan). Task 6 adds the glTF Transform packages as development dependencies, after gate G2. Nothing else is added.
+  1. **"No new npm dependency"** (refinement plan). Task 6 adds the four glTF Transform packages as development dependencies (gate G2, answered on 2026-12-24). Nothing else is added.
   2. **The fixed material numbers** (Phase 1A: glass `roughness` 0.03 and `thickness` 0.003, plain glass `roughness` 0.05, paper `roughness` 0.85). Tasks 9 and 10 may change the glass values that Task 9's table lists. The paper's 0.85 now comes from the finish texture, so the label material's own `roughness` is 1 while that texture is on. `transmission` 1, `ior` 1.5, the plain glass's `opacity` 0.3 and the brass's `metalness` 1 and `roughness` 0.35 stay.
   3. **"The stage does not change."** `createStage` changes only in these places: where it builds, updates and disposes the bottle (Task 8); where it reports stats, the render cost and the ready state (Tasks 3 and 8); and the exposure values and the contact shadow's size (Tasks 9 and 10).
 - Two older constraints are kept, and are read this way:
@@ -588,14 +588,14 @@ git commit -m "feat: build the label textures"
 **Files:**
 - Create: `tools/assets/blender/bottle_profile.py`, `tools/assets/blender/test_bottle_profile.py`, `tools/assets/blender/bottle_oil_square.py`, `tools/assets/model.mjs`, `tools/assets/model.test.mjs`
 - Create (by running the build): `src/assets/models/bottle-oil-square.glb`
-- Modify: `package.json` and `package-lock.json` (the new packages, after gate G2), `tools/assets/build.mjs`, `.gitignore` (add `__pycache__/`), `docs/prerequisites.md` (the glTF Transform row). `THIRD_PARTY_NOTICES.md` needs no change here: development tools have no row there
+- Modify: `package.json` and `package-lock.json` (the four new packages), `tools/assets/build.mjs`, `.gitignore` (add `__pycache__/`), `docs/prerequisites.md` (the glTF Transform row). `THIRD_PARTY_NOTICES.md` needs no change here: development tools have no row there
 
 **Interfaces:**
 - Consumes: the hero product's `size_mm` from the catalog.
 - Produces:
   - `src/assets/models/bottle-oil-square.glb`: one root node named `bottle-oil-square` with four child nodes named `glass`, `liquid`, `label`, `cap`. Each has one mesh and one material with the same name as the node. Base at y = 0, centred on x and z, +z is the front, 1 unit is 1 metre. Every node has no rotation, no translation and scale (1, 1, 1), so the positions stored in the file are real metres (see "Compression and scale" below).
   - `node tools/assets/build.mjs model` — runs the Python tests, runs Blender, makes the model small, writes the file.
-  - `loadModelFile(path: string): Promise<Document>` in `tools/assets/model.mjs` — opens a model file with the Meshopt extension registered. Task 7 uses it.
+  - `loadModelFile(path: string): Promise<Document>` in `tools/assets/model.mjs` — opens a model file with both extensions and the Meshopt decoder registered, as described below. Task 7 uses it.
   - In `bottle_profile.py`, all in millimetres: `rounded_square_ring(half, radius)` — the body's cross-section as 96 `(x, z)` points, the same pattern on each of the four sides; `shoulder_ring(height_mm)` — the 96 points of the cross-section at a height between 188 and 220; `label_strip()` — the label's cross-section as `(x, z, u)` points from left to right, where `u` runs from 0 to 1 by distance along the surface.
 
 The shape, in millimetres, with the base at y = 0:
@@ -622,24 +622,42 @@ Rules for the meshes:
 
 `bottle_oil_square.py` takes `--out`, `--height`, `--width` and `--depth` after `--`, starts from an empty scene (`bpy.ops.wm.read_factory_settings(use_empty=True)`), builds the meshes with `mesh.from_pydata`, and exports with these options, which were checked to exist in Blender 5.3.1 on 2026-12-24: `export_format='GLB'`, `use_selection=False`, `export_apply=True`, `export_yup=True`, `export_materials='EXPORT'`, `export_texcoords=True`, `export_normals=True`, `export_tangents=False`, `export_cameras=False`, `export_lights=False`, `export_animations=False`, `export_extras=False`.
 
-`model.mjs` then makes the model small with glTF Transform, in this order: remove duplicates (but keep things that differ only by name: the four materials are otherwise alike), prune while **keeping unused vertex attributes** (the materials in the file have no textures, so a default prune would delete the texture coordinates), weld, then Meshopt compression at the medium level. It does not join, flatten, simplify or instance anything.
+`model.mjs` then makes the model small with glTF Transform. It does not join, flatten, simplify or instance anything. The steps, in this order, were tried on 2026-12-24 with versions 4.5.1 and `meshoptimizer` 1.3.0, on a test model with the four part names and the real sizes:
 
-**Compression and scale.** Meshopt compression in glTF Transform normally stores positions as whole numbers and puts a scale and a translation on each part's node to undo that. For the glass the scale would be about 0.13. three.js multiplies the glass's `thickness` by the scale of its mesh, so a `thickness` of 0.003 would act like about 0.0004: almost no refraction and no tint. The size tests would still pass, because they measure in world space. So the model file must have scale (1, 1, 1) on the four part nodes. Step 2 finds out what the installed version really does, because this could not be checked before the install.
-
-- [ ] **Step 1: Gate G2 — ask the owner before installing.** Show the command and say what it adds: four development packages, pure JavaScript and WebAssembly, MIT licence, not shipped to visitors.
-
-```bash
-npm install --save-dev @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
+```js
+await doc.transform(
+  dedup({ keepUniqueNames: true }), // the default joins the four materials into one, named `glass`
+  prune({ keepAttributes: true }), // the default removes the texture coordinates, because no material has a texture
+  weld(),
+  reorder({ encoder: MeshoptEncoder, target: 'size' }),
+  quantize({ pattern: /^(?!POSITION)/ }), // normals and texture coordinates become whole numbers; positions stay floats
+)
+doc.createExtension(KHRMeshQuantization).setRequired(true)
+doc
+  .createExtension(EXTMeshoptCompression)
+  .setRequired(true)
+  .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE })
 ```
 
-The other way is `npm install --save-dev @gltf-transform/cli`, which also brings the command-line tool and a native image library. Install only what the owner chooses. If the owner chooses the command-line package, `model.mjs` still uses the library functions inside it, for the reasons in choice 6. After the install, read the installed version's type files for the exact function and option names; the tests below pin the result.
+`dedup`, `prune`, `weld`, `reorder` and `quantize` come from `@gltf-transform/functions`; the two extensions from `@gltf-transform/extensions`; `MeshoptEncoder` and `MeshoptDecoder` from `meshoptimizer` (wait for `MeshoptEncoder.ready` and `MeshoptDecoder.ready` first). The `NodeIO` that reads and writes registers both extensions and both dependencies: `registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])` and `registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder })`. Without the decoder, reading a compressed file throws.
 
-- [ ] **Step 2: Check what the compress step does to the nodes** (after G2, before any other work). In the work folder `.assets/`, write a throwaway script that makes a glTF Transform document with one node, one mesh and a few float positions inside a 0.058 × 0.275 × 0.058 box, runs the same steps that `model.mjs` will run, writes the file, reads it back, and prints the node's scale and translation and the position accessor's number type. Then:
-  - **If the scale is (1, 1, 1) and the translation is (0, 0, 0):** nothing more to do.
-  - **If not (the expected case):** find in the installed version's types how to keep positions as floats while still compressing (the quantisation options that the Meshopt step passes on, or a pattern that leaves `POSITION` out). Use it in `model.mjs`, and run the script again until it prints scale (1, 1, 1). Normals and texture coordinates may stay quantised.
-  - **If the installed version cannot leave positions alone:** stop and report to the lead. The fallback is named here so that nobody invents another: `takeParts` (Task 8) turns each part's positions into floats, applies the node's matrix to the geometry and resets the node to no translation and scale 1. In that case the test "stores the parts at real size" below is replaced by the stage test "the parts are not scaled" of Task 8, and the lead records the ruling in the review notes.
+**Compression and scale.** The library's one-call `meshopt()` function must not be used. It stores positions as whole numbers and puts a scale and a translation on each part's node to undo that. In the trial the glass node got scale 0.1375, and three 0.187.0 loaded it with that scale. three.js multiplies the glass's `thickness` by the scale of its mesh, so a `thickness` of 0.003 would act like about 0.0004: almost no refraction and no tint. The size tests would still pass, because they measure in world space. So the model file must have scale (1, 1, 1) on the four part nodes, and the steps above give that: positions stay floats, and three 0.187.0 loaded the result with scale 1, the four names, the four materials and the texture coordinates.
 
-  Write the result (which case, which option) in the review notes, and delete the script.
+What the trial measured, on a test model of 10,000 vertices: 433,840 bytes plain, 68,168 bytes with the steps above, and 47,120 bytes with `meshopt()`. Two runs gave the same bytes. The library does not write `KHR_mesh_quantization` by itself when positions stay floats (it looks only at the positions), which is why the steps add it by hand: normals and texture coordinates stored as whole numbers need it. Reading the file under Vitest's `jsdom` environment works.
+
+- [ ] **Step 1: Install the packages.** Gate G2 is answered: the owner said yes on 2026-12-24, for exactly these four packages at these versions. A newer version is a new question for the owner.
+
+```bash
+npm install --save-dev --save-exact @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@1.3.0
+```
+
+What this adds, measured in a trial folder on 2026-12-24: 21 packages and about 27 MB in `node_modules`. The four named packages are MIT. `@gltf-transform/functions` brings the image library `sharp` 0.35.6 (Apache-2.0) and the native library it uses, libvips (`@img/sharp-libvips-*` 1.3.5, **LGPL-3.0-or-later**), as ready-built files of about 18 MB with no install script. This plan never calls them, but importing `@gltf-transform/functions` loads them, also when `model.test.mjs` runs on GitHub's Linux computer; that was tried on macOS only. If the first run on GitHub fails for that reason, stop and report. None of it is sent to visitors, so the LGPL puts no duty on the site; the owner approved the install before this licence was known and was told of it on 2026-12-24. On GitHub's Linux computer `npm ci` fetches the Linux builds by itself. After the install, run `npm ci` once and `npm run test` to see that nothing else changed. If the install brings anything not named here, stop and tell the owner.
+
+- [ ] **Step 2: Confirm the steps on the installed packages** (before any other work). In the work folder `.assets/`, write a throwaway script that makes a glTF Transform document with one node, one mesh and a few float positions inside a 0.058 × 0.275 × 0.058 box, runs the steps given above, writes the file, reads it back, and prints the node's scale and translation and the position accessor's number type. Expected, as in the trial of 2026-12-24: scale (1, 1, 1), translation (0, 0, 0), positions as `Float32Array`, and both extension names in the file. Then:
+  - **If it prints that:** nothing more to do.
+  - **If it does not** (for example because a package version differs from the one tried): stop and report to the lead. The fallback is named here so that nobody invents another: `takeParts` (Task 8) turns each part's positions into floats, applies the node's matrix to the geometry and resets the node to no translation and scale 1. In that case the file holds whole-number positions and scaled nodes, so three things in the model test below change with it: the test "stores the parts at real size" is replaced by the stage test "the parts are not scaled" of Task 8; the `Float32Array` lines of "holds shapes only, compressed" are removed; and its list of extension names is set to what the file really holds. The lead records the ruling in the review notes.
+
+  Write the result (what the script printed) in the review notes, and delete the script.
 
 - [ ] **Step 3: Write the failing Python tests** (`tools/assets/blender/test_bottle_profile.py`, plain `unittest`, no Blender):
 
@@ -723,12 +741,14 @@ it('holds shapes only, compressed', () => {
   expect(root.listTextures()).toEqual([])
   expect(root.listAnimations()).toEqual([])
   expect(root.listCameras()).toEqual([])
-  // three 0.187.0 reads both names of the Meshopt extension; which one the installed glTF Transform writes was not checked.
-  expect(root.listExtensionsUsed().some((e) => e.extensionName.endsWith('_meshopt_compression'))).toBe(true)
+  // The names that glTF Transform 4.5.1 wrote in the trial of 2026-12-24. three 0.187.0 reads both.
+  expect(root.listExtensionsUsed().map((e) => e.extensionName).sort()).toEqual(['EXT_meshopt_compression', 'KHR_mesh_quantization'])
+  for (const name of ['glass', 'liquid', 'label', 'cap'])
+    expect(node(name).getMesh().listPrimitives()[0].getAttribute('POSITION').getArray()).toBeInstanceOf(Float32Array)
 })
 ```
 
-`cornerUv` rounds to two decimals, because compression stores coordinates as whole numbers.
+`cornerUv` reads a texture coordinate with the accessor's `getElement`, which gives 0 to 1, and rounds to two decimals, because compression stores coordinates as whole numbers. (`getMin` and `getMax` give the stored whole numbers, up to 65535; `getMaxNormalized` gives 0 to 1.)
 
 - [ ] **Step 5: Run to verify they fail** — Run: `python3 -B -m unittest discover -s tools/assets/blender -p 'test_*.py'` and `npx vitest run tools/assets/model.test.mjs` — Expected: both FAIL (module and file missing). The `-B` option stops Python from leaving `__pycache__` folders; `build.mjs` runs Python and Blender with `PYTHONDONTWRITEBYTECODE=1` for the same reason, and `.gitignore` gets `__pycache__/` in case one appears anyway.
 - [ ] **Step 6: Implement `bottle_profile.py`** — Run the Python tests — Expected: PASS.
@@ -858,7 +878,7 @@ git commit -m "feat: report and limit the built assets"
   - `type AssetLoaders = { loadModel(url: string): Promise<THREE.Group>; loadKtx2(url: string): Promise<THREE.CompressedTexture>; dispose(): void }`
   - `createAssetLoaders(renderer: THREE.WebGLRenderer): AssetLoaders` — a `KTX2Loader` after `detectSupport(renderer)`, and a `GLTFLoader` with `setMeshoptDecoder(MeshoptDecoder)` (from `three/addons/libs/meshopt_decoder.module.js`). `loadModel` resolves with the loaded scene. `dispose` disposes the `KTX2Loader`.
   - `PART_NAMES = ['glass', 'liquid', 'label', 'cap'] as const`, `type PartName = (typeof PART_NAMES)[number]`
-  - `takeParts(model: THREE.Group): Record<PartName, THREE.Mesh>` — throws `Error('The model has no part named "<name>"')`. The parts come out with scale (1, 1, 1), because the model file stores them that way (Task 6). Only if Task 6 Step 2 ended in its third case does `takeParts` also turn each part's positions into floats and apply the node's matrix to them.
+  - `takeParts(model: THREE.Group): Record<PartName, THREE.Mesh>` — throws `Error('The model has no part named "<name>"')`. The parts come out with scale (1, 1, 1), because the model file stores them that way (Task 6). Only if Task 6 Step 2 did not print the expected result, and the lead chose the fallback named there, does `takeParts` also turn each part's positions into floats and apply the node's matrix to them.
   - `type LabelSet = { color: THREE.Texture | null; orm: THREE.Texture | null }`
   - `applyLabelSet(label: THREE.MeshPhysicalMaterial, set: LabelSet, paperNormal: THREE.Texture | null): void` — with a colour texture: `map` is set and `color` is white; without: `map` is null and `color` is Parchment. With a finish texture: `metalnessMap` and `roughnessMap` are that texture, `metalness` 1, `roughness` 1; without: both maps null, `metalness` 0, `roughness` 0.85. With a paper grain: `normalMap` is set, repeating 4 × 9, `normalScale` 0.35.
   - `textureFormatName(format: number): string` — `'astc'`, `'bc7'`, `'etc2'`, `'dxt'`, `'pvrtc'` or `'rgba'` for the three.js format constants, otherwise the number as text.
