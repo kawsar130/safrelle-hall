@@ -171,8 +171,9 @@ export function checkoutRoots(folders, always = []) {
 }
 
 // Claude Code also loads instruction files from folders below the root, so the root entries in PROTECTED
-// are not enough: a CLAUDE.md or a .claude folder anywhere in the tree is part of the rulebook.
-const rulebookFiles = ['claude.md', 'claude.local.md']
+// are not enough: a CLAUDE.md or a .claude folder anywhere in the tree is part of the rulebook. A .mcp.json
+// below the root is treated the same way, because a session started in that folder may load it.
+const rulebookFiles = ['claude.md', 'claude.local.md', '.mcp.json']
 
 /** @param {string} lower a project-relative path with forward slashes, in lower case */
 function isRulebook(lower) {

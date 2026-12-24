@@ -549,6 +549,38 @@ Notes carried into Tasks 6 to 8:
 - **Task 7:** in the small pull request of Step 6, also remove the "not switched on yet" paragraph from `SECURITY.md` and update the Status section of `docs/workflow.md`. Consider adding `integration_id` for GitHub Actions to the required check in the ruleset, after reading the app id from the first real run.
 - **Task 8:** move the "Unreleased" entries under `0.1.0` and leave a fresh empty "Unreleased" heading. For the tag and the release, follow the commands in [the workflow guide](../workflow.md#how-to-release) (an annotated tag and `--verify-tag`), and check the release notes file with the guard first.
 
+## Closed on 2026-12-24: the small points and ideas left from the reviews
+
+The reviews of this plan left a list of small points and ideas, in the first pull request and in the lead session's notes. On 2026-12-24 the owner asked that nothing stays open unless it is necessary or valid. Each point is now done, dropped, or was already an accepted risk in the list above (for example, that the guard matches a listed word's exact spelling). The accepted risks stay as written.
+
+Done:
+
+- **The required check names its source.** The ruleset "Protect main" now holds `integration_id` 15368, the GitHub Actions app, read from real runs. A second app (a secret scanner) reports checks on this repository too, so the name `checks` alone was no longer enough.
+- **Release tags are protected.** The ruleset "Protect release tags", from `.github/rulesets/protect-release-tags.json`, stops a tag that starts with `v` from being moved or deleted. Nobody can bypass it.
+- **The rulebook names the protected guard files.** `CLAUDE.md` lists them since the first pull request.
+- **The lint step of the edit hook has a test.** It was added during the fix rounds of the first pull request.
+- **A `.mcp.json` below the top folder is part of the rulebook.** A subagent can no longer write one anywhere in the tree. Claude Code's documents name the file at the project's top folder only, but a session started in a subfolder may read one there, and such a file can start programs.
+
+Dropped, each with its reason:
+
+| Point | Why it is dropped |
+| --- | --- |
+| The guard prints a blocked file path even when the path itself holds a listed word | On the Mac, at a commit and at a push, the path is masked. Only the check of the whole tree prints it as it is, and that is the one the checks on GitHub run. They have no word list, and by then the file is already in the public repository, so the printed path tells nobody anything new |
+| The guard stops reading a commit message at git's scissors line, also in the middle of a line | It needs a message that holds that exact line by accident |
+| The guard also reads git's own `#` comment lines | At worst a clean message is refused once, and the refusal names the line |
+| Line numbers in the guard's report can shift with one git setting | Wording of a report only |
+| The install's error text is raw when the old hook path comes from an included settings file, and that refusal has no test | A rare setup; the install still refuses, which is the safe result |
+| A link to a file that does not exist yet, pointing into a protected folder, is not blocked | Making one needs a shell, and the accepted risks already say that a shell can change a protected file |
+| A file in a worktree, edited from the main folder, is not formatted by the hook | The format check on GitHub catches it |
+| The ignore lists and the title pattern each live in more than one file | They change rarely, and every change to them is reviewed |
+| Two branches of the hooks have no test | Rare paths: a marker whose commit is gone, a failed worktree listing |
+| The stop hook does not react to changes in settings files such as `package.json` | The checks on GitHub do |
+| Agents cannot read `.env.example` | The project has no such file |
+| The guard and hook scripts are not covered by the type check | They have unit tests, and the type check would need its own setup for them |
+| The install steps of the browser job have no time limit of their own | The whole job has a limit of 20 minutes and is not required |
+| A command that reports whether the guard is switched on | The hooks already warn when the installed copy differs. The risk "nothing confirms that the guard is switched on" stays accepted, as above |
+| A hook that reads every shell command and refuses forbidden ones, such as `--no-verify` | It can only match text. It would also refuse honest commands that merely mention such words, for example when a document about the rules is edited, and it is easy to get past. The rules in `CLAUDE.md`, the review of every diff and the rulesets on GitHub stay as the protection |
+
 ---
 
 ## Out of Scope
