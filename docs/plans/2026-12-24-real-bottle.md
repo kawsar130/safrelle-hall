@@ -704,7 +704,10 @@ it('has the four named parts under one named root', () => {
   }
 })
 it('is the size in the catalog, standing on y = 0', () => {
-  const { min, max } = getBounds(root.listScenes()[0])
+  // The glass and the cap only: the label stands 0.15 mm in front of the glass and has its own test.
+  const boxes = ['glass', 'cap'].map((name) => getBounds(node(name)))
+  const min = [0, 1, 2].map((i) => Math.min(...boxes.map((box) => box.min[i])))
+  const max = [0, 1, 2].map((i) => Math.max(...boxes.map((box) => box.max[i])))
   expect(min.map(mm)).toEqual([-size.width / 2, 0, -size.depth / 2])
   expect(max.map(mm)).toEqual([size.width / 2, size.height, size.depth / 2])
 })

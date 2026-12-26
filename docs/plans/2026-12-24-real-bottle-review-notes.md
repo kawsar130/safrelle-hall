@@ -213,3 +213,54 @@ These are notes for later tasks. The review did not lead to a softer rubric. One
 - `npm run assets:build -- labels` builds the labels of the hero product only. The plan said "every label in the catalog", but the catalog lists label files for ten products and only the olive oil has masters. When a second product gets masters, the build must be told to include it.
 - The build checks each master before it outlines it: the page size, the four groups and their order, the eight text ids, one of the six brand fonts with its weight and style on every line, and no picture, filter, gradient, link or style sheet. It then checks that every line of the outlined file sits where the master puts it, and that the foil and all text are inside the safe area. It does not check that a line uses the font the design means for it: two brand fonts swapped between two lines would pass. The owner's look at the pictures covers that.
 - `resvg --query-all` prints no warning when a font is not found; it leaves the text out. The build then reports "resvg drew no text for it; check its font-family".
+
+## The bottle model (Task 6)
+
+### The install (Step 1)
+
+On 2026-12-26 the four packages of gate G2 were installed with the plan's command: `@gltf-transform/core`, `@gltf-transform/extensions` and `@gltf-transform/functions` at 4.5.1, and `meshoptimizer` at 1.3.0, as development packages.
+
+- On this Mac it added 20 packages (139 installed, 119 before). The lock file got 46 new entries, because it also lists the builds of `sharp` for other computers; only the one for this Mac is installed here, and GitHub's Linux computer fetches its own.
+- Licences of everything added: MIT, Apache-2.0 (`sharp` 0.35.6), LGPL-3.0-or-later (the ready-built libvips, `@img/sharp-libvips-*` 1.3.5, as the plan says), ISC (`semver`) and 0BSD (`tslib`). None of the added packages has an install script.
+- `meshoptimizer` was already in `node_modules` at 1.1.1, brought by `@types/three`. The project now has 1.3.0 of its own, and `@types/three` keeps its 1.1.1 in its own folder. The app does not load either.
+- After a clean `npm ci`: 293 unit tests pass and the type check passes.
+
+### The trial of the steps (Step 2)
+
+A throwaway script made a box of 0.058 × 0.275 × 0.058 with float positions, ran the plan's steps (`dedup`, `prune`, `weld`, `reorder`, `quantize` without the positions, then the two extensions by hand), wrote the file and read it back. It printed:
+
+```
+scale [ 1, 1, 1 ] translation [ 0, 0, 0 ]
+POSITION Float32Array
+NORMAL Int16Array TEXCOORD_0 Uint16Array
+extensions [ 'EXT_meshopt_compression', 'KHR_mesh_quantization' ]
+required [ 'EXT_meshopt_compression', 'KHR_mesh_quantization' ]
+```
+
+This is what the plan expects, so the fallback of Step 2 is not needed. The script is deleted.
+
+### The built model
+
+| Part | Triangles |
+| --- | --- |
+| `glass` | 11,136 |
+| `liquid` | 4,800 |
+| `label` | 2 |
+| `cap` | 4,032 |
+| All four | 19,970 (limit 30,000) |
+
+The file `src/assets/models/bottle-oil-square.glb` is 223,512 bytes (limit 300 KB). Uncompressed it is 551,032 bytes. Three builds gave the same bytes.
+
+### One test of the plan was changed
+
+The plan's test "is the size in the catalog, standing on y = 0" took the bounds of the whole model and expected a depth of exactly 58 mm. The label stands 0.15 mm in front of the glass, so that could never pass. The lead ruled that the test measures the glass and the cap only; the label has its own test. The plan's text of the test is changed to match.
+
+### Notes for the look tasks (9 to 11)
+
+- Where a flat side meets a rounded corner, the curve of the surface changes at once. This is the shape of a square with corners of radius 6, not a crease, but glossy glass will show a line there, as on a real square bottle.
+- Seen on the corner, the dome of the shoulder is flatter near the neck than lower down. Three numbers in `tools/assets/blender/bottle_profile.py` set it: `TURN`, `RISE` and `REACH`.
+- The cap's bottom edge is a sharp right angle, as the shape table gives it. It may look hard under the stage lights.
+- The cap's underside is a closed disc at y = 251, and the neck passes through it. It may show through the glass inside the neck.
+- The cap's two flat ends use the same part of the texture space as its side. A picture on the cap would need new texture coordinates for the ends first.
+- The oil's top edge is cut by 1 mm and both edges of the cut are hard, although each turns less than 40°. The plan names the oil's top edge as hard, and this keeps the top flat.
+
