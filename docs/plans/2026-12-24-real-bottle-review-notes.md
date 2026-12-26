@@ -737,7 +737,7 @@ The critic scored the foil 5: at normal distance it read as pale tan ink and did
 
 On 2026-12-26 the owner chose to thicken the foil, and approved the new artwork from pictures: the frame is a 0.4 mm line (it was 0.2 mm), the rule under the wordmark is 0.35 mm, the wordmark is size 30 with a fine outline, and the bottle number is in Inter SemiBold at size 17. Nothing else on the label changed. The labels and their four textures were rebuilt; the label checks of the build pass. The textures grew a little: colour 111.9 KB and 109.4 KB, finish 11.8 KB each.
 
-One question to the owner is still open and changes nothing until it is answered: the key light's colour. The critic named a close call, not a blocker: on the cap's left side the warm key's reflection in the brass comes near to Saffron. The key stays at the design's 3000 K.
+One question to the owner was open then: the key light's colour. The critic named a close call, not a blocker: on the cap's left side the warm key's reflection in the brass comes near to Saffron. The key stayed at the design's 3000 K until the owner answered (see "The key light's colour" below).
 
 
 ### More changes before round 2
@@ -773,3 +773,177 @@ The plain glass got its own blown-out test, at the lower desktop quality and on 
 **Still not right.** A flat face turned about 25° or 65° is still dimmer near the shoulder: starting the gap in the fill higher brings the neck's bars back, more roughness changes little, and a material for the neck alone would cost a draw call and dim its edge lines too. With the top dragged fully away, the front face mirrors the fill's upper part and turns pale, as it did before this batch. The foil now changes when the bottle turns, and reads as brass rather than ink, but it stays lighter than Aged Brass at normal distance; moving the small bright box (`high`) toward the angle the label mirrors changed its figures by three points at most, so the light is as it was.
 
 **From the code review of this batch** (approved, no serious finding). The framing is on target in the front view; turned 45°, the stacked layout draws the bottle at 84.68%. The framing uses two fixed depths that suit these two bottles; a bottle of another shape needs its own. The oil's calm top is found on the committed model's flat top; a rebuilt model with a domed top would need the search checked again.
+
+### The key light's colour
+
+On 2026-12-26 the owner chose **about 3400 K** for the key light (`#FFC184`; it was 3000 K, `#FFB46B`), from side-by-side pictures of the same views at both values. Measured in those pictures, from 3000 K to 3400 K:
+
+| Place | 3000 K | About 3400 K |
+| --- | --- | --- |
+| Cap, left side | `#DE8837` | `#DE8E3E` |
+| Cap, middle | `#A77E3C` | `#A77E3C` |
+| Label paper | `#F1E5D6` | `#F1E6D7` |
+| Oil | `#8A9F26` | `#8A9F26` |
+
+The change is small. The cap's left side is a little less orange and still close to Saffron (`#E08A1E`); the paper and the oil do not change visibly. The second look review scored pictures taken at 3000 K.
+
+## Look review, round 2
+
+A new `look-critic` agent scored the ten views of the rubric on 2026-12-26, from the code of the commit "fix: frame the bottle as drawn and light the floor after look review round 1", with the heavier foil and with the key light still at 3000 K. It was a fresh agent. It was given only the ten pictures, the rubric and the brand bible, and it was told not to read the plans, the code, the tests or the git history. Its report follows whole, as it wrote it.
+
+Date: 2026-12-26. I built no part of what I was shown.
+
+**Result: not passed.** The average is 7.5 (8 is needed), and criterion 10, the photograph test, is at 6 (7 is needed). No blocker is present. One is a close call: the left quarter of the cap looks nearly Saffron.
+
+### Scores
+
+| # | Criterion | Score | Judged on |
+| --- | --- | --- | --- |
+| 1 | Glass reads as glass | 7 | `front-early`, `turned`, `closer` |
+| 2 | Oil reads as a liquid inside | 7 | `front-early`, `front-late`, `back` |
+| 3 | Label paper | 8 | `closer` |
+| 4 | Label print | 9 | `closer`, `front-early`, `front-late` |
+| 5 | Foil | 7 | `front-early` against `turned`, `closer` |
+| 6 | Cap | 7 | `front-early` |
+| 7 | Light and framing | 8 | `front-early`, `front-early-phone` |
+| 8 | Shape | 8 | `front-early`, `turned`, `closer` |
+| 9 | Phone | 8 | `front-early-phone`, `closer-phone`, `plain-glass` |
+| 10 | Photograph test | 6 | `front-early` |
+| | **Average** | **7.5** | |
+
+How I used the scale: 10 is what the rubric describes; 9 has only a trifling miss; 8 has small weaknesses you have to look for; 7 works, but a visitor may notice a weakness; 6 is close but not there.
+
+### Criteria one by one
+
+#### 1. Glass reads as glass: 7
+
+- **View:** `front-early`, `turned`, `closer`.
+- **Matches:** A warm line runs down the left shoulder and a cool white one down the right. A soft band of light crosses the front of the shoulder, and in `turned` it is quite convincing. Thin lines follow the vertical edges. In `closer` the dark gap between the oil and the outline reads as thick glass. No flat face is a white or grey sheet, in any view.
+- **Does not match:**
+  - The rubric asks for a thick base of "see-through glass, in the glass's own tint". On desktop it is an even dark green band: between x 900 and 984 it only moves from `#36440B` to `#384611`. On the floor in the same row, the shadow (`#1F2413`) and the glow (`#505B25`) lie on either side of it, and neither shows through. In `plain-glass` they do.
+  - The base's average, `#37450D`, is yellower and darker than the tint `#3F5A2C` in `docs/scene/lighting.md` (colour difference 11.7).
+  - The neck is one flat colour too (`#44560D`), crossed by ruler-straight lines, so it looks solid rather than empty.
+  - In `front-late` the neck and the base are strongly green, but the oil behind the same glass is not tinted at all. The green looks painted on where there is no oil.
+  - The left outline of the body is as light as the backdrop (lightness 40 to 42 against 40), so that edge nearly disappears.
+- **One change:** Let the base and the neck show what is behind them, slightly bent, as `plain-glass` already does.
+
+#### 2. Oil reads as a liquid inside: 7
+
+- **View:** `front-early`, `front-late`, `back`.
+- **Matches:** The colours are right: `#8BA026` against the catalog's `#8FA02A` for Early Harvest (difference 2.4), and `#C3A224` against `#C9A227` for Late Harvest (2.7). The two are clearly different (25.5). The fill line is level (its brightest row is y 303 from x 913 to 977) and sits at the shoulders. The oil sits inside the glass. Darker sides and lower corners give it some depth.
+- **Does not match:**
+  - It reads as a solid, glowing block more than a liquid. Nothing can be seen through it: `side` and `back` are the same picture to within 2 of 255, with no trace of the back of the label.
+  - The fill line (`#ACC716`, lightness 76 against 62 for the oil below it) and the oil's lower edge glow like thin light strips, at the same strength across the whole width.
+- **One change:** Let the eye go into the oil. The clearest sign would be the back of the label showing as a soft darker shape in `back`. Bring the two bright strips down by about half at the same time.
+
+#### 3. Label paper: 8
+
+- **View:** `closer`.
+- **Matches:** The paper is `#F1E5D6` against Parchment `#F4EEE2` (difference 3.9, from the warm light). It is matt, with no shine. A fine grain is there when close. The edge is crisp, with a hairline of shadow below and to the right, so the label sits on the glass and does not float.
+- **Does not match:** The brand bible asks for "slightly textured" paper. At normal size the grain is almost invisible (about 1 step of lightness either way). The paper is equally bright at all nine places I measured, from corner to corner (0.794 to 0.796), so no light seems to fall across it.
+- **One change:** Let the light fall off across the paper by 10 to 15%, from upper left to lower right. That would also bring out the grain.
+
+#### 4. Label print: 9
+
+- **View:** `closer`; the bands also in `front-early` and `front-late`.
+- **Matches:** Cormorant Garamond and Inter are used as the brand bible says. The print is sharp: the stem of the K goes from paper to ink within one or two pixels. Nothing is clipped. The band is `#5C6A24` on Early Harvest against Olive `#5B6B2F` (difference 4.8), and `#B78D50` on Late Harvest against Aged Brass `#B08D57` (5.1).
+- **Does not match:** "CRETE, GREECE" and "Cold-pressed in October" are pale: 2.3:1 and 2.4:1 against the paper. They can be read, but they are faint.
+- **One change:** Print those two lines in a darker ink.
+- **Not shown:** There is no closer view of the Late Harvest label. I judged only its band and its larger print, at normal distance.
+
+#### 5. Foil: 7
+
+- **View:** `front-early` against `turned`; `closer` for the material.
+- **Matches:** All three foil parts change while the paper does not. The darkest strokes of the wordmark go from 40% to 62% of the paper's brightness, and the number's from 53% to 66%. The frame is about a third less dark against the paper. The paper stays within 1%, and the black ink hardly moves. In `closer` the wordmark and the upper frame look like real gold foil.
+- **Does not match:**
+  - At normal distance the change is from brown ink to tan ink. It never catches the light, and it stays darker than the paper in both views, so a visitor would not call it metal.
+  - In `closer` the lower part of the frame turns dark brown. Its bottom line averages `#664F26`, far from Aged Brass `#B08D57` (difference 26.6).
+  - The speckle in the foil is closer to glitter than to a smooth stamp.
+- **One change:** Give the foil one clear glint that passes over the wordmark as the bottle turns, so that it is brighter than the paper at some angle.
+
+#### 6. Cap: 7
+
+- **View:** `front-early`. It looks the same in every view that shows the whole bottle.
+- **Matches:** It is plainly a metal, with strong light and dark bands, and never yellow paint. The grip grooves read at normal distance. The right three quarters are good brass, 4.7 to 11.0 from Aged Brass `#B08D57`.
+- **Does not match:**
+  - The left quarter is orange. It averages `#D68434`: 27.8 from Aged Brass, but only 11.1 from Saffron `#E08A1E`. It is as strong a colour as the oil, at the very top of the bottle, and it draws the eye away from the label.
+  - The catalog says "brushed brass". I see no brushing, only smooth metal between the grooves.
+  - The grooves are uneven in width, and some blur together.
+- **One change:** Make the key light's reflection on the cap paler, so that the left quarter stays brass.
+- **Not shown:** No picture shows the cap close up.
+
+#### 7. Light and framing: 8
+
+- **View:** `front-early`, `front-early-phone`.
+- **Matches:** The framing is exact. On desktop the bottle runs from y 172.5 to 730.5, which is 558 of 900 px, or 62.0%. On the phone it is 395.5 of 471 px, or 84.0%. The warm key shows on the left of the cap, neck and shoulder, and the cool rim on the right (`#E8F3F7`). The contact shadow is soft, with a dark core at the heel, so the bottle stands on something.
+- **Does not match:**
+  - The key can only be seen as thin lines. The front of the bottle is lit evenly, so the fill does not feel "low", as `docs/scene/lighting.md` asks.
+  - The shadow falls on the wrong side for a key from the upper left. The dark core shows at the left foot (about 17 steps darker than the backdrop), while the right foot has a bright patch (up to 9 steps lighter).
+- **One change:** Lighten the shadow at the left foot, and let it fall to the right, around the glow.
+
+#### 8. Shape: 8
+
+- **View:** `front-early` and `turned`; `closer` for the straight edges.
+- **Matches:** The shoulders are rounded and smooth, with no facets that I can find. The proportions are right: width to height is 0.21, the same as 58 × 275 mm. By a rough estimate from the picture, the oil comes to about 500 ml. The neck, ring and cap are in believable proportion.
+- **Does not match:**
+  - In `turned` the label's lower edge is a row of small steps with dark dashes under them (y 669 to 673). It can be seen at normal size, and it is the kind of edge that crawls when the bottle moves.
+  - The highlight on the right shoulder breaks into beads (near x 990 to 998, y 310 to 335 in `front-early`).
+- **One change:** Smooth the label's edge and its shadow line when the bottle is turned.
+- **Not shown:** `closer` frames the label, so it shows none of the shoulders. Still pictures cannot show flicker; I can only say that I see no broken pattern on the label.
+
+#### 9. Phone: 8
+
+- **View:** `front-early-phone`, `closer-phone`, `plain-glass`.
+- **Matches:** All three read at once as a glass bottle of oil. The neck and the base are see-through, and the shadow and the glow show through the base. The warm and cool lines hold the outline against the dark backdrop. The oil is close to the catalog (difference 5.5 for Early Harvest and 5.2 for Late Harvest), and the two are still clearly different (20.8).
+- **Does not match:**
+  - The oil has a hard, bright outline and rounded lower corners, so it looks a little like a block of jelly in a clear case.
+  - The left wall of the glass is brown (`#696A20` in `plain-glass`), while the right wall is green.
+  - There are a few stray light pixels on the neck (near x 196 to 198, y 89 in `front-early-phone`) and one in the base of `plain-glass` (x 943, y 717).
+- **One change:** Soften and darken the oil where it meets the glass, so that it no longer has an outline of its own.
+- **Note:** The smallest print cannot be read in `closer-phone`. A decision of 2026-12-20 accepts that, so I did not mark it down.
+
+#### 10. Photograph test: 6
+
+- **View:** `front-early`.
+- **Matches:** The composition, the backdrop, the shape, the shoulder highlight and the label's artwork are those of a good product picture. The paper and the print in `closer` could be a photograph.
+- **Does not match:** The research document asks for "one product you would believe is a photo". At a glance I see a good 3D render. The reasons are in the last section.
+- **One change:** Give the oil and the empty glass real depth, so that something can be seen through them. This would do more than any other single step.
+
+### Blockers
+
+| Blocker | Present? | What I found |
+| --- | --- | --- |
+| A label, cap or background colour outside the brand bible and the catalog | No | The background is an exact mix of Olive `#5B6B2F` and Charcoal `#1E1E1C` (never more than 0.2 off, on desktop and phone). The paper and the bands are within 6 of their documented colours in every desktop picture. The cap averages `#B88542`, a brass; its orange part is the key light's reflection, and light colours are exempt |
+| Saffron anywhere in the 3D scene | **No, but a close call** | The left quarter of the cap, x 912 to 927, y 173 to 227 in `front-early`, and the same place in every view that shows the whole bottle. 149 pixels (4.2% of the cap) are within 10 of Saffron `#E08A1E`; the closest is 6.7 away. On the phone it is 3.2% of the cap, and the closest is 5.7 away |
+| Text that cannot be read in `closer` | No | All eight lines can be read at normal size. The two palest are "CRETE, GREECE" (2.3:1) and "Cold-pressed in October" (2.4:1) |
+| A maker's credit anywhere | No | None in any of the ten pictures. The part of the phone page hidden behind the buy buttons is not shown |
+| A part missing, or see-through where it should be solid | No | The cap, neck, ring, body, oil and label are all there and solid where they should be |
+
+**Why I do not count the Saffron case as a blocker:** nothing in the scene is coloured Saffron. The orange is the warm key light reflected in brass, and the rest of the same cap is brass. But the rubric exempts light colours only in the first blocker, not in this one, and to the eye the patch is close to the "Add to cart" button. The owner should say which reading is meant. The result is "not passed" either way.
+
+### Pass rule
+
+| Condition | Met? |
+| --- | --- |
+| No blocker | Yes, with one close call |
+| Every criterion at 7 or more | No: criterion 10 is at 6 |
+| Average at 8 or more | No: 7.5 |
+
+**The pass rule is not met.** It needs 5 more points in total, at least one of them on criterion 10.
+
+### What most holds it back from looking like a photograph
+
+1. **The oil is a glowing block.** Nothing shows through it, and its top and bottom edges are lit like strips. A photograph of oil shows depth: bent edges behind it, and the back of the label.
+2. **The light does not fall across the front.** The label is equally bright from corner to corner. In a photograph with a soft key from the upper left, the far corner would be darker.
+3. **The empty glass is flat.** On desktop the neck and the base are single colours with nothing behind them. The highlights on the body are thin lines of almost constant width, so they look drawn.
+4. **The cap is orange while the paper beside it is nearly neutral.** A camera set for this light would show the whole cap as brass.
+5. **The floor gives mixed signals.** The dark side of the shadow is on the key's side, the glow is a separate soft patch, and the floor shows no reflection of the bottle.
+6. **Small edges give it away.** There are steps under the label in `turned`, and beads in the highlight on the right shoulder.
+
+### How I measured
+
+- I opened all ten pictures at full size and enlarged the details from cut-outs. I read pixel values from the picture files.
+- "Difference" between two colours is the distance in CIE Lab (the 1976 formula). About 2 can just be seen side by side; 10 is plainly different. "Lightness" and "steps" are its L value, from 0 to 100.
+- Contrast is the usual web ratio, taken from the darkest pixels of each line of print. Thin strokes therefore measure paler than their ink.
+- For the bottle's height I took the first and last rows that belong to the bottle, and counted partly covered rows as half. The phone's stage is 471 px tall.
+- When I looked up the phone rows in `docs/decisions.md`, two rows also mentioned an earlier look review and three of its scores. I set them aside; every score here comes from these pictures.

@@ -158,6 +158,14 @@ describe('inspection stage', () => {
         expect(key.at[1], key.name).toBeGreaterThan(0)
       }
     })
+    it("keeps the key warm: about 3400 K, the owner's choice, redder than green and green than blue", () => {
+      expect(KEY_WARM).toBe('#FFC184')
+      const [red, green, blue] = [1, 3, 5].map((at) => parseInt(KEY_WARM.slice(at, at + 2), 16))
+      expect(red).toBeGreaterThan(green)
+      expect(green).toBeGreaterThan(blue)
+      const rim = PANELS.find((panel) => panel.name === 'rim')!.colour
+      expect(parseInt(rim.slice(5, 7), 16), 'the rim is cool').toBeGreaterThanOrEqual(parseInt(rim.slice(1, 3), 16))
+    })
     it.each(['front', 'front-left'] as const)(
       'lights the %s face more from the warm key than from any other source but the fill',
       (face) => {

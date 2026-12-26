@@ -4,7 +4,7 @@ import { FILL_Y, fillShade, floorShade, softBox, softEdges, softStrip, type Shad
 export type Vec3 = [number, number, number]
 
 // Light colours of the environment panels; the direct rim shares the cool one.
-export const KEY_WARM = '#FFB46B' // about 3000 K
+export const KEY_WARM = '#FFC184' // about 3400 K, the owner's choice (decisions.md, 2026-12-26)
 export const RIM_COOL = '#E8F0FF'
 /** `along` is the direction of the panel's long side; default is straight up. */
 export type Panel = {
@@ -27,7 +27,7 @@ const KEY_FOOT_M = 1.1 // metres over which the key's lower end fades in
 
 // Unlit panels around the origin. Their reflections are the studio lights.
 export const PANELS: Panel[] = [
-  // Warm (3000 K) key, upper left: the main directional light. A long soft strip, 100° from the camera, that
+  // Warm (3400 K) key, upper left: the main directional light. A long soft strip, 100° from the camera, that
   // sweeps from the left up and back over the top: it lights the left side, gives the front a little of its
   // warmth and draws a gold line down the left of the neck, the shoulder and the body. Turned further to the
   // front it made the paper pink; further back it hardly lit the front. Its lower end, which reaches forward

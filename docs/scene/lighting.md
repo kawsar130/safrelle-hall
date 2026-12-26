@@ -25,7 +25,7 @@ The inspection stage is a separate lit "studio", following `reels/ciao-product-s
 | Setting | Value |
 | --- | --- |
 | Background | Soft gradient in the product's category colour (see the brand bible) |
-| Key light | Warm (3000 K) soft area light, upper left: the main directional light. It is the environment panel `key` alone (`#FFB46B` × 12, a soft strip of 0.5 × 4.2 m, 100° from the camera, its lower end faded). There is no direct key light: its mirror spot was a lone white pixel |
+| Key light | Warm (about 3400 K) soft area light, upper left: the main directional light. It is a little cooler than the store's 2700–3000 K; the owner chose it for this stage, see [decisions.md](../decisions.md). It is the environment panel `key` alone (`#FFC184` × 12, a soft strip of 0.5 × 4.2 m, 100° from the camera, its lower end faded). There is no direct key light: its mirror spot was a lone white pixel |
 | Label | Drawn after the glass, so that the glass does not show a blurred copy of it: its edge is crisp |
 | Rim light | Cool-neutral strip light behind, to outline glass edges: the environment panel `rim` (`#E8F0FF` × 4, a soft strip of 0.8 × 4 m behind to the right, 124° from the camera) and the direct `rim-light` × 1 |
 | Fill | Low, from the environment map: the panel `fill` (white × 3.4, 10 × 6 m in front). It is lit past 43° to 49° at the sides, but not at the neck's height there (dark from 0.2 to 0.95 m); high up, from 0.95 to 1.08 m, fading from 1.6 m to 35% at 2.3 m; and along one narrow strip just left of the camera. It is the weakest light per unit of area, but so large that it gives most of the light on the label |
