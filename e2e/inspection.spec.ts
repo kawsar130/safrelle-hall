@@ -783,3 +783,85 @@ test('a press on another control closes the cart and leaves focus there', async 
   }))
   expect(focus).toEqual({ badge: false, body: false })
 })
+
+test('the stats readout appears only when asked for', async ({ page }) => {
+  await page.goto('/?test=1')
+  await rendered(page)
+  await expect(page.getByTestId('stats-readout')).toHaveCount(0)
+  await page.goto('/?test=1&stats=1')
+  await rendered(page)
+  await expect(page.getByTestId('stats-readout')).toContainText('frame')
+})
+
+test('the stats readout covers no button', async ({ page }) => {
+  await page.goto('/?test=1&stats=1')
+  await rendered(page)
+  const readout = page.getByTestId('stats-readout')
+  await expect(readout).toContainText('frame')
+  const box = (await readout.boundingBox())!
+  const { width, height } = page.viewportSize()!
+  expect(box.x).toBe(8)
+  // The wide layout keeps the readout at the bottom left.
+  if (width >= 1024 && width >= height) {
+    expect(box.y + box.height).toBe(height - 8)
+    return
+  }
+  expect(box.y).toBe(8)
+  expect(box.y + box.height).toBeLessThan(height / 2)
+  const controls = [
+    page.locator('.top-right'),
+    page.locator('.zoom-button'),
+    page.getByRole('button', { name: 'Add to cart' }),
+  ]
+  for (const control of controls) {
+    const other = (await control.boundingBox())!
+    const apart =
+      box.x + box.width <= other.x ||
+      other.x + other.width <= box.x ||
+      box.y + box.height <= other.y ||
+      other.y + other.height <= box.y
+    expect(apart, `the readout lies over ${control}`).toBe(true)
+  }
+})
+
+test('reports the cost of one frame', async ({ page }) => {
+  test.skip(onGitHub, skippedOnGitHub)
+  await page.goto('/?test=1')
+  await rendered(page)
+  const ms = await page.evaluate(() => window.__stage!.measureRenderCost(60))
+  test.info().annotations.push({ type: 'renderMs', description: `${ms.toFixed(2)} ms per render` })
+  expect(ms).toBeGreaterThan(0)
+  expect(ms).toBeLessThan(budgets.frameMsMax)
+  expect(await page.evaluate(() => window.__stage!.stats().renderMs)).toBe(ms)
+})
+
+test('the cost of one frame stays out of the frame timing', async ({ page }) => {
+  test.skip(onGitHub, skippedOnGitHub)
+  await page.goto('/?test=1')
+  await rendered(page)
+  // Long enough for the average of the last 60 frames to hold steady frames only.
+  await page.waitForTimeout(2000)
+  const { before, after, blocked } = await page.evaluate(async () => {
+    const stage = window.__stage!
+    const before = stage.stats().frameMs
+    // Each render is held for 20 ms here, so that the blocked interval is far larger than the noise
+    // between frames on any GPU.
+    const renderer = window.__renderer__!
+    const render = renderer.render
+    renderer.render = (scene, camera) => {
+      const until = performance.now() + 20
+      while (performance.now() < until);
+      render.call(renderer, scene, camera)
+    }
+    const blocked = stage.measureRenderCost(30) * 30
+    renderer.render = render
+    for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
+    return { before, after: stage.stats().frameMs, blocked }
+  })
+  test.info().annotations.push({
+    type: 'frameMs',
+    description: `${before.toFixed(2)} before, ${after.toFixed(2)} after, ${blocked.toFixed(0)} ms blocked`,
+  })
+  // Counted as one of the 60 frames, the blocked interval would add blocked / 60 to the average.
+  expect(after - before).toBeLessThan(blocked / 60 / 2)
+})
