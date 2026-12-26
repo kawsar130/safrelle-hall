@@ -45,7 +45,16 @@ export const softBox =
 // rough metal that mirrors a broad patch) sees mostly the dark middle and reads as brass on the paper.
 export const FILL_Y = 0.3 // how high the panel's middle hangs, in metres
 const FILL_SIDES = [2.4, 3] as const // metres from the camera line, dark to full: about 43° to 49°
-const FILL_HIGH = [0.85, 1.35] as const // metres above the bottle's base, dark to full
+// The sides are dark between these heights (metres above the bottle's base), about 6° above level: the round
+// neck mirrors the sides there, and drew them as two streaks closing into a tube inside it. A flat face turned
+// about 25° or 65° mirrors some of these heights too and is a little dimmer near the shoulder there; starting
+// the gap higher brought the streaks back.
+const FILL_NECK_GAP = { from: 0.2, to: 0.95, inFade: 0.06, outFade: 0.1 }
+// The high part starts crisply and fades upward: the shoulder mirrors it as one highlight, bright where it
+// begins, like a soft box, and not as a wide cloud in the oil.
+const FILL_HIGH = [0.95, 1.08] as const // metres above the bottle's base, dark to full
+const FILL_HIGH_FADE = [1.6, 2.3] as const // metres above the bottle's base, over which it fades
+const FILL_HIGH_TOP = 0.35 // the share of its light left above that
 // A narrow upright strip just left of the camera line, brightest high up: the faces turned to the visitor
 // mirror its right half, so a soft sheen runs down them from the upper left. Metres; `level` is a share of
 // the fill's light, `from`, `full` and `until` are heights above the bottle's base, and the strip fades out
@@ -54,8 +63,10 @@ const FILL_SHEEN = { at: -0.09, half: 0.12, level: 0.8, from: -0.7, full: 0.3, u
 export const fillShade: Shade = (rightM, upM) => {
   const x = -rightM // the panel faces the bottle, so its own right is the visitor's left
   const height = upM + FILL_Y // above the bottle's base
-  const sides = smoothstep(...FILL_SIDES, Math.abs(x))
-  const high = smoothstep(...FILL_HIGH, height)
+  const { from: gapFrom, to: gapTo, inFade, outFade } = FILL_NECK_GAP
+  const gap = smoothstep(gapFrom, gapFrom + inFade, height) * (1 - smoothstep(gapTo - outFade, gapTo, height))
+  const sides = smoothstep(...FILL_SIDES, Math.abs(x)) * (1 - gap)
+  const high = smoothstep(...FILL_HIGH, height) * (1 - (1 - FILL_HIGH_TOP) * smoothstep(...FILL_HIGH_FADE, height))
   const { at, half, level, from, full, until, fadeOut } = FILL_SHEEN
   const across = 1 - smoothstep(0, half, Math.abs(x - at))
   const along = smoothstep(from, full, height) * (1 - smoothstep(until - fadeOut, until, height))

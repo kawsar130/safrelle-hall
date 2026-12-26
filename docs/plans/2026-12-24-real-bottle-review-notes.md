@@ -465,3 +465,268 @@ Light is `#3F5A2C` at 0.09 m, medium `#3F5A2C` at 0.03 m, dark `#2A3F1F` at 0.02
 ### Gate G4
 
 On 2026-12-26 the owner chose **Neutral and the medium tint**. No code changed for the choice: both were already in place. `?tone=agx` still shows AgX for comparison, at its exposure of 3.8. See [decisions.md](../decisions.md).
+
+## Look review, round 1
+
+The `look-critic` agent scored the ten views of the rubric on 2026-12-26, from the code of the commit "feat: set the tone mapper and the glass tint the owner chose". It was a fresh agent. It was given only the ten pictures, the rubric and the form of the report, and it was told not to read the plans, the code, the tests or the history. Its report follows whole; only the heading levels are changed to fit this file.
+
+Date: 2026-12-26. I built no part of what I was shown.
+
+**Result: not passed.** Average 6.6. No blocker, with one close call for the owner (see "Blockers").
+
+| # | Criterion | Score |
+| --- | --- | --- |
+| 1 | Glass reads as glass | 7 |
+| 2 | Oil reads as a liquid inside | 6 |
+| 3 | Label paper | 7 |
+| 4 | Label print | 8 |
+| 5 | Foil | 5 |
+| 6 | Cap | 7 |
+| 7 | Light and framing | 7 |
+| 8 | Shape | 8 |
+| 9 | Phone | 6 |
+| 10 | Photograph test | 5 |
+
+### How it was judged
+
+- From the ten pictures in the ten pictures it was given, against `docs/quality-rubric.md`. Values come from the brand bible, `docs/scene/lighting.md`, the catalog and `docs/decisions.md`.
+- Colours are pixel values read from the PNG files. "ΔE" is the CIEDE2000 colour difference; about 1 is just visible. "L*" is lightness, from 0 (black) to 100 (white). Positions are in the pixels of the picture named.
+- Two documents that the rubric names were outside my reading list: the Phase 1B plan (criterion 8) and the research page (criterion 10). I judged those two on the rubric's own words and the catalog's sizes.
+- The pictures have one pixel per screen point. `docs/decisions.md` (2026-12-20) says phones draw at up to 2 ×, so fine print and the cap's grooves should look better on a real phone than they do here.
+
+### Criteria
+
+#### 1. Glass reads as glass: 7
+
+**Views:** `front-early`, `turned`, `closer`.
+
+**Matches**
+- A warm highlight runs unbroken along the left shoulder and down the left edge (brightest `#FBC484`). A cool one sits on the right shoulder (`#F6F9FE`) and goes on as a thin line down the right edge.
+- The base has the same tint as the neck (`#36440E` and `#425309`), with a bright line along the heel.
+- No face is a white or grey sheet. The front face has only a faint pale veil on its left half (`#92A438` against `#8DA025` on the right).
+
+**Does not match**
+- The base reads as a solid dark green strip, not as the see-through glass the rubric asks for. It is one even colour, and nothing is seen bent through it.
+- In the neck, the pale reflection closes into a rectangle with a flat bottom (`front-early`, x 929 to 956, down to y 282). It looks like a test tube standing inside the neck.
+- On the shoulder there is a wide, milky arch with soft edges (`front-early`, y 303 to 330). It looks like a cloud in the oil, not a highlight on glass.
+- In `turned`, the left face shows no reflection at all below the shoulder.
+
+**The one change:** soften the inner edges of the `fill` panel's dark window (`docs/scene/lighting.md`, "Fill"), so that the neck shows open streaks and the shoulder gets a narrower, cleaner highlight. That both shapes come from this panel is my inference from the document; I did not look at the code.
+
+#### 2. Oil reads as a liquid inside: 6
+
+**Views:** `front-early`, `front-late`, `turned`, `back`, and the two phone fronts.
+
+**Matches**
+- Early Harvest is `#8A9D15`, ΔE 1.7 from the catalog's `#8FA02A`. Late Harvest is `#C4A013`, ΔE 1.6 from `#C9A227`.
+- The two are clearly different: ΔE 15.7 on desktop, 12.6 on the phone.
+- The fill line is level to within a pixel (y 296), at the shoulders.
+- A strip of glass wall at each side and the thick base below show that the oil is inside.
+
+**Does not match**
+- It reads as a solid block. Below the label it is one even colour (L* 61.2 to 61.7), with no glow and nothing seen through it.
+- The fill line is only a change of colour. There is no thin line of light where a liquid meets glass.
+- In `turned`, the left face goes mustard (`#848303`, ΔE 10 from the catalog's `#8FA02A`) and meets the green front face at a hard border. It looks like a block with one side painted another colour.
+- On the phone, Late Harvest is darker and greener: `#B49D18`, ΔE 5.2 from `#C9A227`.
+
+**The one change:** paint depth into the oil: deeper towards the edges and lower corners, lighter in the middle, the same hue on every face. The liquid is opaque by decision (`docs/decisions.md`, 2026-12-20), so the depth has to be imitated.
+
+#### 3. Label paper: 7
+
+**Views:** `closer`, `front-early`, `turned`.
+
+**Matches**
+- Close to Parchment `#F4EEE2`: `#F3E7D9` in the front views (ΔE 2.7, slightly pinker) and `#EFE8DC` in `turned` (ΔE 1.2).
+- Matt, with no shine. A faint diagonal grain shows when `closer` is enlarged.
+- It lies flat on the front face, and its perspective is right in `turned`.
+
+**Does not match**
+- In `closer` the label's edges are blurred. The step from paper to oil takes 4 to 5 pixels (0.7 to 0.9 mm on the label) and leaves a pale green halo, while the print beside it is sharp. In `plain-glass` and `closer-phone` the same edge is crisp, so the blur belongs to the main glass.
+- The paper has no visible thickness and casts no shadow on the glass.
+- It is lit perfectly evenly: L* 92.2 to 92.3 at all six places I measured in `closer`. With a key light at the upper left, that makes it look like a flat graphic.
+- At actual size the grain can hardly be seen.
+
+**The one change:** give the label a crisp cut edge with a thin, soft shadow on the glass.
+
+#### 4. Label print: 8
+
+**Views:** `closer`, `front-early`, `front-late`, `turned`.
+
+**Matches**
+- Cormorant Garamond and Inter, as the brand bible's "Typography" asks.
+- In `closer` every line is sharp and can be read. Nothing is clipped.
+- The band is `#5E6D23` on Early Harvest (ΔE 2.7 from Olive `#5B6B2F`) and `#BD9254` on Late Harvest (ΔE 3.1 from Aged Brass `#B08D57`).
+
+**Does not match**
+- At normal distance the thin strokes drop out. The bar of the "e" disappears, so the name reads "Koronciki" in `front-early` and `turned`, and the letters of the wordmark break up.
+- "CRETE, GREECE" and "Cold-pressed in October" are faint even in `closer`, at a contrast of about 2.2:1. They are in Stone `#8A857C`, which reaches only 3.2:1 on Parchment at full strength. The brand bible's palette gives fine print to Charcoal `#1E1E1C`, and its colour rules ask for 4.5:1 for body text on screens.
+
+**The one change:** keep the thin strokes at normal distance, with a slightly heavier weight or better filtering of the label texture, so that the name reads "Koroneiki" in `front-early`.
+
+#### 5. Foil: 5
+
+**Views:** `turned` against `front-early`; `closer`.
+
+**Matches**
+- In `closer` it looks like metal. Inside the wordmark the foil runs from dark bronze (`#826A47`) to light gold (`#CCB698`), and the bottom of the frame (`#8C7451`) is darker than the top (`#BEA17A`).
+
+**Does not match**
+- The rubric's own test fails: the foil does not get brighter or darker in `turned`. I measured how much light it takes away from the paper and allowed for the label being 6% narrower when turned. The frame is unchanged, the wordmark is about 6% weaker and the number about 5% stronger. The eye cannot see that.
+- The paper, which should stay the same, changes about as much as the foil does (ΔE 2.2).
+- At normal distance the foil is pale tan ink, not Aged Brass `#B08D57`: the wordmark's strongest pixels average `#D7C2A8`, at a contrast of 1.4:1 on the paper.
+
+**The one change:** make the foil clearly darker than the paper in `front-early`, and let it catch a light in `turned`. `docs/scene/lighting.md` already gives the `high` soft box part of this job.
+
+#### 6. Cap: 7
+
+**Views:** `front-early`, `turned`, `front-early-phone`.
+
+**Matches**
+- It is a metal at first sight, with strong bands from dark (`#5A4313`) to light (`#F3C479`). It is not yellow paint.
+- On average it is `#B48342`, ΔE 4.6 from Aged Brass `#B08D57`.
+- The grip grooves read at normal distance, on desktop and on the phone.
+
+**Does not match**
+- The ends of the grooves make two rows of dark dots (`front-early`, y 174 and y 206), like a perforated line. The grooves are uneven in width, like a barcode.
+- The left quarter is strongly orange (`#EA841C`), nearer to copper than to brass.
+- No brushing can be seen. The smooth bands above and below the grip look polished; the catalog says "Brushed brass screw cap".
+
+**The one change:** make the grooves wide enough to be drawn evenly at this size, and let them fade out at their ends, so that the dotted rows go away.
+
+#### 7. Light and framing: 7
+
+**Views:** `front-early`, `turned`, `front-early-phone`, `closer`.
+
+**Matches**
+- A warm key from the upper left, a cool rim on the right and a low fill, as `docs/scene/lighting.md` asks.
+- The backdrop goes smoothly from Olive to Charcoal. At the six places I sampled it is within ΔE 0.4 of a straight mix of the two.
+- In `closer` the label fills 74% of the stage height, as the document says.
+
+**Does not match**
+- The bottle is slightly larger than asked: 572 of 900 pixels, 63.6% instead of 62%, and on the phone about 410 of 471 pixels, 87% instead of 84%.
+- The shadow is an even oval. It is no darker under the heel than beside it (L* 21 in both places, against 27 for the backdrop), so the bottle seems to hover a little.
+- On the phone the shadow almost disappears (L* 8 against 11).
+
+**The one change:** add a small, dark core of shadow right under the heel, inside the soft oval.
+
+#### 8. Shape: 8
+
+**Views:** `front-early`, `turned`, `closer`.
+
+**Matches**
+- The shoulders are round and even. Height to width is 4.69 in the picture and 4.74 in the catalog (275 × 58 mm), which is believable for a square 500 ml bottle.
+- I traced the shoulders in `front-early` and the oil's lower corners in `closer`. Both turn evenly, with no facets.
+- Nothing in the ten pictures suggests flicker where the label meets the glass.
+
+**Does not match**
+- In `turned` the base shows faint, hard upright lines where the flat faces meet the rounded corner (the clearest is at x 901).
+
+**Not proven:** still pictures cannot rule out flicker in motion, and no view shows the shoulders, neck or cap close up.
+
+**The one change:** smooth the shading across that corner of the base.
+
+#### 9. Phone: 6
+
+**Views:** `front-early-phone`, `closer-phone`, `plain-glass`.
+
+**Matches**
+- All three still read as a bottle of oil at a glance, with the cap, neck, shoulders, fill line and label in place.
+- The label's edges are crisp.
+- The smallest print is hard to read in `closer-phone`. `docs/decisions.md` (2026-12-20) accepts that, so I did not mark it down.
+
+**Does not match**
+- The glass fades away. The wall differs from the backdrop by ΔE 2.2 in `plain-glass`, against 8.2 in `front-early`; the neck by 2.3 against 5.7.
+- The highlights weaken too. The right shoulder falls from L* 98 in `front-early` to 83 in `plain-glass` and 78 on the phone. The neck's brightest line falls from 74 to 49 and 44.
+- On the phone the heel is nearly black on black.
+- What remains is a bright green block with a hard pale outline in a faint shell, and the cap seems to hover above it.
+
+**The one change:** give the plain glass much stronger highlights along the neck, the shoulders and the heel.
+
+#### 10. Photograph test: 5
+
+**View:** `front-early`.
+
+**Matches**
+- The shoulders, the neck, the cap and the backdrop come close to a studio picture.
+
+**Does not match**
+- The body is the largest area, and it is one flat lime green.
+- The label is lit as evenly as the panel beside it.
+- The bottle does not stand firmly on anything, and no green light from the oil falls around it.
+- At a glance it is a clean 3D render, not a photograph.
+
+**The one change:** depth in the oil, as in criterion 2.
+
+### Blockers
+
+None counted. Each one was checked:
+
+- **Colours outside the brand:** none. The paper, print, band, cap and backdrop all trace back to the brand bible or the catalog.
+- **Saffron in the scene:** no surface is Saffron. **This is the close call.** On the left of the cap, the warm key's reflection in the brass comes near to Saffron `#E08A1E`: the nearest pixel is `#E28C38` (ΔE 3.2), and 79 of the 3,038 cap pixels I sampled are within ΔE 5. I read this as the colour of a light. The rubric exempts light colours in its first blocker, but does not repeat that in the Saffron one. If the owner reads the Saffron rule strictly, this is a blocker.
+- **Text that cannot be read in `closer`:** none. All eight lines can be read.
+- **A maker's credit:** none in any picture.
+- **A part missing, or see-through where it should be solid:** none.
+
+### Pass rule
+
+**Not met.**
+
+- No blocker: yes, with the close call above.
+- Every criterion at 7 or more: no. Oil (6), foil (5), phone (6) and the photograph test (5) are below.
+- Average at 8 or more: no. The total is 66, so the average is 6.6.
+
+Lifting only those four to 7 would give an average of 7.2. To pass, several of the 7s must rise as well.
+
+### What most holds it back from looking like a photograph
+
+1. The oil is a flat, opaque block, and its side face turns mustard when the bottle is turned.
+2. The label is lit perfectly evenly, and its edge is blurred, with no thickness and no shadow.
+3. The bottle does not touch the ground: there is no dark contact under the heel.
+4. The foil looks like pale tan ink at normal distance and does not flash when the bottle turns.
+5. The reflections in the neck (a closed rectangle) and on the shoulder (a milky arch) do not look like light on glass.
+6. The cap has dotted rows at the ends of its grooves and an orange left side.
+7. On phones, and with the cheaper glass, the shell of the bottle fades into the backdrop.
+
+### What was changed after round 1
+
+Made on 2026-12-26, each judged on screenshots of the real bottle and, where it mattered, enlarged. The lead's rulings R23 to R26 widened Task 9's limits for the oil, the label's drawing order, the shadow and the plain glass.
+
+| # | What | From | To | Why (criterion) |
+| --- | --- | --- | --- | --- |
+| 1 | Label drawing (R24, `materials.ts`) | Opaque, so the glass sampled a blurred copy of it | Drawn in the pass after the glass; its colour replaces what is behind and the canvas keeps its alpha, so the half-clear bottom row of its textures lets nothing through | 3: the edge was blurred over 4 to 5 pixels |
+| 2 | The oil's depth (R23, `oilShade.ts`) | One flat colour, lit by the studio | Two grey textures on the liquid's own coordinates: 15% of its colour lit by the studio and 90% its own glow, darker by 40% towards each face's corners and by 22% at the foot, a bright line at the fill line and a fainter one at the floor; no reflection of its own | 2 and 10: a flat block, a mustard side face, no line of light |
+| 3 | Contact shadow (R25, `studio.ts`) | A soft oval, black at 50% in the middle | The same, with a core of 50% right under the heel (36% to 53% of its radius), drawn as a data texture | 7 and 10: the bottle seemed to hover |
+| 4 | Plain glass (R26, `materials.ts`) | Blended at 0.3, its reflections cut to 30%; colour `#4F6E3E`; `ior` 1.5 | Reflections added in full, what is behind fading by 0.3; colour `#282915`; `ior` 1.3; opacity still 0.3 | 9: the glass faded into the backdrop; 2: late harvest greener on phones |
+| 5 | Oil's glow behind the plain glass | As behind the clear glass | 92% of it | 2: the catalog's colours on phones |
+| 6 | Fill's high part (`studioShades.ts`) | Fading in from 0.85 to 1.35 m, full above; fill ×3 | In crisply from 0.95 to 1.08 m, fading from 1.6 m to 35% at 2.3 m; fill ×3.4, still the weakest light per area | 1: the shoulder's milky arch |
+| 7 | Cap grooves (model rebuilt) | 45° ends as long as the grooves are deep; flat sides, ridges 2.6° | Ends over 3 mm, coming to a point; sides 32° so the grip is shaded smoothly, at 65% of their lean; count, depth, band and size unchanged. The model is 193.4 KB (was 218.3), still 19,970 triangles | 6: two rows of dark dots, a barcode look |
+| 8 | Label shadow (new mesh `label-shadow` on the glass) | None | A hairline below and right of the label (0.15 mm offset, 0.35 mm soft, 32%), away from the key; one draw call | 3: no thickness at the edge |
+| 9 | Fill's sides (`studioShades.ts`) | Lit at every height | Dark from 0.2 to 0.95 m, the height the neck mirrors | 1: the neck's reflection closed into a tube |
+
+One shape test changed with row 7, as asked: the heights the groove ends start and stop at (255.35 and 270.65 before, 258 and 268 now). One new shape test keeps every texture coordinate inside the picture, after the new grip's wrap came out at -0.0000000000000002 and the build left the cap uncompressed. The assertion that the label is opaque became: drawn after the glass, and written solid (R24).
+
+**Measured, before and after** (the critic's points; before is its pictures, which match the code at the start):
+
+| Point | Before | After |
+| --- | --- | --- |
+| Oil's L\* below the label | 61.2 to 61.7 | 50.0 to 58.5 |
+| Turned side face | `#848303`, ΔE 10.1 to the catalog, hue 102° | `#809106`, ΔE 5.2, hue 110° (catalog 111°) |
+| Side face against front face, ΔE | 8.8 | 3.9 |
+| Fill line | A change of colour only | A bright line, L\* 74 |
+| Shoulder patch ΔE, desktop (early, late) | 0.5, 0.9 | 1.3, 2.0 |
+| Shoulder patch ΔE, phone (early, late) | 1.1, 4.4 | 2.0, 2.6 |
+| Label edge in `closer`, mixed pixels (left, right, bottom) | 3, 3, 3 | 1, 3, 2 (right and bottom include the new shadow line) |
+| Paper's L\* at six places | 92.1 to 92.2 | 91.4 to 91.5 |
+| Shadow's L\*: under heel, beside, backdrop | 21.3, 22.2, 27.8 | 14.6, 20.4, 27.8 |
+| The same on the phone | 7.7, 8.2, 11.2 | 3.9, 7.2, 11.2 |
+| Plain glass wall ΔE to backdrop (left, right) | 2.5, 2.5 | 7.1, 4.0 |
+| Plain glass neck ΔE to backdrop | 1.9 | 7.1 |
+| Right shoulder's brightest L\* (plain glass, phone) | 83, 78 | 100, 100 |
+| Neck line's brightest L\* (plain glass, phone) | 49, 44 | 84, 76 |
+| Neck's pale bars, L\* at y 252 (left, right; the glass between is 33) | 50, 53 | none, 41 |
+| Shoulder arch at x 942: rise over the oil, width at half of it, lower edge | +17 L\*, 14 rows, 5 rows | +10 L\*, 10 rows, 2 rows |
+| Draw calls (desktop, phone) | 10, 6 | 10, 7 |
+
+The bottle's share of the stage was measured from its own points: 63.5% on desktop against 62% asked, and 86.9% on the phone against 84%, as the critic found. The camera's distance is worked out from the bottle's height at its middle, and the front face, 29 mm nearer, draws larger. The shares are not changed.
+
+**Still not right.** The foil changes between `front-early` and `turned` about as little as before (+6 to +7 levels against the paper); its strokes are half a pixel at normal distance, and the owner has been asked. The print's thin strokes still drop out there ("Koroneiki" reads with a "c"): the "e"'s bar is under half a pixel, and picking the nearest mip level did not keep it. The neck's left bar is gone and the right one is a faint line, but the bottom line stays: the hollow curve at the neck's foot squeezes every height into a few pixels, so any light there draws a line. The left face in `turned` has depth but still no reflection: seen at a grazing angle, a flat face mirrors almost one direction, so any light there floods it as a sheet. The base shows the backdrop through it, but nothing bends in it: the glass samples only solid things, and behind it is a smooth gradient. The faint upright line near x 901 is the corner's curvature starting at once (the radius-6 corner), along the whole height, not a heel normal. On phones the base is olive-brown where the desktop's is green. The orange of the cap's left side is the key's colour, the owner's choice. The price of row 9 shows only when the bottle is turned about 25° or 65°, which no view in the list does: the face that mirrors the fill's side is dimmer near the shoulder (L\* 62 against an even 72), fading out over its upper third. Starting the gap higher brought the neck's bars back.

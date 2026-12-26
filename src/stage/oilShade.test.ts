@@ -1,0 +1,72 @@
+import * as THREE from 'three'
+import { describe, expect, it } from 'vitest'
+import { oilShadeAt, shadeOil } from './oilShade'
+
+// The oil of the real bottle: 52 mm square, from 9 to 210 mm up.
+const BOX = new THREE.Box3(new THREE.Vector3(-0.026, 0.009, -0.026), new THREE.Vector3(0.026, 0.21, 0.026))
+const at = (x: number, y: number, z: number) => oilShadeAt(new THREE.Vector3(x, y, z), BOX)
+
+describe('the depth of the oil', () => {
+  it('is lighter in the middle of a face than towards its edges, and darkest at the corner', () => {
+    const [middle, edge, corner] = [at(0, 0.12, 0.026), at(0.021, 0.12, 0.026), at(0.0245, 0.12, 0.0245)]
+    expect(middle.glow).toBeGreaterThan(edge.glow)
+    expect(edge.glow).toBeGreaterThan(corner.glow)
+    expect(middle.studio).toBeGreaterThan(corner.studio)
+  })
+  it('is deeper towards the foot, most of all in the lower corners', () => {
+    expect(at(0, 0.012, 0.026).glow).toBeLessThan(at(0, 0.12, 0.026).glow)
+    expect(at(0.0245, 0.012, 0.0245).glow).toBeLessThan(at(0.0245, 0.12, 0.0245).glow)
+    expect(at(0.0245, 0.012, 0.0245).glow).toBeLessThan(at(0, 0.012, 0.026).glow)
+  })
+  it('is the same on every face', () => {
+    const faces = [at(0.01, 0.1, 0.026), at(0.026, 0.1, -0.01), at(-0.01, 0.1, -0.026), at(-0.026, 0.1, 0.01)]
+    for (const face of faces) expect(face).toEqual(faces[0])
+  })
+  it('draws a thin bright line where the oil meets the glass at the fill line', () => {
+    const middle = at(0, 0.12, 0.026).glow
+    expect(at(0, BOX.max.y - 0.0005, 0.026).glow).toBeGreaterThan(middle * 1.5)
+    expect(at(0, BOX.max.y - 0.004, 0.026).glow).toBeCloseTo(middle, 5)
+  })
+  it('draws a fainter line where the oil meets the thick glass at the bottom', () => {
+    const [atLine, above] = [at(0, BOX.min.y + 0.0015, 0.026).glow, at(0, BOX.min.y + 0.004, 0.026).glow]
+    expect(atLine).toBeGreaterThan(above * 1.2)
+    expect(atLine).toBeLessThan(at(0, BOX.max.y - 0.0005, 0.026).glow)
+  })
+})
+
+/** The brightness (0–1) of a texel of a shade, at `u` round and `v` up. */
+function texel(texture: THREE.Texture, u: number, v: number): number {
+  const { data, width, height } = (texture as THREE.DataTexture).image
+  const column = Math.min(width - 1, Math.floor(u * width))
+  const row = Math.min(height - 1, Math.floor(v * height))
+  return data![4 * (row * width + column)] / 255
+}
+
+/** A liquid with texture coordinates like the model's: once round from the front, bottom to top, each used once. */
+const liquidGeometry = () => new THREE.CylinderGeometry(0.026, 0.026, 0.2, 32, 8, true).translate(0, 0.11, 0)
+
+describe('the shade on the liquid', () => {
+  it('lays two named textures on it, and gives the liquid no reflection of its own', () => {
+    const liquid = new THREE.MeshPhysicalMaterial({ color: '#8FA02A', emissive: '#8FA02A' })
+    const textures = shadeOil(liquid, liquidGeometry())
+    expect(textures.map((t) => t.name)).toEqual(['oil-shade', 'oil-glow'])
+    expect([liquid.map, liquid.emissiveMap]).toEqual(textures)
+    // The colour stays the variant's own: the shade is grey, so a variant change recolours the oil at once.
+    expect('#' + liquid.color.getHexString()).toBe('#8fa02a')
+    // The glass is what mirrors the studio; the oil inside it reflects nothing against the glass.
+    expect(liquid.specularIntensity).toBe(0)
+  })
+  it('paints the depth where the geometry says it is', () => {
+    const [studio, glow] = shadeOil(new THREE.MeshPhysicalMaterial(), liquidGeometry())
+    // u = 0 is the middle of the front face, u = 0.125 its corner.
+    for (const map of [studio, glow]) expect(texel(map, 0.001, 0.5)).toBeGreaterThan(texel(map, 0.125, 0.5))
+    expect(texel(glow, 0.001, 0.999)).toBeGreaterThan(texel(glow, 0.001, 0.5))
+    // 10 mm up from the floor, above the floor's own line.
+    expect(texel(glow, 0.001, 0.05)).toBeLessThan(texel(glow, 0.001, 0.5))
+  })
+  it('leaves a liquid without texture coordinates as it is', () => {
+    const liquid = new THREE.MeshPhysicalMaterial()
+    expect(shadeOil(liquid, new THREE.BufferGeometry())).toEqual([])
+    expect([liquid.map, liquid.emissiveMap, liquid.specularIntensity]).toEqual([null, null, 1])
+  })
+})

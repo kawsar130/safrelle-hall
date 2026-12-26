@@ -3,6 +3,7 @@ import { labelTextureUrls, modelUrl, paperNormalUrl } from '../data/assets'
 import type { Product, Variant } from '../data/catalog'
 import type { AssetLoaders } from './assetLoaders'
 import { createBottleMaterials } from './materials'
+import { oilGlow, shadeOil } from './oilShade'
 import {
   createOilBottle,
   disposeBottle,
@@ -12,7 +13,15 @@ import {
   setLiquidColour,
   type LoadTexture,
 } from './oilBottle'
-import { applyLabelSet, PART_NAMES, takeParts, textureFormatName, type LabelSet, type PartName } from './realBottle'
+import {
+  applyLabelSet,
+  createLabelShadow,
+  PART_NAMES,
+  takeParts,
+  textureFormatName,
+  type LabelSet,
+  type PartName,
+} from './realBottle'
 
 export type BottleSource = 'loading' | 'model' | 'standin'
 
@@ -84,6 +93,8 @@ export function createProductBottle(
   // At most one of these is set: the parts of the real model, or the stand-in's whole group.
   let parts: Record<PartName, THREE.Mesh> | null = null
   let standin: THREE.Group | null = null
+  // Whether the real bottle's oil has its depth painted on it.
+  let oilShaded = false
 
   // Every texture of the real bottle is kept here until the bottle is disposed, so that a variant
   // change never frees one that is on the label and never loads one twice.
@@ -167,6 +178,12 @@ export function createProductBottle(
     })
   }
 
+  /** Sets the shaded oil's glow for the glass in front of it. */
+  function glowOil(): void {
+    if (oilShaded)
+      (parts!.liquid.material as THREE.MeshPhysicalMaterial).emissiveIntensity = oilGlow(latestQuality.transmission)
+  }
+
   /** Puts our materials on the model's parts and moves them into the group. */
   function showModel(model: THREE.Group): void {
     const found = takeParts(model)
@@ -176,7 +193,15 @@ export function createProductBottle(
       found[name].material = materials[name]
       group.add(found[name])
     }
+    // The oil's depth is painted on the model's own texture coordinates; the stand-in's are others.
+    const shades = shadeOil(materials.liquid, found.liquid.geometry)
+    for (const texture of shades) textures.add(texture)
+    oilShaded = shades.length > 0
+    // The label's shadow falls on the glass, so it goes with the glass.
+    const labelShadow = createLabelShadow(found.label.geometry)
+    if (labelShadow) found.glass.add(labelShadow)
     parts = found
+    glowOil()
     source = 'model'
     showLabel(firstLabel)
   }
@@ -265,7 +290,10 @@ export function createProductBottle(
       latestQuality = q
       if (standin) setBottleQuality(standin, q)
       // The real parts are direct children of the group, under the same names.
-      else if (parts) setBottleQuality(group, q)
+      else if (parts) {
+        setBottleQuality(group, q)
+        glowOil()
+      }
     },
     dispose() {
       if (disposed) return

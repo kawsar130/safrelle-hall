@@ -32,8 +32,13 @@ CAP = 15.75
 CAP_BOTTOM, CAP_TOP, CAP_CUT = 251.0, HEIGHT, 1.2
 GRIP_BOTTOM, GRIP_TOP = 255.0, 271.0
 GROOVES, GROOVE = 72, 0.35  # how many, and how deep
-# The angles in degrees of one pitch of the grip: ridge, side of the groove, floor, other side.
-RIDGE, FLANK, FLOOR = 2.6, 0.75, 0.9
+# How far the floor of a groove takes to rise back to the ridges at each end. Short ends, as steep as they are
+# deep, drew two rows of dark dots on the cap.
+GROOVE_END = 3.0
+# The angles in degrees of one pitch of the grip: ridge, side of the groove, floor, other side. The sides are
+# wide, so that they lean 32 degrees and the grip is shaded smoothly: at this size sharp grooves drew as a
+# barcode.
+RIDGE, FLANK, FLOOR = 0.7, 2.0, 0.3
 
 # The oil, inside the glass.
 WALL = 3.0
@@ -400,8 +405,8 @@ def cap_mesh():
 
     def around(i):
         """u at column i, once round from the back, rising to the right of someone who faces the front."""
-        turns = i // count
-        return 1 - (angles[i % count] + 2 * math.pi * turns - angles[0]) / (2 * math.pi)
+        # The share of the turn first, then whole turns, so that the wrap lands on exactly 0.
+        return 1 - ((angles[i % count] - angles[0]) / (2 * math.pi) + i // count)
 
     def height(y):
         return (y - CAP_BOTTOM) / (CAP_TOP - CAP_BOTTOM)
@@ -421,31 +426,35 @@ def cap_mesh():
     def smooth(radius, y, out=1.0, up=0.0):
         return _circle(angles, radius, y, out, up)
 
-    def flat_face(corners):
-        first, second, third = (point for point, _, _ in corners[:3])
-        normal = _unit(_cross(_sub(second, first), _sub(third, first)))
-        mesh.face([(point, normal, uv) for point, _, uv in corners])
+    # Half the lean of a groove's side, shaded a third softer than it is cut: at this size the full contrast rippled.
+    lean_side = 0.65 * math.atan2(GROOVE, CAP * math.radians(FLANK)) / 2
+    lean_end = math.atan2(GROOVE, GROOVE_END) / 2  # half the lean of the end of a floor
 
-    ridges = [CAP] * count
-    grooves = [r for _, r in columns]
-
-    def band(bottom, top, radii_bottom, radii_top):
-        """One strip of the grip between two heights. A ridge and the floor of a groove are curved, the sides
-        of a groove are flat, and at its ends the floor slopes back to the ridge at 45 degrees."""
-        low, high = (
-            [((r * math.cos(a), y, r * math.sin(a)), (math.cos(a), 0.0, math.sin(a))) for a, r in zip(angles, radii)]
-            for y, radii in ((bottom, radii_bottom), (top, radii_top))
+    def normal(a, side, up):
+        """A normal at the angle a, leaning `side` around the cap and `up`."""
+        out = math.cos(up)
+        return (
+            out * (math.cos(side) * math.cos(a) - math.sin(side) * math.sin(a)),
+            math.sin(up),
+            out * (math.cos(side) * math.sin(a) + math.sin(side) * math.cos(a)),
         )
-        lean = math.sqrt(0.5)
-        upwards = lean if radii_bottom == ridges else -lean  # a slope at the bottom end faces up
 
-        def sloped(corners):
-            return [
-                (point, (lean * math.cos(a), upwards, lean * math.sin(a)), uv)
-                for point, _, uv in corners
-                for a in [math.atan2(point[2], point[0])]
-            ]
+    def grip(y, up=None):
+        """A row of the grip. Without `up` it is where the grooves have faded out: a plain circle. With it,
+        the grooves are at their depth, each corner's normal halfway between the faces that meet there, and the
+        floors' normals leaning `up` towards the end of the groove."""
+        if up is None:
+            return smooth(CAP, y)
+        row = []
+        for i, (a, r) in enumerate(columns):
+            # On the side that goes down into a groove the normal leans on around, on the other side back.
+            deep, after, before = r < CAP, columns[(i + 1) % count][1], columns[i - 1][1]
+            down = before == CAP if deep else after < CAP
+            row.append(((r * math.cos(a), y, r * math.sin(a)), normal(a, lean_side if down else -lean_side, up if deep else 0.0)))
+        return row
 
+    def band(low, high, bottom, top):
+        """One strip of the grip between two rows."""
         for i in range(count):
             k = (i + 1) % count
             corners = [
@@ -454,34 +463,27 @@ def cap_mesh():
                 (*high[k], (around(i + 1), height(top))),
                 (*low[k], (around(i + 1), height(bottom))),
             ]
-            if {radii_bottom[i], radii_bottom[k], radii_top[i], radii_top[k]} == {CAP}:
-                mesh.face(corners)  # a ridge
-            elif radii_bottom[i] == radii_top[i] and radii_bottom[k] == radii_top[k]:
-                if radii_bottom[i] == radii_bottom[k]:
-                    mesh.face(corners)  # the floor of a groove
-                else:
-                    flat_face(corners)  # a side of a groove
-            elif grooves[i] == grooves[k]:
-                mesh.face(sloped(corners))  # the slope at the end of a floor
+            radii = [round(math.hypot(c[0][0], c[0][2]), 6) for c in corners]
+            if len(set(radii)) == 1:
+                mesh.face(corners)
+                continue
+            # A bent face at the end of a groove, as two triangles. Their shared edge runs from the ridge at the
+            # faded end to the floor, mirrored on the two sides, so that a groove's end comes to a point.
+            faded_below = radii[0] == radii[3] == round(CAP, 6)
+            ridge_first = (radii[1] if faded_below else radii[0]) == round(CAP, 6)
+            if faded_below == ridge_first:
+                mesh.face(corners[:3])
+                mesh.face([corners[0], corners[2], corners[3]])
             else:
-                # The end of a side: the side goes on as one triangle and the slope as another. The edge they
-                # share runs from the floor of the groove to the ridge's corner on the smooth ring.
-                bottom_is_smooth = radii_bottom == ridges
-                smooth_corners = (0, 3) if bottom_is_smooth else (1, 2)
-                from_first_corner = bottom_is_smooth == (grooves[i] == CAP)
-                for triangle in ((0, 1, 2), (0, 2, 3)) if from_first_corner else ((0, 1, 3), (3, 1, 2)):
-                    picked = [corners[c] for c in triangle]
-                    if sum(c in smooth_corners for c in triangle) == 2:
-                        mesh.face(sloped(picked))  # two corners on the smooth ring: the slope
-                    else:
-                        flat_face(picked)  # two corners in the grip: the side goes on
+                mesh.face([corners[0], corners[1], corners[3]])
+                mesh.face(corners[1:])
 
     disc([[((0.0, CAP_BOTTOM, 0.0), DOWN)], _circle(angles, CAP, CAP_BOTTOM, 0.0, -1.0)], 1)
     side([smooth(CAP, CAP_BOTTOM), smooth(CAP, GRIP_BOTTOM)])
-    # The slopes at the ends of the grooves are as long as the grooves are deep: 45 degrees.
-    band(GRIP_BOTTOM, GRIP_BOTTOM + GROOVE, ridges, grooves)
-    band(GRIP_BOTTOM + GROOVE, GRIP_TOP - GROOVE, grooves, grooves)
-    band(GRIP_TOP - GROOVE, GRIP_TOP, grooves, ridges)
+    heights = (GRIP_BOTTOM, GRIP_BOTTOM + GROOVE_END, GRIP_TOP - GROOVE_END, GRIP_TOP)
+    rows = [grip(heights[0]), grip(heights[1], lean_end), grip(heights[2], -lean_end), grip(heights[3])]
+    for (low, high), (bottom, top) in zip(zip(rows, rows[1:]), zip(heights, heights[1:])):
+        band(low, high, bottom, top)
     side([smooth(CAP, GRIP_TOP), smooth(CAP, CAP_TOP - CAP_CUT)])
     lean = math.sqrt(0.5)
     side([smooth(CAP, CAP_TOP - CAP_CUT, lean, lean), smooth(CAP - CAP_CUT, CAP_TOP, lean, lean)])

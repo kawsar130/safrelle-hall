@@ -78,10 +78,10 @@
       }
     },
     "src/assets/models/bottle-oil-square.glb": {
-      "hash": "61f5ac10296b3a2051bf67a15f4e6638c65cf8a9c3e04138b4b3287dfd22318e",
+      "hash": "aaabcbcb95975d24dbed9d1c16e3bc503be72e1e5d43ffa9f80fe5d9f9d30887",
       "inputs": {
         "tools/assets/blender/bottle_oil_square.py": "b623bf25966e17262b290106ab00509d6cd5264b6fc89f19392146c0b8cab893",
-        "tools/assets/blender/bottle_profile.py": "77af24c667cbcaddaf48e22d13f32867fb8c5ce198795d5846c18cef26e88eef",
+        "tools/assets/blender/bottle_profile.py": "f96467f091a7850e6dbc0103d482b2ecebb5aba7e2b75139e9aa10ec4c440319",
         "tools/assets/model.mjs": "5f41d8c030cdcc32caf76774cf9d6437a197b5cf2142a66b2045354aefaac06a"
       }
     }

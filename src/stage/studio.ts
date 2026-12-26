@@ -56,7 +56,7 @@ export const PANELS: Panel[] = [
   },
   // Low white fill from the front, lit at its two sides, high up and along one narrow strip (see fillShade).
   // Large and soft, and the weakest light per unit of area.
-  { name: 'fill', colour: '#FFFFFF', intensity: 3, width: 10, height: 6, at: [0, FILL_Y, 2.6], shade: fillShade },
+  { name: 'fill', colour: '#FFFFFF', intensity: 3.4, width: 10, height: 6, at: [0, FILL_Y, 2.6], shade: fillShade },
   // The fill's bounce off the floor, warm white, behind and below (see floorShade). It is behind the bottle,
   // so it adds no light to what faces the camera.
   {
@@ -146,22 +146,39 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Te
   return texture
 }
 
-/** A soft round shadow on the floor: black at 50% in the centre, clear at the edge. */
-export function createContactShadow(radiusM: number): THREE.Mesh {
-  const size = 128
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const ctx = canvas.getContext('2d')!
-  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  gradient.addColorStop(0, 'rgba(0, 0, 0, 0.5)')
-  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, size, size)
+// The contact shadow, by the distance from the bottle's axis as a share of its radius (twice the footprint):
+// a soft oval, black at 50% in the middle and clear at the edge, and a darker core right under the heel that
+// reaches just past the footprint's corners. Without the core the bottle seemed to hover.
+const SHADOW_SOFT = 0.5
+const SHADOW_CORE = 0.5
+const SHADOW_CORE_SHARES = [0.36, 0.53] as const // the core: full up to here, gone from here
+const SHADOW_TEXELS = 256
 
-  const texture = new THREE.CanvasTexture(canvas)
+/** How black the contact shadow is at a share (0–1) of its radius. */
+export function contactShadowAlpha(share: number): number {
+  const soft = SHADOW_SOFT * Math.max(0, 1 - share)
+  const core = SHADOW_CORE * (1 - THREE.MathUtils.smoothstep(share, ...SHADOW_CORE_SHARES))
+  return 1 - (1 - soft) * (1 - core)
+}
+
+/** A soft round shadow on the floor, darkest right under the bottle's heel. */
+export function createContactShadow(radiusM: number): THREE.Mesh {
+  const data = new Uint8Array(SHADOW_TEXELS * SHADOW_TEXELS * 4)
+  for (let y = 0; y < SHADOW_TEXELS; y++)
+    for (let x = 0; x < SHADOW_TEXELS; x++) {
+      const share = Math.hypot((2 * (x + 0.5)) / SHADOW_TEXELS - 1, (2 * (y + 0.5)) / SHADOW_TEXELS - 1)
+      const alpha = share < 1 ? Math.round(255 * contactShadowAlpha(share)) : 0
+      data.set([0, 0, 0, alpha], 4 * (y * SHADOW_TEXELS + x))
+    }
+  const texture = new THREE.DataTexture(data, SHADOW_TEXELS, SHADOW_TEXELS)
   texture.name = 'contact-shadow'
   texture.colorSpace = THREE.SRGBColorSpace
+  texture.magFilter = THREE.LinearFilter
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  texture.generateMipmaps = true
+  // The floor is seen almost edge on: without this the core blurs away under the heel.
+  texture.anisotropy = 8
+  texture.needsUpdate = true
   const material = new THREE.MeshBasicMaterial({
     map: texture,
     transparent: true,

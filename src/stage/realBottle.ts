@@ -55,6 +55,59 @@ export function applyLabelSet(
   label.needsUpdate = true
 }
 
+// The hairline shadow the label casts on the glass below and right of it, with the key upper left. Barely
+// offset, so that it reads as the paper's thickness and not as a label standing off the glass.
+const SHADOW_ALPHA = 0.32
+const SHADOW_OFFSET_M = 0.00015
+const SHADOW_SOFT_M = 0.00035
+const SHADOW_BEHIND_M = 0.00008 // behind the label, so that the label covers it, and in front of the glass
+
+/**
+ * The label's shadow: a strip along its bottom and right edges, dark at the edge and fading out, shaded by its
+ * corners' alpha alone, with no texture. `null` for a label without points.
+ */
+export function createLabelShadow(label: THREE.BufferGeometry): THREE.Mesh | null {
+  if (!label.getAttribute('position')) return null
+  label.computeBoundingBox()
+  const { min, max } = label.boundingBox!
+  const z = max.z - SHADOW_BEHIND_M
+  // Three lines, each from the bottom-left, round the bottom-right corner, to the top-right: how far out from
+  // the label's edge, and how dark. The shadow starts and ends a little in, as that of a shifted label would.
+  const lines = [
+    { out: 0, alpha: SHADOW_ALPHA },
+    { out: SHADOW_OFFSET_M, alpha: SHADOW_ALPHA },
+    { out: SHADOW_OFFSET_M + SHADOW_SOFT_M, alpha: 0 },
+  ]
+  const points: number[] = []
+  const colours: number[] = []
+  const faces: number[] = []
+  for (const { out, alpha } of lines) {
+    const start = Math.min(out, SHADOW_OFFSET_M)
+    points.push(min.x + start, min.y - out, z, max.x + out, min.y - out, z, max.x + out, max.y - start, z)
+    for (let k = 0; k < 3; k++) colours.push(0, 0, 0, alpha)
+  }
+  for (let line = 0; line < lines.length - 1; line++)
+    for (let segment = 0; segment < 2; segment++) {
+      // Inner and outer corners of one piece, counter-clockwise from the front.
+      const [a, b] = [line * 3 + segment, (line + 1) * 3 + segment]
+      faces.push(a, b, b + 1, a, b + 1, a + 1)
+    }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 4))
+  geometry.setIndex(faces)
+  const material = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  })
+  material.name = 'label-shadow'
+  const shadow = new THREE.Mesh(geometry, material)
+  shadow.name = 'label-shadow'
+  return shadow
+}
+
 const FORMAT_NAMES = new Map<number, string>([
   [THREE.RGBA_ASTC_4x4_Format, 'astc'],
   [THREE.RGBA_BPTC_Format, 'bc7'],

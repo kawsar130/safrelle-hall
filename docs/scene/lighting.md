@@ -26,23 +26,24 @@ The inspection stage is a separate lit "studio", following `reels/ciao-product-s
 | --- | --- |
 | Background | Soft gradient in the product's category colour (see the brand bible) |
 | Key light | Warm (3000 K) soft area light, upper left: the main directional light. It is the environment panel `key` alone (`#FFB46B` × 12, a soft strip of 0.5 × 4.2 m, 100° from the camera, its lower end faded). There is no direct key light: its mirror spot was a lone white pixel |
+| Label | Drawn after the glass, so that the glass does not show a blurred copy of it: its edge is crisp |
 | Rim light | Cool-neutral strip light behind, to outline glass edges: the environment panel `rim` (`#E8F0FF` × 4, a soft strip of 0.8 × 4 m behind to the right, 124° from the camera) and the direct `rim-light` × 1 |
-| Fill | Low, from the environment map: the panel `fill` (white × 3, 10 × 6 m in front), lit only past 43° to 49° at the sides, above 0.85 to 1.35 m, and along one narrow strip just left of the camera. It is the weakest light per unit of area, but so large that it gives most of the light on the label |
+| Fill | Low, from the environment map: the panel `fill` (white × 3.4, 10 × 6 m in front). It is lit past 43° to 49° at the sides, but not at the neck's height there (dark from 0.2 to 0.95 m); high up, from 0.95 to 1.08 m, fading from 1.6 m to 35% at 2.3 m; and along one narrow strip just left of the camera. It is the weakest light per unit of area, but so large that it gives most of the light on the label |
 | Floor bounce | The panel `floor` (warm white `#FFF2E0` × 4, 1.9 × 2.4 m, behind and below): a bright line along the heel, so that the thick base reads as glass, and light on the cap's underside, seen through the neck |
 | High soft box | The panel `high` (white × 18, 0.4 × 0.4 m, 46° to the right, a little above eye level): a crisp highlight on the shoulder when the bottle is turned, and a little light on the brass foil |
 | Exposure | Neutral 1.3. AgX 3.8, for comparison only: it shows the label paper as bright as under Neutral |
-| Shadows | Soft contact shadow under the product: a painted round gradient, twice the bottle's footprint |
+| Shadows | Soft contact shadow under the product, twice the bottle's footprint, with a darker core under the heel, so that the bottle stands on the floor. The label has a hairline of shadow on the glass, below it and to its right (the mesh `label-shadow`) |
 | Depth of field | Allowed, very light, focused on the product |
 | Product size on screen | The bottle is framed in the space beside the panel: 62% of the stage height side by side, 84% stacked (phones and portrait). In the closer view the label fills up to 74% of the stage height (less on phones, see decisions.md) |
 
-Unit tests guard the design (a warm key from the upper left, a cool rim behind, a low fill) with the light estimate in `src/stage/lightBalance.ts`. Of the two points accepted after the 2026-12-20 retune, the pale band on a side face near 160° and 340° is gone, and the front rim, the thin line down the right edge of the front view, is less faint: its brightest pixel, averaged down the body, rose from 131 to 146 of 255.
+Unit tests guard the design (a warm key from the upper left, a cool rim behind, a low fill) with the light estimate in `src/stage/lightBalance.ts`. Of the two points accepted after the 2026-12-20 retune, the pale band on a side face near 160° and 340° is gone, and the front rim, the thin line down the right edge of the front view, is less faint: its brightest pixel, averaged down the body, rose from 131 to 146 of 255 in the look pass, and is 140 since the oil got its darker edges.
 
 ## Materials that sell "luxury"
 
 | Material | Key settings (Three.js `MeshPhysicalMaterial`) |
 | --- | --- |
-| Glass | `transmission` 1, `thickness` 2–5 mm, `ior` 1.5, low `roughness` (0.02–0.05; three.js raises anything under 0.045 to 0.045, so the whole range looks about the same), tinted `attenuationColor`. Olive oil bottle: `#3F5A2C` with `attenuationDistance` 0.03 m. Its plain glass, without transmission, is `#4F6E3E` at opacity 0.3, matched to that tint; phones use it, and so does a desktop at quality levels 2 and 3 |
-| Liquids (oil, wine, honey) | Separate inner mesh, opaque, in the variant's liquid colour, `roughness` 0.15, with a faint glow of the same colour (`emissiveIntensity` 0.15). Only the glass uses `transmission`: three.js does not draw one transmissive object behind another |
+| Glass | `transmission` 1, `thickness` 2–5 mm, `ior` 1.5, low `roughness` (0.02–0.05; three.js raises anything under 0.045 to 0.045, so the whole range looks about the same), tinted `attenuationColor`. Olive oil bottle: `#3F5A2C` with `attenuationDistance` 0.03 m. Its plain glass, without transmission, is `#282915` at opacity 0.3 with `ior` 1.3, and its reflections are added at full strength, so that the neck, the shoulders and the heel shine and the bottle does not fade into the backdrop; phones use it, and so does a desktop at quality levels 2 and 3. The main glass keeps `ior` 1.5 |
+| Liquids (oil, wine, honey) | Separate inner mesh, opaque, in the variant's liquid colour. Only the glass uses `transmission`: three.js does not draw one transmissive object behind another. On the real olive oil bottle the depth is painted: two generated grey textures (`oil-shade`, `oil-glow`) make the oil darker at its edges and lower corners and draw a bright line where it meets the glass at the fill line; it mostly glows in its own colour and has no reflection of its own. The stand-in's oil is plain: `roughness` 0.15 with a faint glow (`emissiveIntensity` 0.15) |
 | Brass | `metalness` 1, `roughness` about 0.35, brass base colour |
 | Foil on labels | Metal mask in the label texture: metalness map, low roughness |
 | Uncoated paper | `roughness` 0.8–0.9, normal map with fine paper grain |

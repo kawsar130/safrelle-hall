@@ -10,7 +10,7 @@ import {
   projectBounds,
 } from './framing'
 import { lightOnFace, luminance } from './lightBalance'
-import { buildStudioRig, createStudioLights, KEY_WARM, PANELS, RIM_COOL } from './studio'
+import { buildStudioRig, contactShadowAlpha, createStudioLights, KEY_WARM, PANELS, RIM_COOL } from './studio'
 import { parseTestMode } from './testMode'
 
 // Faces of the bottle by where they point, as the camera sees them: +x its right, +z toward it.
@@ -74,6 +74,23 @@ describe('inspection stage', () => {
     expect(brightness(0)).toBeLessThan(0.3)
     // High up it is lit right across: an upright face never mirrors that, the shoulder does.
     expect(panelBrightness(rig, 'fill', at(0), 0.5 + (1.6 - 0.3) / 6)).toBe(1)
+  })
+  it('gives the high part of the fill a crisp lower edge and fades it upward, so the shoulder shows one highlight', () => {
+    const rig = buildStudioRig()
+    // 1 m off the camera line, clear of the narrow strip beside it and of the sides.
+    const high = (y: number) => panelBrightness(rig, 'fill', 0.4, 0.5 + (y - 0.3) / 6)
+    expect(high(0.9)).toBeLessThan(0.05)
+    expect(high(1.15)).toBe(1)
+    expect(high(2.6)).toBeGreaterThan(0.3)
+    expect(high(2.6)).toBeLessThan(0.45)
+  })
+  it('darkens the sides of the fill at the height the neck mirrors, so it shows no closed tube', () => {
+    const rig = buildStudioRig()
+    // 52° either side of straight behind the camera, where the sides are full (see above).
+    const side = (y: number) => [-1, 1].map((s) => panelBrightness(rig, 'fill', 0.5 - s * 0.33, 0.5 + (y - 0.3) / 6))
+    expect(side(0.5)).toEqual([0, 0])
+    expect(side(0)).toEqual([1, 1])
+    expect(side(-0.3)).toEqual([1, 1])
   })
   it('shades the flat faces from the upper left with a soft strip just left of the camera', () => {
     const rig = buildStudioRig()
@@ -153,6 +170,19 @@ describe('inspection stage', () => {
       const radiance = (p: (typeof PANELS)[number]) => luminance(p.colour) * p.intensity
       for (const p of PANELS)
         if (p.name !== 'fill') expect(radiance(panelNamed('fill')), p.name).toBeLessThan(radiance(p))
+    })
+  })
+  describe('the contact shadow', () => {
+    // Shares of its radius, which is twice the bottle's footprint: the heel's edge is at about 0.36.
+    it('has a darker core right under the heel, within the soft oval that fades to nothing at its edge', () => {
+      const [heel, beside, edge] = [contactShadowAlpha(0.36), contactShadowAlpha(0.6), contactShadowAlpha(1)]
+      expect(heel - beside).toBeGreaterThan(0.3)
+      expect(edge).toBe(0)
+      let last = contactShadowAlpha(0)
+      for (let share = 0.05; share <= 1; share += 0.05) {
+        expect(contactShadowAlpha(share)).toBeLessThanOrEqual(last)
+        last = contactShadowAlpha(share)
+      }
     })
   })
   it('reads test options from the URL', () => {

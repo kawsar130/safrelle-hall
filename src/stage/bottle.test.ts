@@ -27,6 +27,18 @@ describe('olive oil bottle', () => {
     const low = createBottleMaterials({ transmission: false }, '#8FA02A').glass
     expect([low.transmission, low.transparent, low.opacity]).toEqual([0, true, 0.3])
   })
+  it('mirrors the studio at full strength through the plain glass, which keeps its low opacity', () => {
+    // Real glass reflects as strongly however clear it is: the reflections are added on top, and what is
+    // behind shows through by one minus the opacity.
+    const low = createBottleMaterials({ transmission: false }, '#8FA02A').glass
+    expect([low.blending, low.blendSrc, low.blendDst, low.premultipliedAlpha, low.opacity]).toEqual([
+      THREE.CustomBlending,
+      THREE.OneFactor,
+      THREE.OneMinusSrcAlphaFactor,
+      false,
+      0.3,
+    ])
+  })
   it('colours the oil without transmission and makes the cap brass', () => {
     const m = createBottleMaterials({ transmission: true }, '#C9A227')
     expect(['#' + m.liquid.color.getHexString(), m.liquid.transmission]).toEqual(['#c9a227', 0])

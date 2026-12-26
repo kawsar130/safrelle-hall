@@ -253,6 +253,42 @@ describe('the bottle on the stage', () => {
     for (const t of textures) expect(t.dispose).toHaveBeenCalledTimes(1)
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
   })
+  it('gives the real oil its depth, keeps it through a variant change, and frees it', async () => {
+    const model = fakeModel()
+    ;(model.getObjectByName('liquid') as THREE.Mesh).geometry = new THREE.CylinderGeometry(0.026, 0.026, 0.2)
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: async () => model }))
+    await b.ready
+    const liquid = mat(b, 'liquid')
+    const maps = [liquid.map!, liquid.emissiveMap!]
+    expect(maps.map((t) => t.name)).toEqual(['oil-shade', 'oil-glow'])
+    const spies = maps.map((t) => vi.spyOn(t, 'dispose'))
+    b.setVariant(p.variants[1])
+    expect(['#' + liquid.color.getHexString(), liquid.map, liquid.emissiveMap]).toEqual(['#c9a227', ...maps])
+    b.dispose()
+    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
+  })
+  it('lays the label shadow on the real glass, and frees it with the bottle', async () => {
+    const model = fakeModel()
+    ;(model.getObjectByName('label') as THREE.Mesh).geometry = new THREE.PlaneGeometry(0.044, 0.1188)
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: async () => model }))
+    await b.ready
+    const shadow = b.group.getObjectByName('glass')!.getObjectByName('label-shadow') as THREE.Mesh
+    const spies = [vi.spyOn(shadow.geometry, 'dispose'), vi.spyOn(shadow.material as THREE.Material, 'dispose')]
+    b.dispose()
+    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
+  })
+  it('lets the oil glow a little less behind the plain glass, which adds its reflections on top', async () => {
+    const model = fakeModel()
+    ;(model.getObjectByName('liquid') as THREE.Mesh).geometry = new THREE.CylinderGeometry(0.026, 0.026, 0.2)
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: async () => model }))
+    await b.ready
+    const behindPlain = mat(b, 'liquid').emissiveIntensity
+    b.setQuality({ transmission: true })
+    const behindClear = mat(b, 'liquid').emissiveIntensity
+    expect(behindPlain).toBeLessThan(behindClear)
+    b.setQuality({ transmission: false })
+    expect(mat(b, 'liquid').emissiveIntensity).toBe(behindPlain)
+  })
   it('names the format of the label texture', async () => {
     const b = createProductBottle(
       p,
