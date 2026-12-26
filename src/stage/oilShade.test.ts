@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
+import { loadBottleModel } from '../test/loadModel'
 import { oilShadeAt, shadeOil } from './oilShade'
 
 // The oil of the real bottle: 52 mm square, from 9 to 210 mm up.
@@ -63,6 +64,36 @@ describe('the shade on the liquid', () => {
     expect(texel(glow, 0.001, 0.999)).toBeGreaterThan(texel(glow, 0.001, 0.5))
     // 10 mm up from the floor, above the floor's own line.
     expect(texel(glow, 0.001, 0.05)).toBeLessThan(texel(glow, 0.001, 0.5))
+  })
+  it('leaves the flat top of the real oil calm, bright only where it meets the glass', async () => {
+    const liquid = (await loadBottleModel()).getObjectByName('liquid') as THREE.Mesh
+    const material = new THREE.MeshPhysicalMaterial()
+    const [, glow] = shadeOil(material, liquid.geometry)
+    const position = liquid.geometry.getAttribute('position')
+    const uv = liquid.geometry.getAttribute('uv')
+    const index = liquid.geometry.index!
+    liquid.geometry.computeBoundingBox()
+    const box = liquid.geometry.boundingBox!
+    // The glow of the middle of a face, as the texture stores it: a share of the brightest.
+    const calm = oilShadeAt(new THREE.Vector3(0, 0.12, box.max.z), box).glow / material.emissiveIntensity
+    let flat = 0
+    for (let first = 0; first < index.count; first += 3) {
+      const face = [0, 1, 2].map((k) => index.getX(first + k))
+      if (!face.every((i) => position.getY(i) > box.max.y - 1e-4)) continue
+      flat += 1
+      // Each face of the top runs from its middle to two points of the rim.
+      const out = (i: number) => Math.hypot(position.getX(i), position.getZ(i))
+      const [middle, a, b] = face.sort((i, j) => out(i) - out(j))
+      const towardRim = (share: number) =>
+        texel(
+          glow,
+          (1 - share) * uv.getX(middle) + (share * (uv.getX(a) + uv.getX(b))) / 2,
+          (1 - share) * uv.getY(middle) + (share * (uv.getY(a) + uv.getY(b))) / 2,
+        )
+      expect(towardRim(0.5)).toBeCloseTo(calm, 2)
+      expect(towardRim(0.99)).toBeGreaterThan(calm * 1.8)
+    }
+    expect(flat).toBeGreaterThan(0)
   })
   it('leaves a liquid without texture coordinates as it is', () => {
     const liquid = new THREE.MeshPhysicalMaterial()

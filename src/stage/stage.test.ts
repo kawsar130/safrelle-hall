@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
+import { loadBottleModel } from '../test/loadModel'
+import { bottleDimensions, createCapGeometry, createGlassGeometry } from './bottleGeometry'
 import {
+  cameraDistanceForBottle,
   cameraDistanceForFill,
   cameraPose,
   clientToWorld,
@@ -10,7 +13,16 @@ import {
   projectBounds,
 } from './framing'
 import { lightOnFace, luminance } from './lightBalance'
-import { buildStudioRig, contactShadowAlpha, createStudioLights, KEY_WARM, PANELS, RIM_COOL } from './studio'
+import {
+  buildStudioRig,
+  contactShadowAlpha,
+  createContactShadow,
+  createStudioLights,
+  KEY_WARM,
+  lightFloor,
+  PANELS,
+  RIM_COOL,
+} from './studio'
 import { parseTestMode } from './testMode'
 
 // Faces of the bottle by where they point, as the camera sees them: +x its right, +z toward it.
@@ -237,12 +249,68 @@ describe('inspection stage', () => {
     expect(frameCenterX(375, 0)).toBe(0.5)
     expect(frameCenterX(500, 444)).toBe(0.85)
   })
+  it('frames the bottle as drawn at the asked share of the height, the real one and the stand-in', async () => {
+    const dims = bottleDimensions({ height: 275, width: 58, depth: 58 })
+    const standin = new THREE.Group().add(
+      new THREE.Mesh(createGlassGeometry(dims)),
+      new THREE.Mesh(createCapGeometry(dims)),
+    )
+    const bottles = { real: await loadBottleModel(), standin }
+    // Side by side and stacked, the shares the layout asks for.
+    for (const [fill, aspect] of [
+      [0.62, 1.6],
+      [0.84, 0.8],
+    ]) {
+      const pose = cameraPose(dims, 30, fill, 0.74, aspect, 0)
+      const camera = new THREE.PerspectiveCamera(30, aspect, 0.01, 10)
+      camera.position.set(0, pose.y, pose.z)
+      camera.lookAt(0, pose.y, 0)
+      camera.updateMatrixWorld()
+      for (const [name, bottle] of Object.entries(bottles)) {
+        bottle.updateMatrixWorld(true)
+        let [low, high] = [Infinity, -Infinity]
+        const point = new THREE.Vector3()
+        bottle.traverse((o) => {
+          const positions = (o as THREE.Mesh).geometry?.getAttribute('position')
+          for (let i = 0; positions && i < positions.count; i++) {
+            const { y } = point.fromBufferAttribute(positions, i).applyMatrix4(o.matrixWorld).project(camera)
+            ;[low, high] = [Math.min(low, y), Math.max(high, y)]
+          }
+        })
+        // Half a point of the height at most: the view is 2 high from -1 to 1.
+        expect((high - low) / 2, `${name} at ${fill}`).toBeCloseTo(fill, 2)
+      }
+    }
+  })
+  it("lights the floor beside the foot with the oil's colour, away from the key, and only once lit", () => {
+    const shadow = createContactShadow(0.082)
+    const material = shadow.material as THREE.MeshBasicMaterial
+    // Premultiplied: the colour adds light, and the alpha, the shadow alone, takes it away. So a black
+    // colour leaves the plain shadow, and fading the material fades both.
+    expect([material.premultipliedAlpha, material.color.getHex()]).toEqual([true, 0])
+    const { data, width } = (material.map as THREE.DataTexture).image
+    /** The light's share of the colour, and the shadow's, at a floor point in metres: x right, z nearer. */
+    const floor = (x: number, z: number) => {
+      const column = Math.floor(((x / 0.082 + 1) / 2) * width)
+      const row = Math.floor(((-z / 0.082 + 1) / 2) * width)
+      const i = 4 * (row * width + column)
+      return { light: (data![i] / 255) * (data![i + 3] / 255), shadow: data![i + 3] / 255 }
+    }
+    expect(floor(0.04, -0.004).light).toBeGreaterThan(0.1)
+    expect(floor(-0.04, -0.004).light).toBe(0)
+    expect(floor(0.04, -0.004).shadow).toBeCloseTo(contactShadowAlpha(Math.hypot(0.04, 0.004) / 0.082), 1)
+    lightFloor(shadow, '#C9A227')
+    const oil = new THREE.Color('#C9A227')
+    // Light that has come through the oil: its own hue, brighter than it looks.
+    expect(material.color.r).toBeGreaterThan(oil.r)
+    expect(material.color.g / material.color.r).toBeCloseTo(oil.g / oil.r, 5)
+  })
   it('frames the label when zoomed', () => {
     const dims = { heightM: 0.275, labelCenterYM: 0.0891, labelHeightM: 0.1188, labelWidthM: 0.044, depthM: 0.058 }
     const far = cameraPose(dims, 30, 0.6, 0.74, 1.6, 0),
       near = cameraPose(dims, 30, 0.6, 0.74, 1.6, 1)
     expect(far.y).toBeCloseTo(0.1375, 6)
-    expect(far.z).toBeCloseTo(cameraDistanceForFill(0.275, 30, 0.6), 6)
+    expect(far.z).toBeCloseTo(cameraDistanceForBottle(0.275, 0.058, 30, 0.6), 6)
     expect(near.y).toBeCloseTo(0.0891, 6)
     expect(near.z).toBeCloseTo(0.029 + cameraDistanceForFill(0.1188, 30, 0.74), 6)
     // a tall narrow stage is limited by the label's width instead

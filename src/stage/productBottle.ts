@@ -191,15 +191,17 @@ export function createProductBottle(
     for (const name of PART_NAMES) {
       ;(found[name].material as THREE.Material).dispose()
       found[name].material = materials[name]
-      group.add(found[name])
     }
+    // The parts are moved only when nothing can fail any more: until then a failure leaves them in the model,
+    // which is freed whole, and the stand-in stands alone.
     // The oil's depth is painted on the model's own texture coordinates; the stand-in's are others.
     const shades = shadeOil(materials.liquid, found.liquid.geometry)
     for (const texture of shades) textures.add(texture)
-    oilShaded = shades.length > 0
     // The label's shadow falls on the glass, so it goes with the glass.
     const labelShadow = createLabelShadow(found.label.geometry)
     if (labelShadow) found.glass.add(labelShadow)
+    for (const name of PART_NAMES) group.add(found[name])
+    oilShaded = shades.length > 0
     parts = found
     glowOil()
     source = 'model'

@@ -43,7 +43,10 @@ export function createGlassMaterial(quality: { transmission: boolean }): THREE.M
   return glass
 }
 
-/** A faint glow in the oil's own colour, suggesting light passing through it. */
+/**
+ * A faint glow in the oil's own colour, suggesting light passing through it. The stand-in wears it; the real
+ * bottle's oil gets its own, stronger glow with its depth (see oilShade.ts).
+ */
 export const LIQUID_GLOW = 0.15
 
 /**

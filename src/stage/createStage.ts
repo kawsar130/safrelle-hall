@@ -11,10 +11,16 @@ import { ARRIVAL_SCALE, createAddToCartAnimation } from './addToCartAnimation'
 import { createAssetLoaders } from './assetLoaders'
 import { bottleDimensions } from './bottleGeometry'
 import { cameraPose, clientToWorld, closerLabelFill, projectBounds, type ScreenRect } from './framing'
-import type { LoadTexture } from './oilBottle'
+import { liquidColour, type LoadTexture } from './oilBottle'
 import { createPointerGesture, type PointerInput } from './pointerGesture'
 import { createProductBottle, type BottleSource } from './productBottle'
-import { createBackgroundGradient, createContactShadow, createStudioEnvironment, createStudioLights } from './studio'
+import {
+  createBackgroundGradient,
+  createContactShadow,
+  createStudioEnvironment,
+  createStudioLights,
+  lightFloor,
+} from './studio'
 import type { TestMode } from './testMode'
 
 export type StageOptions = {
@@ -143,7 +149,6 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     forceStandin: test.model === 'standin',
   })
   let bottleSettled = false
-  void bottle.ready.then(() => (bottleSettled = true))
   scene.add(bottle.group)
   const dims = bottleDimensions({
     height: product.size_mm.height,
@@ -153,6 +158,20 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const footprintRadius = Math.hypot(dims.widthM, dims.depthM) / 2
   const shadow = createContactShadow(footprintRadius * 2)
   scene.add(shadow)
+  // The oil's light on the floor shows once the bottle is there, and changes colour with it.
+  let shownVariant = opts.variant
+  const lightWithBottle = () => {
+    if (bottleSettled) lightFloor(shadow, liquidColour(shownVariant))
+  }
+  void bottle.ready.then(() => {
+    bottleSettled = true
+    lightWithBottle()
+  })
+  const showVariant = (v: Variant) => {
+    shownVariant = v
+    bottle.setVariant(v)
+    lightWithBottle()
+  }
 
   const camera = new THREE.PerspectiveCamera(FOV_DEG, 1, 0.01, 10)
   camera.name = 'inspection-camera'
@@ -184,7 +203,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   let shownYaw = 0
   const applyPendingVariant = () => {
     if (!pendingVariant) return
-    bottle.setVariant(pendingVariant)
+    showVariant(pendingVariant)
     pendingVariant = null
   }
 
@@ -344,13 +363,13 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const stage: Stage = {
     setVariant(v) {
       if (!turnsOnVariantChange) {
-        bottle.setVariant(v)
+        showVariant(v)
         return
       }
       if (rotation.spinning()) {
         // A turn is under way: before the swap the newer variant replaces the pending one, after it, apply at once.
         if (pendingVariant) pendingVariant = v
-        else bottle.setVariant(v)
+        else showVariant(v)
         return
       }
       pendingVariant = v

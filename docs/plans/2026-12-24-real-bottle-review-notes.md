@@ -739,3 +739,37 @@ On 2026-12-26 the owner chose to thicken the foil, and approved the new artwork 
 
 One question to the owner is still open and changes nothing until it is answered: the key light's colour. The critic named a close call, not a blocker: on the cap's left side the warm key's reflection in the brass comes near to Saffron. The key stays at the design's 3000 K.
 
+
+### More changes before round 2
+
+The code review approved round 1's changes, and the lead asked for these before a fresh critic scores again. Made on 2026-12-26, each judged on screenshots of the real bottle with the heavier foil.
+
+| # | What | From | To | Why |
+| --- | --- | --- | --- | --- |
+| 1 | Camera distance (`framing.ts`, ruling R27) | Worked out at the bottle's upright axis | Solved from the two points that set the drawn height: the cap's front edge and the front of the foot | The bottle drew at 63.5% of the stage (62% asked) and 86.9% stacked (84% asked) |
+| 2 | The oil's flat top (`oilShade.ts`) | Glowing all over at the fill line's strength | The oil's calm colour, with the line's ring where it meets the glass | Tilted toward the visitor, the whole top was a bright lime or yellow ellipse |
+| 3 | Draw order of the floor shadow (`studio.ts`) | By the depth of each mesh's middle | Always before the plain glass (`renderOrder` −1); the clear glass keeps its own earlier pass | With the top tilted away, the plain glass was drawn first and the shadow vanished from view through its base |
+| 4 | Light from the oil on the floor (`studio.ts`, `createStage.ts`, ruling R28) | None | A faint light of the oil's colour at the foot, away from the key, in the shadow's own draw call; it follows the variant and fades with the shadow in the flight | No light from the oil fell on the floor |
+| 5 | The oil's textures (`oilShade.ts`) | 256 × 512, 1024 KiB kept in memory | 128 × 512, 512 KiB, freed once the GPU has them; painted about 3 times faster | Time on the main thread when the model arrives, and memory |
+| 6 | The model's arrival (`productBottle.ts`) | The parts moved onto the stage first | Moved last, so that a failure leaves the stand-in alone | A failure would have drawn both bottles at once |
+| 7 | Tuning leftovers (`oilShade.ts`, `materials.ts`) | Unused settings and exports | Removed; `LIQUID_GLOW` says the real bottle overrides it | Nothing used them |
+
+The plain glass got its own blown-out test, at the lower desktop quality and on the phone. One existing test changed: "frames the label when zoomed" in `stage.test.ts` pinned the old camera distance (0.8553 m) and now expects the new one (0.8753 m). It calls the function it tests, so it checks the wiring only; the real check of the framing is the new test that projects every point of the model and of the stand-in.
+
+**Measured**
+
+| Point | Before | After |
+| --- | --- | --- |
+| Share of the stage height, model: desktop, phone | 63.53%, 86.85% | 62.00%, 84.00% |
+| The same, stand-in | 63.40%, 86.61% | 61.86%, 83.77% |
+| Label's share in the closer view: desktop, phone | 74%, 71.2% | The same |
+| Wordmark's darkest tenth against the paper, `front-early` | 1.45:1 (critic's pictures, thin foil) | 2.03:1 with the heavier foil alone, 1.95:1 now |
+| The same, `turned` and `closer` | 1.30:1, 1.97:1 | 1.48:1, 2.62:1 |
+| Light the foil takes from the paper, `turned` against `front-early`: frame, wordmark, number | −7%, −4%, +18% (my measure on the critic's pictures; the critic read unchanged, −6%, +5%) | −49%, −15%, 0% |
+| Blown-out share at most, plain glass (six turns, both harvests) | Not tested | 0.05% |
+| Right edge line, front view (of 255) | 140 | 143 |
+| Painting the oil's textures in the browser: this Mac, processor slowed 4 times | 19.7 ms, 78 ms | 6.3 ms, 23.9 ms |
+
+**Still not right.** A flat face turned about 25° or 65° is still dimmer near the shoulder: starting the gap in the fill higher brings the neck's bars back, more roughness changes little, and a material for the neck alone would cost a draw call and dim its edge lines too. With the top dragged fully away, the front face mirrors the fill's upper part and turns pale, as it did before this batch. The foil now changes when the bottle turns, and reads as brass rather than ink, but it stays lighter than Aged Brass at normal distance; moving the small bright box (`high`) toward the angle the label mirrors changed its figures by three points at most, so the light is as it was.
+
+**From the code review of this batch** (approved, no serious finding). The framing is on target in the front view; turned 45°, the stacked layout draws the bottle at 84.68%. The framing uses two fixed depths that suit these two bottles; a bottle of another shape needs its own. The oil's calm top is found on the committed model's flat top; a rebuilt model with a domed top would need the search checked again.

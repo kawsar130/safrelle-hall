@@ -161,14 +161,41 @@ export function contactShadowAlpha(share: number): number {
   return 1 - (1 - soft) * (1 - core)
 }
 
-/** A soft round shadow on the floor, darkest right under the bottle's heel. */
+// The light that comes through the oil falls on the floor on the side away from the key, from the foot
+// outwards: an ellipse, in metres from the bottle's axis (x to the visitor's right, z toward them), with the
+// share of the colour it adds at its middle. Found by looking: further out it read as a coloured spot.
+const FLOOR_LIGHT = { x: 0.026, z: -0.004, halfX: 0.046, halfZ: 0.042, share: 0.24 }
+// Light that has come through a liquid is brighter than the liquid looks.
+const FLOOR_LIGHT_GAIN = 1.8
+
+/** The share of the light's colour that the floor gets at a point, in metres from the bottle's axis. */
+function floorLightAt(x: number, z: number): number {
+  const out = Math.hypot((x - FLOOR_LIGHT.x) / FLOOR_LIGHT.halfX, (z - FLOOR_LIGHT.z) / FLOOR_LIGHT.halfZ)
+  return FLOOR_LIGHT.share * (1 - THREE.MathUtils.smoothstep(out, 0, 1))
+}
+
+/** Lights the floor beside the bottle with the colour of its oil. Until then the floor has the shadow alone. */
+export function lightFloor(shadow: THREE.Mesh, oil: string): void {
+  ;(shadow.material as THREE.MeshBasicMaterial).color.set(oil).multiplyScalar(FLOOR_LIGHT_GAIN)
+}
+
+/**
+ * A soft round shadow on the floor, darkest right under the bottle's heel, with the oil's light beside it once
+ * `lightFloor` gives it a colour. One mesh: the alpha is the shadow alone, and the colour, premultiplied, the
+ * light's share of the material's colour. So black adds nothing, and fading the material fades both.
+ */
 export function createContactShadow(radiusM: number): THREE.Mesh {
   const data = new Uint8Array(SHADOW_TEXELS * SHADOW_TEXELS * 4)
   for (let y = 0; y < SHADOW_TEXELS; y++)
     for (let x = 0; x < SHADOW_TEXELS; x++) {
-      const share = Math.hypot((2 * (x + 0.5)) / SHADOW_TEXELS - 1, (2 * (y + 0.5)) / SHADOW_TEXELS - 1)
-      const alpha = share < 1 ? Math.round(255 * contactShadowAlpha(share)) : 0
-      data.set([0, 0, 0, alpha], 4 * (y * SHADOW_TEXELS + x))
+      const [u, v] = [(2 * (x + 0.5)) / SHADOW_TEXELS - 1, (2 * (y + 0.5)) / SHADOW_TEXELS - 1]
+      const share = Math.hypot(u, v)
+      const alpha = share < 1 ? contactShadowAlpha(share) : 0
+      // The texture's v runs away from the visitor. The colour is multiplied by the alpha as it is drawn.
+      const light = alpha > 0 ? Math.min(1, floorLightAt(u * radiusM, -v * radiusM) / alpha) : 0
+      const at = 4 * (y * SHADOW_TEXELS + x)
+      data[at] = data[at + 1] = data[at + 2] = Math.round(255 * light)
+      data[at + 3] = Math.round(255 * alpha)
     }
   const texture = new THREE.DataTexture(data, SHADOW_TEXELS, SHADOW_TEXELS)
   texture.name = 'contact-shadow'
@@ -180,8 +207,10 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
   texture.anisotropy = 8
   texture.needsUpdate = true
   const material = new THREE.MeshBasicMaterial({
+    color: '#000000',
     map: texture,
     transparent: true,
+    premultipliedAlpha: true,
     depthWrite: false,
     toneMapped: false,
   })
@@ -191,6 +220,10 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
   const shadow = new THREE.Mesh(geometry, material)
   shadow.name = 'contact-shadow'
   shadow.position.y = 0.0005
+  // Before the plain glass, whatever the tilt: it lies on the floor, so it is behind the bottle. Left to the
+  // depth of each mesh's middle, tilting the bottle drew the plain glass first. (three draws the clear glass,
+  // which is transmissive, in its own earlier pass; that order and its picture are unchanged.)
+  shadow.renderOrder = -1
   return shadow
 }
 

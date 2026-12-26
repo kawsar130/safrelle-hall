@@ -277,6 +277,29 @@ describe('the bottle on the stage', () => {
     b.dispose()
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
   })
+  it('shows the stand-in alone, and frees the model, when its parts cannot be finished', async () => {
+    const model = fakeModel()
+    const meshes = PART_NAMES.map((n) => model.getObjectByName(n) as THREE.Mesh)
+    const [, liquid, label] = meshes
+    liquid.geometry = new THREE.BoxGeometry()
+    label.geometry = new THREE.PlaneGeometry(0.044, 0.1188)
+    // The label's shadow is made last, after the oil has its textures.
+    vi.spyOn(label.geometry, 'computeBoundingBox').mockImplementation(() => {
+      throw new Error('no shadow')
+    })
+    const geometries = meshes.map((m) => vi.spyOn(m.geometry, 'dispose'))
+    const materials = vi.spyOn(THREE.Material.prototype, 'dispose')
+    const textures = vi.spyOn(THREE.Texture.prototype, 'dispose')
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: async () => model }))
+    expect(await b.ready).toBe('standin')
+    expect(b.group.children.map((c) => c.name)).toEqual(['standin'])
+    for (const spy of geometries) expect(spy).toHaveBeenCalled()
+    expect(materials.mock.contexts).toEqual(expect.arrayContaining(meshes.map((m) => m.material as THREE.Material)))
+    const oil = liquid.material as THREE.MeshPhysicalMaterial
+    expect([oil.map, oil.emissiveMap].map((t) => t?.name)).toEqual(['oil-shade', 'oil-glow'])
+    b.dispose()
+    expect(textures.mock.contexts).toEqual(expect.arrayContaining([oil.map, oil.emissiveMap]))
+  })
   it('lets the oil glow a little less behind the plain glass, which adds its reflections on top', async () => {
     const model = fakeModel()
     ;(model.getObjectByName('liquid') as THREE.Mesh).geometry = new THREE.CylinderGeometry(0.026, 0.026, 0.2)

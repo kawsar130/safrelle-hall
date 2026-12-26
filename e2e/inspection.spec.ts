@@ -238,6 +238,85 @@ test('no face of the bottle is blown out to white', async ({ page }, testInfo) =
   }
 })
 
+// The plain glass adds its reflections on top of what is behind it, so it can clip where the clear glass does
+// not. Phones draw it, and a desktop does at its lower quality levels.
+test('no face of the bottle is blown out to white through the plain glass', async ({ page }, testInfo) => {
+  const quality = testInfo.project.name === 'desktop' ? '&quality=3' : ''
+  for (const variant of ['early-harvest', 'late-harvest']) {
+    for (const yaw of [0, 70, 110, 160, 250, 340]) {
+      await openStage(page, `variant=${variant}&yaw=${yaw}${quality}`)
+      const transmission = await page.evaluate(
+        () => (window.scene!.getObjectByName('glass') as any).material.transmission as number,
+      )
+      expect(transmission).toBe(0)
+      const fraction = await blownFraction(page)
+      test
+        .info()
+        .annotations.push({ type: 'blown', description: `${variant} yaw ${yaw}: ${(fraction * 100).toFixed(2)}%` })
+      expect(fraction, `${variant} at yaw ${yaw}`).toBeLessThan(0.03)
+    }
+  }
+})
+
+test("the oil's light on the floor follows the variant", async ({ page }) => {
+  await openStage(page, 'variant=late-harvest')
+  const colours = () =>
+    page.evaluate(() => {
+      const colourOf = (name: string) => (window.scene!.getObjectByName(name) as any).material.color.toArray()
+      return { floor: colourOf('contact-shadow') as number[], oil: colourOf('liquid') as number[] }
+    })
+  const lit = async () => {
+    const { floor, oil } = await colours()
+    expect(floor[0]).toBeGreaterThan(0)
+    // The oil's own hue.
+    expect(floor[1] / floor[0]).toBeCloseTo(oil[1] / oil[0], 5)
+    return floor
+  }
+  const late = await lit()
+  await page.getByRole('radio', { name: 'Early Harvest' }).click()
+  await expect.poll(async () => (await colours()).floor[0]).not.toBe(late[0])
+  await lit()
+})
+
+// three draws see-through meshes farthest first, by the middle of their geometry. The glass's middle is half
+// way up the bottle, so tilting the top away once put it behind the floor shadow, and the shadow vanished
+// from view through the base of the plain glass.
+test('the floor shadow is drawn before the plain glass at every tilt', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phones draw the plain glass')
+  await page.goto('/')
+  await rendered(page)
+  const pitch = () => page.evaluate(() => window.scene!.getObjectByName('product')!.rotation.x)
+  const drawOrder = () =>
+    page.evaluate(() => {
+      const order: string[] = []
+      window.scene!.traverse((o: any) => {
+        if (o.isMesh) o.onBeforeRender = () => void order.push(o.name)
+      })
+      window.__renderer__!.render(window.scene!, window.__THREE_CAMERA__!)
+      return order
+    })
+  const shadowFirst = async () => {
+    const order = await drawOrder()
+    expect(order).toContain('contact-shadow')
+    expect(order.indexOf('contact-shadow'), order.join(' > ')).toBeLessThan(order.indexOf('glass'))
+  }
+  await shadowFirst()
+  const canvas = await canvasBox(page)
+  const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2]
+  // Up tilts the top away, down towards the visitor. A slow computer takes longer to tilt it: the loop caps
+  // each step's time.
+  const slow = { timeout: 15_000 }
+  for (const dy of [-60, 60]) {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + dy, { steps: 5 })
+    await expect.poll(async () => (await pitch()) * Math.sign(dy), slow).toBeGreaterThan(0.15)
+    await shadowFirst()
+    await page.mouse.up()
+    await expect.poll(async () => Math.abs(await pitch()), slow).toBeLessThan(0.02)
+  }
+})
+
 const nextFrame = (page: Page) =>
   page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
 
