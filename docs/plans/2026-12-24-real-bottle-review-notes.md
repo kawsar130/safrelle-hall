@@ -307,3 +307,47 @@ It starts none of the build's tools, so it also runs on GitHub.
 - A built file that cannot be opened at all (no read permission, or a broken link) still gives a raw error. The check fails and the error names the path.
 - When only the limits change, `node tools/assets/report.mjs --write` is enough to bring the report up to date, although the check's message names the full build.
 
+## The real bottle on the stage (Task 8)
+
+### The numbers, beside the known state
+
+Measured on 2026-12-26 on this Mac: charger in, Chrome closed, no other heavy program, load average 2.18 before the full browser run and 3.23 after it. The "before" column is the known state at the top of this file (the stand-in).
+
+| What | Desktop, real bottle | Desktop, before | Phone, real bottle | Phone, before |
+| --- | --- | --- | --- | --- |
+| Frame time | 16.67 ms | 16.67 ms | 16.66 ms | 16.67 ms |
+| Blank-page frame time | 16.70 ms | 16.70 ms | 16.70 ms | 16.70 ms |
+| Quality level | 0 | 0 | 0 | 0 |
+| Draw calls | 10 | 10 | 6 | 6 |
+| Triangles | 28,872 | 3,420 | 20,036 | 2,300 |
+| Cost of one render (approximate) | about 1.8 ms | about 1.7 to 1.8 ms | about 0.2 to 0.3 ms | about 0.2 to 0.3 ms |
+
+| What | With the real bottle | Before | Limit |
+| --- | --- | --- | --- |
+| JavaScript (gzip) | 305.4 KB | 237.5 KB | 500 KB |
+| dist/ total (gzip) | 1,211.9 KB | 509.9 KB | 2,000 KB |
+| Largest file | 1.00 MB | 0.83 MB | 25 MB |
+
+- `npm run test:e2e`: 89 passed, 27 skipped, 0 failed. No existing test fails on the real bottle; the only existing test that was changed is "survives a missing label", as the plan says.
+- The texture decoder that three.js needs for the label textures is in the build as two files: `basis_transcoder` as `.js` (57,529 bytes) and as `.wasm` (527,333 bytes, about 249 KB gzip). It is about a third of the growth of the build.
+- A first full browser run on the same day is void: another program was rendering a film on the Mac (load average 5 to 9), and one timing test failed in it. It passed in the run above.
+- The stand-in did not change: its ten baseline pictures match pixel for pixel after the five views were pointed at `model=standin` and six files were renamed.
+
+### Rulings on the way
+
+- **A label without its colour texture is plain.** If only the colour texture fails, the finish texture is not put on, because foil shapes on a blank label look wrong. A failed label is asked for again the next time its variant is chosen. Each failed file is written to the console once.
+- **The bottle does not wait for ever.** If the first label textures have not arrived 10 seconds after they were asked for, the bottle appears with a plain label, and the textures go on when they come. three.js sets no time limit on its texture workers, so without this a worker that never answers would have left the stage empty.
+- **Add to cart before the bottle has arrived** adds to the cart but plays no flight. The flight would have run on an empty stage.
+- **The loaders are freed late on purpose.** A stage that is thrown away while a texture is loading frees its texture loader only when that load has ended. In three 0.187.0 a file that arrives at a freed loader starts new workers that nothing ends.
+
+### To watch in the phone check (Task 12)
+
+- A plain label with no warning in the console means that the 10-second limit passed without an answer: the limit itself writes nothing.
+- A texture load that never ends keeps the loader and its workers of a thrown-away stage alive.
+- The contact shadow is on screen before the bottle arrives.
+
+### For the notices and the release (Task 14)
+
+- `THIRD_PARTY_NOTICES.md` now names four pieces of code that ship to visitors with three's loaders: the Basis Universal texture decoder (Apache 2.0), the Meshopt decoder (MIT), the Zstandard decoder `zstddec` (its file states no licence; the names BSD 3-Clause and MIT come from its project's page) and `ktx-parse` (MIT).
+- The label textures are Basis textures packed with Zstandard, and the Basis decoder unpacks them itself. So the Basis decoder very likely holds its own copy of a Zstandard unpacker. The licence text that ships with the built site should cover that copy too. This was not checked inside the decoder's file.
+

@@ -8,10 +8,12 @@ import { createLoop } from '../engine/loop'
 import { createRotationModel } from '../engine/rotationModel'
 import { createZoomModel } from '../engine/zoomModel'
 import { ARRIVAL_SCALE, createAddToCartAnimation } from './addToCartAnimation'
+import { createAssetLoaders } from './assetLoaders'
 import { bottleDimensions } from './bottleGeometry'
 import { cameraPose, clientToWorld, closerLabelFill, projectBounds, type ScreenRect } from './framing'
-import { createOilBottle, disposeBottle, setBottleQuality, setBottleVariant, type LoadTexture } from './oilBottle'
+import type { LoadTexture } from './oilBottle'
 import { createPointerGesture, type PointerInput } from './pointerGesture'
+import { createProductBottle, type BottleSource } from './productBottle'
 import { createBackgroundGradient, createContactShadow, createStudioEnvironment, createStudioLights } from './studio'
 import type { TestMode } from './testMode'
 
@@ -37,6 +39,10 @@ export type StageStats = {
   renderMs: number
   level: number
   renderer: string
+  /** Which bottle is on the stage. */
+  source: BottleSource
+  /** The format of the texture on the label, or '' when there is none. */
+  labelFormat: string
 }
 
 /**
@@ -105,7 +111,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const lights = createStudioLights()
   scene.add(lights)
 
-  // The label load is tracked so the ready signal waits for it, whether it succeeds or fails.
+  // The stand-in's label load is tracked so the ready signal waits for it, whether it succeeds or fails.
   // Labels get the GPU's full anisotropic filtering, so the text stays sharp when the bottle is turned.
   const loader = new THREE.TextureLoader()
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
@@ -123,8 +129,20 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
     return request
   }
 
-  const bottle = createOilBottle(product, opts.variant, levels[level], loadTexture)
-  scene.add(bottle)
+  const loaders = createAssetLoaders(renderer)
+  const bottle = createProductBottle(product, opts.variant, levels[level], {
+    loadModel: loaders.loadModel,
+    loadKtx2: (url) =>
+      loaders.loadKtx2(url).then((texture) => {
+        texture.anisotropy = maxAnisotropy
+        return texture
+      }),
+    loadTexture,
+    forceStandin: test.model === 'standin',
+  })
+  let bottleSettled = false
+  void bottle.ready.then(() => (bottleSettled = true))
+  scene.add(bottle.group)
   const dims = bottleDimensions({
     height: product.size_mm.height,
     width: product.size_mm.width,
@@ -164,15 +182,15 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   let shownYaw = 0
   const applyPendingVariant = () => {
     if (!pendingVariant) return
-    setBottleVariant(bottle, pendingVariant, loadTexture)
+    bottle.setVariant(pendingVariant)
     pendingVariant = null
   }
 
   // The bottle's rest position, in its parent's space: the flight starts and ends here.
-  const restPosition = bottle.position.clone()
+  const restPosition = bottle.group.position.clone()
   // The group's origin is the bottle's base, and it scales about it. Its height at rest, in its parent's units.
-  const restHeight = dims.heightM * bottle.scale.y
-  const addToCart = createAddToCartAnimation(bottle, shadow, !opts.reducedMotion && !test.enabled)
+  const restHeight = dims.heightM * bottle.group.scale.y
+  const addToCart = createAddToCartAnimation(bottle.group, shadow, !opts.reducedMotion && !test.enabled)
 
   // Input: dragging turns the bottle through the spring model.
   const rotation = createRotationModel({ reducedMotion: opts.reducedMotion, idle: !test.enabled })
@@ -250,7 +268,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
         if (next !== level) {
           level = next
           renderer.setPixelRatio(pixelRatioFor(level))
-          setBottleQuality(bottle, levels[level])
+          bottle.setQuality(levels[level])
         }
       }
     }
@@ -273,8 +291,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       shownYaw = pose.yaw
       // Swap at half the turn, or as soon as the turn is over (the visitor took hold of the bottle).
       if (pendingVariant && (pose.yaw >= turnStartYaw + Math.PI || !rotation.spinning())) applyPendingVariant()
-      if (test.enabled) bottle.rotation.set(0, ((test.yawDeg ?? 0) * Math.PI) / 180, 0)
-      else bottle.rotation.set(pose.pitch, pose.yaw, 0)
+      if (test.enabled) bottle.group.rotation.set(0, ((test.yawDeg ?? 0) * Math.PI) / 180, 0)
+      else bottle.group.rotation.set(pose.pitch, pose.yaw, 0)
       if (pose.tick) opts.onTick?.()
       const nextZoom = zoom.update(dt)
       if (nextZoom !== zoomValue) {
@@ -283,9 +301,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       }
     },
     render() {
-      const labelsSettled = labelsPending === 0
+      const settled = bottleSettled && labelsPending === 0
       renderer.render(scene, camera)
-      if (labelsSettled && canvas.dataset.rendered !== 'true') canvas.dataset.rendered = 'true'
+      if (settled && canvas.dataset.rendered !== 'true') canvas.dataset.rendered = 'true'
     },
   })
 
@@ -324,13 +342,13 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   const stage: Stage = {
     setVariant(v) {
       if (!turnsOnVariantChange) {
-        setBottleVariant(bottle, v, loadTexture)
+        bottle.setVariant(v)
         return
       }
       if (rotation.spinning()) {
         // A turn is under way: before the swap the newer variant replaces the pending one, after it, apply at once.
         if (pendingVariant) pendingVariant = v
-        else setBottleVariant(bottle, v, loadTexture)
+        else bottle.setVariant(v)
         return
       }
       pendingVariant = v
@@ -354,7 +372,9 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       rotation.turnBy(rad)
     },
     playAddToCart(toClient) {
-      const parent = bottle.parent ?? scene
+      // No flight before the bottle is on the stage: it would arrive in the middle of it.
+      if (bottle.source() === 'loading') return
+      const parent = bottle.group.parent ?? scene
       parent.updateMatrixWorld()
       camera.updateMatrixWorld()
       const restWorld = parent.localToWorld(restPosition.clone())
@@ -395,6 +415,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
         renderMs,
         level,
         renderer: renderedBy,
+        source: bottle.source(),
+        labelFormat: bottle.labelFormat(),
       }
     },
     measureRenderCost(frames = 30) {
@@ -435,7 +457,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       document.removeEventListener('visibilitychange', onVisibilityChange)
       delete canvas.dataset.rendered
       delete canvas.dataset.dragging
-      disposeBottle(bottle)
+      bottle.dispose()
+      loaders.dispose()
       environment.dispose()
       background?.dispose()
       const shadowMaterial = shadow.material as THREE.MeshBasicMaterial

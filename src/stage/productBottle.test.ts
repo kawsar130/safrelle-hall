@@ -1,0 +1,478 @@
+// tsconfig.app.json only loads Vite's types, so declare the one Node global this test uses.
+declare const process: { on(event: string, fn: () => void): void; off(event: string, fn: () => void): void }
+import * as THREE from 'three'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getHeroProduct } from '../data/catalog'
+import { fakeModel } from '../test/fakeModel'
+import { createProductBottle, type BottleDeps, type ProductBottle } from './productBottle'
+import { PART_NAMES } from './realBottle'
+
+const p = getHeroProduct()
+const tex = (name: string) => Object.assign(new THREE.Texture(), { name })
+const settle = () => new Promise((r) => setTimeout(r, 0))
+const deps = (over: Partial<BottleDeps> = {}): BottleDeps => ({
+  loadModel: async () => fakeModel(),
+  loadKtx2: async (url) => tex(url),
+  loadTexture: async () => new THREE.Texture(),
+  ...over,
+})
+const mat = (b: ProductBottle, n: string) =>
+  (b.group.getObjectByName(n) as THREE.Mesh).material as THREE.MeshPhysicalMaterial
+
+/** Loads that wait to be let through, so a test says when each texture arrives. */
+const heldLoads = () => {
+  const held: (() => void)[] = []
+  const loadKtx2 = (url: string) => new Promise<THREE.Texture>((r) => held.push(() => r(tex(url))))
+  return { loadKtx2, release: () => held.splice(0).forEach((arrive) => arrive()) }
+}
+const finish = (b: ProductBottle) => {
+  const label = mat(b, 'label')
+  return [label.map, label.metalnessMap, label.roughnessMap, label.metalness, label.roughness]
+}
+
+describe('the bottle on the stage', () => {
+  // A failed texture is logged; the tests that fail one on purpose stay quiet.
+  beforeEach(() => void vi.spyOn(console, 'warn').mockImplementation(() => {}))
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+  it('returns an empty group named product at once', () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps())
+    expect([b.group.name, b.group.children.length, b.source()]).toEqual(['product', 0, 'loading'])
+  })
+  it('shows the model with our own materials', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: true }, deps())
+    expect(await b.ready).toBe('model')
+    expect(PART_NAMES.map((n) => mat(b, n).name)).toEqual([...PART_NAMES])
+    expect(mat(b, 'glass').transmission).toBe(1)
+    expect(mat(b, 'label').map).not.toBeNull()
+  })
+  it('falls back to the stand-in when the model fails, without an unhandled error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadModel: async () => {
+          throw new Error('404')
+        },
+      }),
+    )
+    expect(await b.ready).toBe('standin')
+    expect(PART_NAMES.map((n) => b.group.getObjectByName(n) instanceof THREE.Mesh)).toEqual([true, true, true, true])
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+  it('falls back when a part is missing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ loadModel: async () => fakeModel(['glass']) }),
+    )
+    expect(await b.ready).toBe('standin')
+  })
+  it('never asks for the model when the stand-in is forced', async () => {
+    const loadModel = vi.fn()
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel, forceStandin: true }))
+    expect(await b.ready).toBe('standin')
+    expect(loadModel).not.toHaveBeenCalled()
+  })
+  it('keeps a plain parchment label when its textures fail', async () => {
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadKtx2: async () => {
+          throw new Error('404')
+        },
+      }),
+    )
+    expect(await b.ready).toBe('model')
+    expect([mat(b, 'label').map, '#' + mat(b, 'label').color.getHexString()]).toEqual([null, '#f4eee2'])
+  })
+  it('ends on the last variant after quick changes', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps())
+    await b.ready
+    b.setVariant(p.variants[1])
+    b.setVariant(p.variants[0])
+    b.setVariant(p.variants[1])
+    await new Promise((r) => setTimeout(r, 0))
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-late-harvest.svg')
+    expect('#' + mat(b, 'liquid').color.getHexString()).toBe('#c9a227')
+  })
+  it('frees a texture that arrives after dispose', async () => {
+    let release!: (t: THREE.Texture) => void
+    const late = tex('late')
+    const spy = vi.spyOn(late, 'dispose')
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ loadKtx2: () => new Promise((r) => (release = r)) }),
+    )
+    b.dispose()
+    release(late)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(spy).toHaveBeenCalled()
+  })
+  it('swaps the glass when quality changes', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: true }, deps())
+    await b.ready
+    b.setQuality({ transmission: false })
+    expect(mat(b, 'glass').transmission).toBe(0)
+  })
+  it('applies a variant and a quality chosen before the bottle has loaded', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: true }, deps())
+    b.setVariant(p.variants[1])
+    b.setQuality({ transmission: false })
+    expect(await b.ready).toBe('model')
+    await settle()
+    expect('#' + mat(b, 'liquid').color.getHexString()).toBe('#c9a227')
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-late-harvest.svg')
+    expect(mat(b, 'glass').transmission).toBe(0)
+  })
+  it('does the same on the stand-in', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: true }, deps({ forceStandin: true }))
+    b.setVariant(p.variants[1])
+    b.setQuality({ transmission: false })
+    expect(await b.ready).toBe('standin')
+    expect('#' + mat(b, 'liquid').color.getHexString()).toBe('#c9a227')
+    expect(mat(b, 'glass').transmission).toBe(0)
+  })
+  it('keeps the stand-in whole, so it can load its own label and change variant', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ forceStandin: true }))
+    await b.ready
+    await settle()
+    expect(b.group.children.map((c) => c.name)).toEqual(['standin'])
+    expect(mat(b, 'label').map).not.toBeNull()
+    b.setVariant(p.variants[1])
+    await settle()
+    expect('#' + mat(b, 'liquid').color.getHexString()).toBe('#c9a227')
+    expect(unhandled).not.toHaveBeenCalled()
+    process.off('unhandledRejection', unhandled)
+  })
+  it('never frees a texture that is on the label', async () => {
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadKtx2: async (url) => {
+          const t = tex(url)
+          vi.spyOn(t, 'dispose')
+          return t
+        },
+      }),
+    )
+    await b.ready
+    b.setVariant(p.variants[1])
+    b.setVariant(p.variants[0])
+    await settle()
+    expect(mat(b, 'label').map!.dispose).not.toHaveBeenCalled()
+    expect(mat(b, 'label').metalnessMap!.dispose).not.toHaveBeenCalled()
+  })
+  it('frees a model that arrives after dispose, and never shows it', async () => {
+    let release!: (g: THREE.Group) => void
+    const model = fakeModel()
+    const spy = vi.spyOn((model.children[0] as THREE.Mesh).geometry, 'dispose')
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ loadModel: () => new Promise((r) => (release = r)) }),
+    )
+    b.dispose()
+    release(model)
+    await b.ready
+    expect(spy).toHaveBeenCalled()
+    expect(b.group.children).toHaveLength(0)
+  })
+  it('loads the other labels after ready, so a change applies at once', async () => {
+    const loadKtx2 = vi.fn(async (url: string) => tex(url))
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadKtx2 }))
+    await b.ready
+    await settle()
+    // Both textures of both labels, and the paper grain.
+    expect(loadKtx2).toHaveBeenCalledTimes(5)
+    b.setVariant(p.variants[1])
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-late-harvest.svg')
+    expect(mat(b, 'label').metalnessMap!.name).toBe('label-orm:olive-oil-late-harvest.svg')
+    expect(mat(b, 'label').normalMap!.name).toBe('paper-normal')
+    expect(loadKtx2).toHaveBeenCalledTimes(5)
+  })
+  it('does not put a slow earlier label over a newer choice', async () => {
+    const late: (() => void)[] = []
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadKtx2: (url) =>
+          url.includes('late-harvest') ? new Promise((r) => late.push(() => r(tex(url)))) : Promise.resolve(tex(url)),
+      }),
+    )
+    await b.ready
+    b.setVariant(p.variants[1])
+    // Its label is still on the way: the label is plain, not the other variant's.
+    expect(mat(b, 'label').map).toBeNull()
+    b.setVariant(p.variants[0])
+    late.forEach((release) => release())
+    await settle()
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-early-harvest.svg')
+  })
+  it('frees every geometry, material and cached texture when disposed', async () => {
+    const textures: THREE.Texture[] = []
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadKtx2: async (url) => {
+          const t = tex(url)
+          vi.spyOn(t, 'dispose')
+          textures.push(t)
+          return t
+        },
+      }),
+    )
+    await b.ready
+    await settle()
+    const meshes = PART_NAMES.map((n) => b.group.getObjectByName(n) as THREE.Mesh)
+    const spies = meshes.flatMap((m) => [
+      vi.spyOn(m.geometry, 'dispose'),
+      vi.spyOn(m.material as THREE.Material, 'dispose'),
+    ])
+    b.dispose()
+    expect(textures).toHaveLength(5)
+    for (const t of textures) expect(t.dispose).toHaveBeenCalledTimes(1)
+    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
+  })
+  it('names the format of the label texture', async () => {
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ loadKtx2: async (url) => Object.assign(tex(url), { format: THREE.RGBA_ASTC_4x4_Format }) }),
+    )
+    expect(b.labelFormat()).toBe('')
+    await b.ready
+    expect(b.labelFormat()).toBe('astc')
+  })
+  it('shows a plain label, with no foil, when only the colour texture fails', async () => {
+    const textures: THREE.Texture[] = []
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadKtx2: async (url) => {
+          if (url.includes('.color.')) throw new Error('404')
+          const t = tex(url)
+          vi.spyOn(t, 'dispose')
+          textures.push(t)
+          return t
+        },
+      }),
+    )
+    expect(await b.ready).toBe('model')
+    await settle()
+    expect(finish(b)).toEqual([null, null, null, 0, 0.85])
+    expect('#' + mat(b, 'label').color.getHexString()).toBe('#f4eee2')
+    b.dispose()
+    // Both finish textures and the paper grain: none is on the label without its colour, all are freed.
+    expect(textures).toHaveLength(3)
+    for (const t of textures) expect(t.dispose).toHaveBeenCalledTimes(1)
+  })
+  it('keeps the colour, with a paper finish, when only the finish texture fails', async () => {
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadKtx2: async (url) => {
+          if (url.includes('.orm.')) throw new Error('404')
+          return tex(url)
+        },
+      }),
+    )
+    await b.ready
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-early-harvest.svg')
+    expect(finish(b).slice(1)).toEqual([null, null, 0, 0.85])
+  })
+  it('tries a label again on the next choice when its colour texture failed', async () => {
+    let failures = 1
+    const loadKtx2 = vi.fn(async (url: string) => {
+      if (url.includes('early-harvest.color') && failures-- > 0) throw new Error('network')
+      return tex(url)
+    })
+    const calls = (part: string) => loadKtx2.mock.calls.filter(([url]) => url.includes(part)).length
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadKtx2 }))
+    await b.ready
+    await settle()
+    expect([mat(b, 'label').map, calls('early-harvest.color')]).toEqual([null, 1])
+    b.setVariant(p.variants[1])
+    b.setVariant(p.variants[0])
+    await settle()
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-early-harvest.svg')
+    expect(mat(b, 'label').metalnessMap!.name).toBe('label-orm:olive-oil-early-harvest.svg')
+    // Only the file that failed is asked for again.
+    expect([calls('early-harvest.color'), calls('early-harvest.orm')]).toEqual([2, 1])
+  })
+  it('counts a choice made while loading as the next choice of a label that failed', async () => {
+    let failures = 1
+    let arrive!: (model: THREE.Group) => void
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadModel: () => new Promise((r) => (arrive = r)),
+        loadKtx2: async (url) => {
+          if (url.includes('early-harvest.color') && failures-- > 0) throw new Error('network')
+          return tex(url)
+        },
+      }),
+    )
+    await settle()
+    b.setVariant(p.variants[1])
+    b.setVariant(p.variants[0])
+    arrive(fakeModel())
+    await b.ready
+    await settle()
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-early-harvest.svg')
+  })
+  it('logs a texture that fails, once for each file', async () => {
+    const warn = vi.spyOn(console, 'warn')
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadKtx2: async (url) => {
+          if (url.includes('.color.')) throw new Error('404')
+          return tex(url)
+        },
+      }),
+    )
+    await b.ready
+    await settle()
+    for (const v of [p.variants[1], p.variants[0], p.variants[1], p.variants[0]]) {
+      b.setVariant(v)
+      await settle()
+    }
+    expect(warn.mock.calls.map(([message]) => String(message).match(/"([^"]+)"/)?.[1]).sort()).toEqual([
+      'label-color:olive-oil-early-harvest.svg',
+      'label-color:olive-oil-late-harvest.svg',
+    ])
+  })
+  it('appears with a plain label after ten seconds when the textures do not come', async () => {
+    vi.useFakeTimers()
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadKtx2: heldLoads().loadKtx2 }))
+    let shown: string | undefined
+    void b.ready.then((source) => (shown = source))
+    await vi.advanceTimersByTimeAsync(9_999)
+    expect([shown, b.group.children.length]).toEqual([undefined, 0])
+    await vi.advanceTimersByTimeAsync(1)
+    expect([shown, b.group.children.length]).toEqual(['model', 4])
+    expect(finish(b)).toEqual([null, null, null, 0, 0.85])
+  })
+  it('puts on the textures and the paper grain that arrive after the limit', async () => {
+    vi.useFakeTimers()
+    const loads = heldLoads()
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadKtx2: loads.loadKtx2 }))
+    await vi.advanceTimersByTimeAsync(10_000)
+    // The bottle is already on show; the textures go onto it.
+    expect([b.source(), mat(b, 'label').map, mat(b, 'label').normalMap]).toEqual(['model', null, null])
+    loads.release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-early-harvest.svg')
+    expect(mat(b, 'label').metalnessMap!.name).toBe('label-orm:olive-oil-early-harvest.svg')
+    expect(mat(b, 'label').normalMap!.name).toBe('paper-normal')
+  })
+  it('does not put a first label that arrives late over a newer choice', async () => {
+    vi.useFakeTimers()
+    const early = heldLoads()
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({
+        loadKtx2: (url) => (url.includes('early-harvest') ? early.loadKtx2(url) : Promise.resolve(tex(url))),
+      }),
+    )
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(b.source()).toBe('model')
+    b.setVariant(p.variants[1])
+    await vi.advanceTimersByTimeAsync(0)
+    early.release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-late-harvest.svg')
+  })
+  it('appears as soon as textures that are in time arrive', async () => {
+    vi.useFakeTimers()
+    const loads = heldLoads()
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadKtx2: loads.loadKtx2 }))
+    let shown: string | undefined
+    void b.ready.then((source) => (shown = source))
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(shown).toBeUndefined()
+    loads.release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(shown).toBe('model')
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-early-harvest.svg')
+    expect(mat(b, 'label').normalMap!.name).toBe('paper-normal')
+  })
+  it('does the same when only the paper grain is slow', async () => {
+    vi.useFakeTimers()
+    const grain = heldLoads()
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ loadKtx2: (url) => (url.includes('paper') ? grain.loadKtx2(url) : Promise.resolve(tex(url))) }),
+    )
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(mat(b, 'label').map!.name).toBe('label-color:olive-oil-early-harvest.svg')
+    expect(mat(b, 'label').normalMap).toBeNull()
+    grain.release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(mat(b, 'label').normalMap!.name).toBe('paper-normal')
+  })
+  it('frees the label picture of the stand-in when disposed', async () => {
+    const picture = new THREE.Texture()
+    const spy = vi.spyOn(picture, 'dispose')
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ forceStandin: true, loadTexture: async () => picture }),
+    )
+    await b.ready
+    await settle()
+    b.dispose()
+    expect(spy).toHaveBeenCalled()
+  })
+  it('frees a label picture of the stand-in that arrives after dispose', async () => {
+    let release!: (t: THREE.Texture) => void
+    const late = tex('late')
+    const spy = vi.spyOn(late, 'dispose')
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ forceStandin: true, loadTexture: () => new Promise((r) => (release = r)) }),
+    )
+    await b.ready
+    b.dispose()
+    release(late)
+    await settle()
+    expect(spy).toHaveBeenCalled()
+    expect(mat(b, 'label').map).toBeNull()
+  })
+})

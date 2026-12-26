@@ -68,7 +68,8 @@ test('survives a missing label', async ({ page }) => {
     aborted += 1
     return route.abort()
   })
-  await page.goto('/')
+  // The stand-in bottle wears this image; the real bottle never asks for it.
+  await page.goto('/?model=standin')
   await rendered(page)
   await expect(page.getByRole('region', { name: 'Product details' })).toBeVisible()
   expect(errors).toEqual([])
@@ -864,4 +865,137 @@ test('the cost of one frame stays out of the frame timing', async ({ page }) => 
   })
   // Counted as one of the 60 frames, the blocked interval would add blocked / 60 to the average.
   expect(after - before).toBeLessThan(blocked / 60 / 2)
+})
+
+const source = (page: Page) => page.evaluate(() => window.__stage!.stats().source)
+
+/** Aborts the loads of files with this ending, but not the module request that gives their address. Counts the aborts. */
+const abortFiles = async (page: Page, ending: 'glb' | 'ktx2') => {
+  const count = { aborted: 0 }
+  await page.route(new RegExp(`\\.${ending}(\\?|$)`), (route) => {
+    if (route.request().resourceType() === 'script') return route.continue()
+    count.aborted += 1
+    return route.abort()
+  })
+  return count
+}
+
+const sizeMm = (page: Page, name: string) =>
+  page.evaluate((n) => {
+    window.scene!.updateMatrixWorld(true)
+    const lo = [Infinity, Infinity, Infinity]
+    const hi = [-Infinity, -Infinity, -Infinity]
+    window.scene!.getObjectByName(n)!.traverse((m: any) => {
+      if (!m.geometry) return
+      m.geometry.computeBoundingBox()
+      const box = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)
+      box.min.toArray().forEach((v: number, i: number) => (lo[i] = Math.min(lo[i], v)))
+      box.max.toArray().forEach((v: number, i: number) => (hi[i] = Math.max(hi[i], v)))
+    })
+    const mm = (v: number) => Math.round(v * 10000) / 10 + 0
+    return { w: mm(hi[0] - lo[0]), h: mm(hi[1] - lo[1]), bottom: mm(lo[1]), top: mm(hi[1]) }
+  }, name)
+
+test('shows the real bottle', async ({ page }) => {
+  await openStage(page, '')
+  expect(await source(page)).toBe('model')
+})
+
+test('the real bottle keeps the stand-in sizes', async ({ page }) => {
+  await openStage(page, '')
+  expect(await sizeMm(page, 'product')).toEqual({ w: 58, h: 275, bottom: 0, top: 275 })
+  expect(await sizeMm(page, 'label')).toEqual({ w: 44, h: 118.8, bottom: 29.7, top: 148.5 })
+})
+
+test('the parts are not scaled', async ({ page }) => {
+  // A scaled glass mesh would lose its thickness: three.js multiplies thickness by the mesh's scale.
+  await openStage(page, '')
+  const scales = await page.evaluate(() =>
+    ['glass', 'liquid', 'label', 'cap'].map((n) => {
+      const m = window.scene!.getObjectByName(n)!
+      window.scene!.updateMatrixWorld(true)
+      // The length of each column of the world matrix is the scale along that axis.
+      const e = m.matrixWorld.elements
+      return [0, 4, 8].map((i) => Math.round(Math.hypot(e[i], e[i + 1], e[i + 2]) * 1000) / 1000)
+    }),
+  )
+  expect(scales).toEqual([
+    [1, 1, 1],
+    [1, 1, 1],
+    [1, 1, 1],
+    [1, 1, 1],
+  ])
+})
+
+test('falls back to the stand-in when the model is missing', async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', (e) => errors.push(e))
+  const files = await abortFiles(page, 'glb')
+  await openStage(page, '')
+  expect(files.aborted).toBeGreaterThan(0)
+  expect(await source(page)).toBe('standin')
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await expect(page.getByRole('button', { name: 'Cart, 1 item' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('keeps a plain label when its textures are missing', async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', (e) => errors.push(e))
+  const files = await abortFiles(page, 'ktx2')
+  await openStage(page, '')
+  expect(files.aborted).toBeGreaterThan(0)
+  expect(await source(page)).toBe('model')
+  expect(await page.evaluate(() => (window.scene!.getObjectByName('label') as any).material.map)).toBeNull()
+  expect(errors).toEqual([])
+})
+
+test('the label texture stays compressed on the GPU', async ({ page }) => {
+  await openStage(page, '')
+  const s = await page.evaluate(() => window.__stage!.stats())
+  expect(s.labelFormat).not.toBe('')
+  expect(s.labelFormat).not.toBe('rgba')
+})
+
+test('the stand-in can be asked for', async ({ page }) => {
+  await openStage(page, 'model=standin')
+  expect(await source(page)).toBe('standin')
+})
+
+test('a variant change on the real bottle swaps the label texture', async ({ page }) => {
+  await openStage(page, '')
+  const name = () => page.evaluate(() => (window.scene!.getObjectByName('label') as any).material.map.name as string)
+  expect(await name()).toContain('early-harvest')
+  await page.getByRole('radio', { name: 'Late Harvest' }).click()
+  await expect.poll(name).toContain('late-harvest')
+})
+
+test('adding before the bottle has arrived plays no flight', async ({ page }) => {
+  // The model is held back until the test lets it through.
+  let arrive!: () => void
+  const held = new Promise<void>((r) => (arrive = r))
+  await page.route(/\.glb(\?|$)/, async (route) => {
+    if (route.request().resourceType() !== 'script') await held
+    await route.continue()
+  })
+  await page.goto('/')
+  await page.waitForFunction(() => !!window.__stage)
+  const rest = await sample(page)
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await expect(page.getByRole('button', { name: 'Cart, 1 item' })).toBeVisible()
+  // Through the time of a flight nothing moves, and the shadow does not fade.
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(100)
+    expectAtRest(await sample(page), rest)
+  }
+  expect(await source(page)).toBe('loading')
+
+  arrive()
+  await rendered(page)
+  expectAtRest(await sample(page), rest)
+  // With the bottle there, the next add flies as usual.
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  const flight = await sampleFlight(page)
+  expect(Math.min(...flight.map((f) => f.s.scale))).toBeLessThan(0.3)
+  await expect(page.getByRole('button', { name: 'Cart, 2 items' })).toBeVisible()
 })

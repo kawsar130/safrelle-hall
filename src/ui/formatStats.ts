@@ -8,5 +8,10 @@ export const formatStats = (s: StageStats): string =>
     `level ${s.level}`,
     `calls ${s.calls}`,
     `tris ${s.triangles}`,
+    s.source,
+    s.labelFormat,
     s.renderer,
-  ].join(' · ')
+  ]
+    // There is no format before the label has a texture, and no GPU name where the browser hides it.
+    .filter(Boolean)
+    .join(' · ')

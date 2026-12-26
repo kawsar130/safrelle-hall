@@ -39,6 +39,10 @@ describe('inspection stage', () => {
     expect(parseTestMode('?test=1&stats=1')).toMatchObject({ enabled: true, stats: true })
     expect(parseTestMode('?stats=yes').stats).toBeUndefined()
   })
+  it('reads the option for the stand-in bottle', () => {
+    expect(parseTestMode('?model=standin').model).toBe('standin')
+    expect(parseTestMode('?model=other').model).toBeUndefined()
+  })
   it('finds the world point under a screen position', () => {
     const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 10)
     camera.position.set(0, 0.1375, 0.855)
