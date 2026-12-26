@@ -1,0 +1,89 @@
+{
+  "tools": {
+    "blender": "5.3.1",
+    "gltf-transform": "4.5.1",
+    "inkscape": "1.4.4",
+    "ktx": "4.4.2",
+    "meshoptimizer": "1.3.0",
+    "resvg": "0.51.0"
+  },
+  "assets": {
+    "src/assets/labels/olive-oil-early-harvest.color.ktx2": {
+      "hash": "d80fe4200ced46e1d5dada9a4a9abf756e9590b5046f6116c8fcb4f9f714c5c6",
+      "inputs": {
+        "docs/brand/assets/labels/masters/olive-oil-early-harvest.svg": "36d47eea8fabd636a3d6291f39948701d4da35a55c2128feee9fd8f501a17393",
+        "docs/brand/assets/labels/olive-oil-early-harvest.svg": "5373241348d29125e9616db4950375fb747cf360526737dab878d433add4b2da",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff": "3847cec631ad84b191104d37f112809d1f39df4e5b7e04bae0a2ab77bb8c033d",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff": "314ee3edd5ddcdef5cf2374c1126b8be9f7f1ebd6c5c66a23c237f3b836a3ec1",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff": "6d837ba78b1d06e83248201bfc5de93b6e1c67aed36820021cff3db9602542c8",
+        "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff": "e20fa0b4fd2dd26e4d14b3ac3cc922509c3a63fa5e910e90c614544aa042dd45",
+        "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff": "9b42c108da48b5ed55a3072e815ffee2d271562e6c0dd6998910e8f9c09e0a3d",
+        "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff": "6a9cb3a509b4eeaf12b7dda6c4aacac3e85d07f4201bf4dd716e332e692b87bd",
+        "tools/assets/fonts.mjs": "141ec7a838bebaac59322ab926260af60e64afb21374a99ce5556bd472da199e",
+        "tools/assets/labels.mjs": "31be256611f2af73cbafcf09fa61727f8388bd251231e723e32d2e8e97b98c67"
+      }
+    },
+    "src/assets/labels/olive-oil-early-harvest.orm.ktx2": {
+      "hash": "8031d259533682b4abe9a6ae56ad41a5f05af4d103bdeac57184b6558c46d60c",
+      "inputs": {
+        "docs/brand/assets/labels/masters/olive-oil-early-harvest.svg": "36d47eea8fabd636a3d6291f39948701d4da35a55c2128feee9fd8f501a17393",
+        "docs/brand/assets/labels/olive-oil-early-harvest.svg": "5373241348d29125e9616db4950375fb747cf360526737dab878d433add4b2da",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff": "3847cec631ad84b191104d37f112809d1f39df4e5b7e04bae0a2ab77bb8c033d",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff": "314ee3edd5ddcdef5cf2374c1126b8be9f7f1ebd6c5c66a23c237f3b836a3ec1",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff": "6d837ba78b1d06e83248201bfc5de93b6e1c67aed36820021cff3db9602542c8",
+        "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff": "e20fa0b4fd2dd26e4d14b3ac3cc922509c3a63fa5e910e90c614544aa042dd45",
+        "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff": "9b42c108da48b5ed55a3072e815ffee2d271562e6c0dd6998910e8f9c09e0a3d",
+        "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff": "6a9cb3a509b4eeaf12b7dda6c4aacac3e85d07f4201bf4dd716e332e692b87bd",
+        "tools/assets/fonts.mjs": "141ec7a838bebaac59322ab926260af60e64afb21374a99ce5556bd472da199e",
+        "tools/assets/label-orm.css": "632b23ee0d184708ad7db652402db617fe381771c4d45355cbc3a3d49515c362",
+        "tools/assets/labels.mjs": "31be256611f2af73cbafcf09fa61727f8388bd251231e723e32d2e8e97b98c67"
+      }
+    },
+    "src/assets/labels/olive-oil-late-harvest.color.ktx2": {
+      "hash": "0f7feeefa0ec6272390cb2db7cb734abee1247dfbba279ac0d73a1e7fa7a0a4b",
+      "inputs": {
+        "docs/brand/assets/labels/masters/olive-oil-late-harvest.svg": "29b86bc1f41ed507225f9160558216170df6ca2f022774bdf5c680f339651368",
+        "docs/brand/assets/labels/olive-oil-late-harvest.svg": "a670d887cf26a3cb40b7e2677a9e3b6522aa0efa297262941c2b2df60c733921",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff": "3847cec631ad84b191104d37f112809d1f39df4e5b7e04bae0a2ab77bb8c033d",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff": "314ee3edd5ddcdef5cf2374c1126b8be9f7f1ebd6c5c66a23c237f3b836a3ec1",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff": "6d837ba78b1d06e83248201bfc5de93b6e1c67aed36820021cff3db9602542c8",
+        "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff": "e20fa0b4fd2dd26e4d14b3ac3cc922509c3a63fa5e910e90c614544aa042dd45",
+        "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff": "9b42c108da48b5ed55a3072e815ffee2d271562e6c0dd6998910e8f9c09e0a3d",
+        "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff": "6a9cb3a509b4eeaf12b7dda6c4aacac3e85d07f4201bf4dd716e332e692b87bd",
+        "tools/assets/fonts.mjs": "141ec7a838bebaac59322ab926260af60e64afb21374a99ce5556bd472da199e",
+        "tools/assets/labels.mjs": "31be256611f2af73cbafcf09fa61727f8388bd251231e723e32d2e8e97b98c67"
+      }
+    },
+    "src/assets/labels/olive-oil-late-harvest.orm.ktx2": {
+      "hash": "32eab337c7117d3ee8558ffb739fef40bf2796e6288dc57b1144999ee8b1a6d6",
+      "inputs": {
+        "docs/brand/assets/labels/masters/olive-oil-late-harvest.svg": "29b86bc1f41ed507225f9160558216170df6ca2f022774bdf5c680f339651368",
+        "docs/brand/assets/labels/olive-oil-late-harvest.svg": "a670d887cf26a3cb40b7e2677a9e3b6522aa0efa297262941c2b2df60c733921",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff": "3847cec631ad84b191104d37f112809d1f39df4e5b7e04bae0a2ab77bb8c033d",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff": "314ee3edd5ddcdef5cf2374c1126b8be9f7f1ebd6c5c66a23c237f3b836a3ec1",
+        "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff": "6d837ba78b1d06e83248201bfc5de93b6e1c67aed36820021cff3db9602542c8",
+        "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff": "e20fa0b4fd2dd26e4d14b3ac3cc922509c3a63fa5e910e90c614544aa042dd45",
+        "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff": "9b42c108da48b5ed55a3072e815ffee2d271562e6c0dd6998910e8f9c09e0a3d",
+        "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff": "6a9cb3a509b4eeaf12b7dda6c4aacac3e85d07f4201bf4dd716e332e692b87bd",
+        "tools/assets/fonts.mjs": "141ec7a838bebaac59322ab926260af60e64afb21374a99ce5556bd472da199e",
+        "tools/assets/label-orm.css": "632b23ee0d184708ad7db652402db617fe381771c4d45355cbc3a3d49515c362",
+        "tools/assets/labels.mjs": "31be256611f2af73cbafcf09fa61727f8388bd251231e723e32d2e8e97b98c67"
+      }
+    },
+    "src/assets/labels/paper.normal.ktx2": {
+      "hash": "8b3e90902f1f1298223782b0029200f1131401b2833b43e1ec17a36ee30cfe64",
+      "inputs": {
+        "tools/assets/blender/paper_normal.py": "660396e1eabb14a8b54d1e4732b35e45c1696e78fc08781c9f12353b72095bc6",
+        "tools/assets/labels.mjs": "31be256611f2af73cbafcf09fa61727f8388bd251231e723e32d2e8e97b98c67"
+      }
+    },
+    "src/assets/models/bottle-oil-square.glb": {
+      "hash": "61f5ac10296b3a2051bf67a15f4e6638c65cf8a9c3e04138b4b3287dfd22318e",
+      "inputs": {
+        "tools/assets/blender/bottle_oil_square.py": "b623bf25966e17262b290106ab00509d6cd5264b6fc89f19392146c0b8cab893",
+        "tools/assets/blender/bottle_profile.py": "77af24c667cbcaddaf48e22d13f32867fb8c5ce198795d5846c18cef26e88eef",
+        "tools/assets/model.mjs": "5f41d8c030cdcc32caf76774cf9d6437a197b5cf2142a66b2045354aefaac06a"
+      }
+    }
+  }
+}

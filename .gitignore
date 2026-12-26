@@ -36,6 +36,8 @@ playwright-report
 .superpowers/
 # Work folder of the asset build.
 .assets/
+# Python's compiled files.
+__pycache__/
 # Private reference frames from other studios' work. Never commit them.
 docs/references/moodboard/reels/
 # The word list of the local guard. It names what must never be published.

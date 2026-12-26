@@ -8,6 +8,8 @@ All notable changes to this project are written here. The format follows [Keep a
 
 - A stats readout for checks on phones, shown with `?stats=1`.
 - Label textures in KTX2 for the real bottle.
+- The model of the olive oil bottle.
+- A size and triangle report for built assets, with limits that the checks enforce.
 
 ### Changed
 

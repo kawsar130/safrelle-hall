@@ -30,7 +30,7 @@ As of 2026-12-20. Everything needed before implementation starts: software, pack
 | --- | --- | --- |
 | Core tools | Homebrew, Node (see note), npm, pnpm, git, GitHub CLI, Python, uv, Deno, jq, ffmpeg, Claude Code | — |
 | 3D and 2D authoring | Blender, Inkscape | Krita or GIMP |
-| Asset pipeline | resvg, KTX-Software | glTF Transform |
+| Asset pipeline | resvg, KTX-Software, glTF Transform | — |
 | Browsers | Chrome 159, Safari 27.3, Playwright's Chromium | Firefox (optional), Playwright WebKit (optional) |
 | MCP servers | Browser, DevTools and three.js tools (through the parallax-threejs plugin) | A Blender server (your decision) |
 
@@ -123,7 +123,7 @@ Notes:
 | | Tool | For | On this Mac | Latest | Licence |
 | --- | --- | --- | --- | --- | --- |
 | [x] | **KTX-Software** (`ktx`) | KTX2 textures that stay compressed on the GPU | 4.4.2, installed 2026-12-24 | 4.4.2 | Apache-2.0 (unverified on a page) |
-| [ ] | **glTF Transform** (library packages) | Make models small and check them | Not in the project yet. The owner approved it on 2026-12-24; [the Phase 1B plan](plans/2026-12-24-real-bottle.md), Task 6, adds it | 4.5.1 | MIT |
+| [x] | **glTF Transform** (library packages) | Make models small and check them | 4.5.1 with `meshoptimizer` 1.3.0, in the project's development packages since 2026-12-26 ([the Phase 1B plan](plans/2026-12-24-real-bottle.md), Task 6) | 4.5.1 | MIT |
 | [x] | **resvg** | Turn label SVGs into PNGs from a script | 0.51.0, installed 2026-12-23 | 0.51.0 | MPL-2.0 |
 | [ ] | oxipng (optional) | Smaller PNGs without quality loss | Missing | 10.2.1 | MIT |
 | [ ] | ImageMagick (optional) | Batch image work | Missing | 7.1.2-38 | ImageMagick licence |
