@@ -39,7 +39,7 @@ These are mine. Change any of them before execution.
 | # | Choice | Why |
 | --- | --- | --- |
 | 1 | **Materials stay in the code.** The model file holds shapes, names and texture coordinates only. The glass, oil, paper and brass settings stay in `src/stage/materials.ts` | Decided on 2026-12-20: the stage and materials do not change when the real model arrives. It also keeps the Blender script simple, and the quality scaler already swaps the glass in code |
-| 2 | **The label keeps the stand-in's size and place:** 54 × 119 mm, on the front face. On the real bottle it follows the glass and wraps 4 mm into each front corner | The closer view and its tests frame the label from these numbers, so they keep working without change |
+| 2 | **The label is 44 × 119 mm, on the flat part of the front face.** On the real bottle it follows the glass, 0.15 mm outside it, and does not reach the rounded corners. The stand-in's label gets the same size. Changed by the owner on 2026-12-26; until then it was 54 × 119 mm, wrapped 4 mm into each front corner. The values in Tasks 4, 5, 6 and 8 below are updated to match; see [decisions.md](../decisions.md) | On the stand-in the 54 mm label hung over the rounded corners and seemed to float. A preview of both ways showed that a label on the flat face reads as paper on glass |
 | 3 | **The brand fonts are not installed on this Mac.** A script unpacks the font files that are already in `node_modules/@fontsource` into a work folder, and Inkscape is pointed at that folder | Tested on 2026-12-24: Inkscape drew the label with the right fonts this way. Nothing is downloaded, and the label uses the same font version as the page |
 | 4 | **The label file that the app and the textures use has its text converted to shapes** by Inkscape. A master file with real, editable text is kept beside it | A file with shapes looks the same in every program, with or without the fonts. It also fixes the stand-in's label, which showed fallback fonts |
 | 5 | **Built assets are committed** under `src/assets/`, with a list of the hashes of their inputs | The GitHub checks run on Linux without Blender, Inkscape or `ktx`. The hash list makes a check fail when a source changed and the asset was not rebuilt |
@@ -386,11 +386,11 @@ Inkscape and resvg cannot read the `.woff2` files the page uses. The `@fontsourc
   - `outlineLabel(master: string, out: string, fontsConf: string): void` — runs `inkscape --export-text-to-path --export-plain-svg --export-filename=<out> <master>` with `FONTCONFIG_FILE=<fontsConf>` in its environment. Throws if the output still has a `<text` element.
   - `svgScale(svgText: string): number` — the file's `width` divided by the width in its `viewBox`. It is 2 for the labels. Inkscape writes each attribute on its own line, so the reading must not depend on their order or spacing.
   - `parseBounds(text: string, scale = 1): Record<string, { x: number; y: number; w: number; h: number }>` — parses resvg's `id,x,y,w,h` lines and divides every number by `scale`.
-  - `labelBounds(svg: string, fontsDir?: string): Record<string, { x: number; y: number; w: number; h: number }>` — runs `resvg --skip-system-fonts --query-all` (with `--use-fonts-dir` when `fontsDir` is given) and returns the bounds **in label units**. resvg answers in output pixels, which are twice the label units here (checked on 2026-12-24: a correct label printed `foil,46,46,988,2288`), so this function divides by `svgScale`. Throws if resvg prints a warning, because a warning means a font was not found.
+  - `labelBounds(svg: string, fontsDir?: string): Record<string, { x: number; y: number; w: number; h: number }>` — runs `resvg --skip-system-fonts --query-all` (with `--use-fonts-dir` when `fontsDir` is given) and returns the bounds **in label units**. resvg answers in output pixels, which are twice the label units here (checked on 2026-12-24: a correct label prints `foil,46,46,788,2288`), so this function divides by `svgScale`. Throws if resvg prints a warning, because a warning means a font was not found.
   - `TEXT_IDS = ['wordmark', 'number', 'name', 'kind', 'origin', 'variant', 'volume', 'fact']` — the ids of the eight texts on a label.
   - `masterTexts(svgText: string): Record<string, string>` — the text of each `<text>` element that has an id, with any inner tags removed.
   - `wrapTexts(svgText: string): string` — a copy of the master in which each `<text>` element whose id is in `TEXT_IDS` sits inside its own new group, `<g id="w-<id>">…</g>`. Nothing else changes.
-  - `checkLabel(master: string, outlined: string, fontsDir: string): string[]` — the problems found, empty when all is well: the groups `paper`, `foil`, `ink`, `band` and the eight `TEXT_IDS` exist in both files; the bounds of **each of the eight texts** in the outlined file are within 1.5 units of the master's (this proves that Inkscape used the brand font for every line; the groups' bounds would not, because the frame sets the bounds of `foil` and the widest line sets those of `ink`); `foil` and every text lie inside the safe area (x from 23 to 517, y from 23 to 1167). **How the texts are compared:** for a `<text>` element resvg answers with the layout box (line height and advances), and for the shapes in the outlined file with the ink box, so the two never agree (checked on 2026-12-24: the wordmark was 77.5 px high as text and 41.5 px high as shapes). A group's bounds are always the ink box. So `checkLabel` writes `wrapTexts(master)` to a temporary file in the work folder, reads its bounds with `labelBounds(…, fontsDir)`, and compares `w-<id>` in that file with `<id>` in the outlined file. In the same trial all eight agreed to within 0.001 px this way.
+  - `checkLabel(master: string, outlined: string, fontsDir: string): string[]` — the problems found, empty when all is well: the groups `paper`, `foil`, `ink`, `band` and the eight `TEXT_IDS` exist in both files; the bounds of **each of the eight texts** in the outlined file are within 1.5 units of the master's (this proves that Inkscape used the brand font for every line; the groups' bounds would not, because the frame sets the bounds of `foil` and the widest line sets those of `ink`); `foil` and every text lie inside the safe area (x from 23 to 417, y from 23 to 1167). **How the texts are compared:** for a `<text>` element resvg answers with the layout box (line height and advances), and for the shapes in the outlined file with the ink box, so the two never agree (checked on 2026-12-24: the wordmark was 77.5 px high as text and 41.5 px high as shapes). A group's bounds are always the ink box. So `checkLabel` writes `wrapTexts(master)` to a temporary file in the work folder, reads its bounds with `labelBounds(…, fontsDir)`, and compares `w-<id>` in that file with `<id>` in the outlined file. In the same trial all eight agreed to within 0.001 px this way.
   - `node tools/assets/build.mjs labels` — for every `variants[].label` in the catalog: outline, check, and write the outlined file to `docs/brand/assets/labels/`. It stops with the list of problems if any check fails. Task 5 adds the textures to this command.
 
 - [ ] **Step 1: Write the failing tests**
@@ -414,15 +414,15 @@ it('lists six brand fonts that exist', () => {
 })
 // tools/assets/labels.test.mjs — pure parts only, so it also runs on GitHub
 it('parses the bounds resvg prints', () =>
-  expect(parseBounds('paper,0,0,540,1190\nink,99.896,356.2,340.736,717.882\n')).toEqual({
-    paper: { x: 0, y: 0, w: 540, h: 1190 },
+  expect(parseBounds('paper,0,0,440,1190\nink,99.896,356.2,340.736,717.882\n')).toEqual({
+    paper: { x: 0, y: 0, w: 440, h: 1190 },
     ink: { x: 99.896, y: 356.2, w: 340.736, h: 717.882 },
   }))
 it('turns resvg pixels into label units', () =>
-  expect(parseBounds('foil,46,46,988,2288\n', 2)).toEqual({ foil: { x: 23, y: 23, w: 494, h: 1144 } }))
+  expect(parseBounds('foil,46,46,788,2288\n', 2)).toEqual({ foil: { x: 23, y: 23, w: 394, h: 1144 } }))
 it('reads the scale however the attributes are laid out', () => {
-  expect(svgScale('<svg viewBox="0 0 540 1190" width="1080" height="2380">')).toBe(2)
-  expect(svgScale('<svg\n   width="1080"\n   height="2380"\n   viewBox="0 0 540 1190"\n   version="1.1">')).toBe(2)
+  expect(svgScale('<svg viewBox="0 0 440 1190" width="880" height="2380">')).toBe(2)
+  expect(svgScale('<svg\n   width="880"\n   height="2380"\n   viewBox="0 0 440 1190"\n   version="1.1">')).toBe(2)
 })
 it('reports a text that moved, which means the wrong font was used', () =>
   expect(compareBounds({ fact: { x: 154, y: 1055, w: 232, h: 19 } }, { fact: { x: 150, y: 1055, w: 240, h: 19 } }, 1.5))
@@ -436,7 +436,7 @@ it('wraps each text of the master in its own group', () => {
 it('reports a text that is missing from the outlined file', () =>
   expect(compareBounds({ number: { x: 224, y: 1108, w: 93, h: 12 } }, {}, 1.5)).toEqual(['number: missing']))
 it('reports artwork outside the safe area', () =>
-  expect(outsideSafeArea({ foil: { x: 10, y: 23, w: 494, h: 1144 } })).toEqual(['foil: outside the safe area']))
+  expect(outsideSafeArea({ foil: { x: 10, y: 23, w: 394, h: 1144 } })).toEqual(['foil: outside the safe area']))
 // The masters against the catalog. This reads only files, so it runs on GitHub too.
 const hero = catalog.products.find((p) => p.hero)
 for (const variant of hero.variants)
@@ -458,13 +458,13 @@ for (const variant of hero.variants)
 
 - [ ] **Step 5: Draw the two masters** (lead session).
 
-One page per label: `viewBox="0 0 540 1190"` with `width="1080" height="2380"`. One unit is 0.1 mm, so the label is 54 × 119 mm. Four groups with these ids, in this order, and these classes:
+One page per label: `viewBox="0 0 440 1190"` with `width="880" height="2380"`. One unit is 0.1 mm, so the label is 44 × 119 mm. Four groups with these ids, in this order, and these classes:
 
 | Group | Holds | Class |
 | --- | --- | --- |
 | `paper` | One rectangle over the whole page, Parchment `#F4EEE2` | `paper` on the rectangle |
-| `foil` | Everything stamped in brass foil, Aged Brass `#B08D57`: a frame 24 units inside the edge (2 units wide), the wordmark "SAFRELLE HALL" in wide-spaced capitals (`Cormorant Garamond SemiBold`, size 32, letter-spacing 9), a short rule under it, and the bottle number at the bottom (`Inter Medium`, size 16, letter-spacing 4) | `foil-stroke` on stroked shapes, `foil-fill` on filled shapes and text |
-| `ink` | Everything printed: "Koroneiki" (`Cormorant Garamond SemiBold`, size 88, Charcoal), "Extra Virgin Olive Oil" (`Cormorant Garamond Medium`, size 32), "CRETE, GREECE" (`Inter Medium`, size 18, letter-spacing 5, Stone), the variant name in italics (`Cormorant Garamond Medium`, italic, size 44), "500 ml" (`Inter SemiBold`, size 34), "Cold-pressed in October" (`Inter`, size 20, Stone) | — |
+| `foil` | Everything stamped in brass foil, Aged Brass `#B08D57`: a frame 24 units inside the edge (2 units wide), the wordmark "SAFRELLE HALL" in wide-spaced capitals (`Cormorant Garamond SemiBold`, size 28, letter-spacing 7), a short rule under it, and the bottle number at the bottom (`Inter Medium`, size 16, letter-spacing 4) | `foil-stroke` on stroked shapes, `foil-fill` on filled shapes and text |
+| `ink` | Everything printed: "Koroneiki" (`Cormorant Garamond SemiBold`, size 80, Charcoal), "Extra Virgin Olive Oil" (`Cormorant Garamond Medium`, size 30), "CRETE, GREECE" (`Inter Medium`, size 18, letter-spacing 5, Stone), the variant name in italics (`Cormorant Garamond Medium`, italic, size 44), "500 ml" (`Inter SemiBold`, size 34), "Cold-pressed in October" (`Inter`, size 20, Stone) | — |
 | `band` | The category band, 24 units high, from frame to frame: Olive `#5B6B2F` on Early Harvest, Aged Brass `#B08D57` on Late Harvest. It is printed ink, not foil | — |
 
 The texts come from the catalog (`name`, `origin`, `volume`, `fact`, the variant's `name`); the bottle numbers are `No. 0417` and `No. 0418`. Each text is one `<text>` element with one of these ids, so that the build can check every line by itself:
@@ -480,7 +480,7 @@ Each `font-family` holds exactly one of the six family names above, and each tex
 
 - [ ] **Step 6: Build and check the labels** (lead session) — Run: `npm run assets:build -- labels` — Expected: "2 labels built" and no problem listed. Each outlined file has no `<text` element, and the shapes that replaced the eight texts still carry their ids (Inkscape kept the ids in a trial on 2026-12-24; if it does not, `checkLabel` reports them as missing, and the work stops there). Then run `npx vitest run tools/assets` — Expected: all PASS, the two catalog tests too.
 
-- [ ] **Step 7: Look at them.** Run: `resvg --skip-system-fonts -w 1080 docs/brand/assets/labels/olive-oil-early-harvest.svg .assets/labels/early-flat.png` (and the same for late), and view both pictures. Expected: the right typefaces, nothing clipped, band colours as above. Then, on a quiet Mac, run `npx playwright test e2e/visual.spec.ts --grep @visual`. Expected: it now FAILS on every view that shows the label, because the stand-in wears the new one. Do not update anything yet.
+- [ ] **Step 7: Look at them.** Run: `resvg --skip-system-fonts -w 880 docs/brand/assets/labels/olive-oil-early-harvest.svg .assets/labels/early-flat.png` (and the same for late), and view both pictures. Expected: the right typefaces, nothing clipped, band colours as above. Then, on a quiet Mac, run `npx playwright test e2e/visual.spec.ts --grep @visual`. Expected: it now FAILS on every view that shows the label, because the stand-in wears the new one. Do not update anything yet.
 
 - [ ] **Step 8: Gate G1 — the owner approves the labels.** Show the owner the two flat pictures and the changed "actual" screenshots from `test-results/`. Change the masters and repeat Steps 6 and 7 until the owner approves. An agent does not accept the artwork.
 
@@ -524,7 +524,7 @@ The three recipes. The options were tried on 2026-12-24 on a test label: the col
 
 `--uastc-rdo-m` makes the size step give the same bytes on every run (`ktx create --help` says so). `--mipmap-wrap wrap` is for the paper grain only: it repeats over the label, and the default (`clamp`) could leave seams in its small mip levels.
 
-The textures are 1 : 2 while the label is 54 : 119. That is intended: `ktx` squeezes the picture a little, and the label's texture coordinates stretch it back.
+The textures are 1 : 2 while the label is 44 : 119. That is intended: `ktx` squeezes the picture, and the label's texture coordinates stretch it back.
 
 `label-orm.css` paints the finish in three channels: red is unused (255), green is roughness, blue is metalness. Paper: roughness 0.85, not metal. Foil: roughness 0.30, metal.
 
@@ -596,7 +596,7 @@ git commit -m "feat: build the label textures"
   - `src/assets/models/bottle-oil-square.glb`: one root node named `bottle-oil-square` with four child nodes named `glass`, `liquid`, `label`, `cap`. Each has one mesh and one material with the same name as the node. Base at y = 0, centred on x and z, +z is the front, 1 unit is 1 metre. Every node has no rotation, no translation and scale (1, 1, 1), so the positions stored in the file are real metres (see "Compression and scale" below).
   - `node tools/assets/build.mjs model` — runs the Python tests, runs Blender, makes the model small, writes the file.
   - `loadModelFile(path: string): Promise<Document>` in `tools/assets/model.mjs` — opens a model file with both extensions and the Meshopt decoder registered, as described below. Task 7 uses it.
-  - In `bottle_profile.py`, all in millimetres: `rounded_square_ring(half, radius)` — the body's cross-section as 96 `(x, z)` points, the same pattern on each of the four sides; `shoulder_ring(height_mm)` — the 96 points of the cross-section at a height between 188 and 220; `label_strip()` — the label's cross-section as `(x, z, u)` points from left to right, where `u` runs from 0 to 1 by distance along the surface.
+  - In `bottle_profile.py`, all in millimetres: `rounded_square_ring(half, radius)` — the body's cross-section as 96 `(x, z)` points, the same pattern on each of the four sides; `shoulder_ring(height_mm)` — the 96 points of the cross-section at a height between 188 and 220; `label_strip()` — the label's cross-section as `(x, z, u)` points from left to right, where `u` runs from 0 to 1 by distance along the strip.
 
 The shape, in millimetres, with the base at y = 0:
 
@@ -610,12 +610,12 @@ The shape, in millimetres, with the base at y = 0:
 | Cap | Diameter 31.5, from y = 251 to y = 275. The top edge is cut at 1.2. A grip band from y = 255 to y = 271 has 72 upright grooves, 0.35 deep. It is a closed shape: its underside is a flat face at y = 251, so no gap shows between the cap and the neck from below |
 | Glass | The outer surface only, as one closed skin. Three.js draws glass thickness from the material |
 | Oil | A closed shape 3 inside the glass on every side. Its bottom is at y = 9 (so the glass base is 9 thick), with the inner bottom edge rounded at radius 5. Its top is flat at y = 210, inside the shoulder, with the edge cut at 1 |
-| Label | A strip that follows the body, 0.15 outside the glass. From x = −27 to x = 27 (so it wraps 4 into each front corner), from y = 29.7 to y = 148.5 |
+| Label | A flat strip on the front face, 0.15 outside the glass. From x = −22 to x = 22 (the flat part of the face runs from −23 to 23, so the label does not reach the rounded corners), from y = 29.7 to y = 148.5 |
 
 Rules for the meshes:
 
 - Each ring of the glass has 96 points: 16 along each flat side and 8 around each corner. The same count is used from the heel to the neck, so the shoulder is a smooth blend.
-- Texture coordinates. `label`: left to right by distance along the surface, so the artwork is not stretched at the corners; the top of the artwork is the top of the label. `cap`: once around, bottom to top. `glass` and `liquid`: any simple unwrap.
+- Texture coordinates. `label`: left to right across the strip; the top of the artwork is the top of the label. `cap`: once around, bottom to top. `glass` and `liquid`: any simple unwrap.
 - Smooth shading everywhere, with hard edges only where two surfaces meet at more than 40°: the cap's top rim and grooves, the oil's top edge, the edges of the label.
 - All four objects have their origin at the world origin, with no rotation and no scale.
 - No modifiers left unapplied, no extra objects, no camera, no light, no animation, no picture.
@@ -679,11 +679,12 @@ def test_shoulder_ends_as_a_circle(self):
 def test_shoulder_only_gets_narrower(self):
     widths = [max(x for x, z in shoulder_ring(h)) for h in (188, 196, 204, 212, 220)]
     self.assertEqual(widths, sorted(widths, reverse=True))
-def test_label_strip_is_54_wide_and_wraps_the_corners(self):
+def test_label_strip_is_44_wide_and_stays_on_the_flat_face(self):
     strip = label_strip()  # list of (x, z, u)
-    self.assertAlmostEqual(strip[0][0], -27.0, places=6); self.assertAlmostEqual(strip[-1][0], 27.0, places=6)
+    self.assertAlmostEqual(strip[0][0], -22.0, places=6); self.assertAlmostEqual(strip[-1][0], 22.0, places=6)
     self.assertEqual((strip[0][2], strip[-1][2]), (0.0, 1.0))
-    self.assertLess(strip[0][1], 29.15)  # the ends sit back from the front face
+    for x, z, u in strip:
+        self.assertAlmostEqual(z, 29.15, places=6)  # flat, 0.15 in front of the face
 ```
 
 - [ ] **Step 4: Write the failing model test** (`tools/assets/model.test.mjs`; it reads the committed file, so it runs on GitHub too):
@@ -709,7 +710,7 @@ it('is the size in the catalog, standing on y = 0', () => {
 })
 it('puts the label where the stand-in has it', () => {
   const { min, max } = getBounds(node('label'))
-  expect([mm(min[0]), mm(max[0])]).toEqual([-27, 27])
+  expect([mm(min[0]), mm(max[0])]).toEqual([-22, 22])
   expect([mm(min[1]), mm(max[1])]).toEqual([29.7, 148.5])
   expect(max[2] * 1000).toBeCloseTo(29.15, 1)
 })
@@ -1105,7 +1106,7 @@ test('shows the real bottle', async ({ page }) => {
 test('the real bottle keeps the stand-in sizes', async ({ page }) => {
   await openStage(page, '')
   expect(await sizeMm(page, 'product')).toEqual({ w: 58, h: 275, bottom: 0, top: 275 })
-  expect(await sizeMm(page, 'label')).toEqual({ w: 54, h: 118.8, bottom: 29.7, top: 148.5 })
+  expect(await sizeMm(page, 'label')).toEqual({ w: 44, h: 118.8, bottom: 29.7, top: 148.5 })
 })
 test('the parts are not scaled', async ({ page }) => {
   // A scaled glass mesh would lose its thickness: three.js multiplies thickness by the mesh's scale.

@@ -48,4 +48,4 @@ All sizes are in millimetres. Templates are modelled at real scale (1 Blender un
 
 - Sizes are typical values for each container type and are approximate. Check them against real products (manufacturer specs or a tape measure) before final modelling, then set `sizes_verified` to `true`.
 - Variants should change something visible: label colour, glass colour, liquid colour, wax or lid colour. A variant that only changes text is weak in 3D.
-- Label files are SVG drafts to be created under `docs/brand/assets/labels/` (paths in the catalog are relative to that folder).
+- Label files are SVG. Each label has a master with live text in `docs/brand/assets/labels/masters/`, and a file of the same name in `docs/brand/assets/labels/` with the text turned into shapes. `npm run assets:build` makes the second from the first. The paths in the catalog are relative to `docs/brand/assets/labels/` and name the built file. Only the two olive oil labels exist so far.
