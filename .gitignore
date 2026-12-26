@@ -34,6 +34,8 @@ playwright-report
 # Personal Claude Code settings, not shared with the project.
 .claude/settings.local.json
 .superpowers/
+# Work folder of the asset build.
+.assets/
 # Private reference frames from other studios' work. Never commit them.
 docs/references/moodboard/reels/
 # The word list of the local guard. It names what must never be published.

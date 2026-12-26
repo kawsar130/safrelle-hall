@@ -19,7 +19,7 @@ describe('olive oil bottle', () => {
   it('builds the bottle at real scale', () => {
     expect(d.heightM).toBeCloseTo(0.275, 4)
     expect(d.bodyM + d.shoulderM + d.neckM + d.capM).toBeCloseTo(d.heightM, 6)
-    expect(d.labelWidthM).toBeCloseTo(0.054, 4)
+    expect(d.labelWidthM).toBeCloseTo(0.044, 4)
     expect(d.liquidTopM).toBeLessThan(d.bodyM + d.shoulderM)
   })
   it('uses transmission only when the quality level allows it', () => {

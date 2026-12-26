@@ -89,7 +89,7 @@ All products share one label system so the shelves read as one brand.
 | Honey and preserves | Pale Gold `#D6BE7A` | Twine and paper tag |
 | Gifts | Aged Brass `#B08D57` | Ribbon and wax seal |
 
-Label artwork is drafted as SVG (Claude can draft it; refine in Inkscape), then exported to PNG textures for the 3D models. Drafts live in `docs/brand/assets/labels/`.
+Label artwork is drawn as SVG. Each label has a master with live text in the brand fonts, in `docs/brand/assets/labels/masters/`. The file of the same name in `docs/brand/assets/labels/` is made from the master by `npm run assets:build`, with the text turned into shapes, so it looks the same in every program; do not edit it by hand. The olive oil's front label is 44 × 119 mm and sits on the flat part of the bottle's front face.
 
 ## Store interior language
 

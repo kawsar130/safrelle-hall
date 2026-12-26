@@ -68,7 +68,7 @@ describe('inspection stage', () => {
     expect(frameCenterX(500, 444)).toBe(0.85)
   })
   it('frames the label when zoomed', () => {
-    const dims = { heightM: 0.275, labelCenterYM: 0.0891, labelHeightM: 0.1188, labelWidthM: 0.054, depthM: 0.058 }
+    const dims = { heightM: 0.275, labelCenterYM: 0.0891, labelHeightM: 0.1188, labelWidthM: 0.044, depthM: 0.058 }
     const far = cameraPose(dims, 30, 0.6, 0.74, 1.6, 0),
       near = cameraPose(dims, 30, 0.6, 0.74, 1.6, 1)
     expect(far.y).toBeCloseTo(0.1375, 6)
@@ -92,7 +92,7 @@ describe('inspection stage', () => {
     expect(closerLabelFill(0, 68)).toBeGreaterThan(0)
   })
   it('neither zooms nor pans when the closer view would not be closer', () => {
-    const dims = { heightM: 0.275, labelCenterYM: 0.0891, labelHeightM: 0.1188, labelWidthM: 0.054, depthM: 0.058 }
+    const dims = { heightM: 0.275, labelCenterYM: 0.0891, labelHeightM: 0.1188, labelWidthM: 0.044, depthM: 0.058 }
     const far = cameraPose(dims, 30, 0.84, 0.05, 0.8, 0),
       near = cameraPose(dims, 30, 0.84, 0.05, 0.8, 1)
     expect(near.z).toBe(far.z)

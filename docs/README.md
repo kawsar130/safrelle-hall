@@ -29,4 +29,4 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [plans/2026-12-24-real-bottle.md](plans/2026-12-24-real-bottle.md) | Phase 1B plan: the real bottle. A Blender model, real label artwork, the asset pipeline, the tone-mapper choice, the look review, the real-phone check and the owner's approval (not started) |
 | [plans/2026-12-24-real-bottle-review-notes.md](plans/2026-12-24-real-bottle-review-notes.md) | Notes from the Phase 1B build: the numbers from Task 1, rulings made during the build, the critic's reports and the phone results |
 
-Folders still to fill: `brand/assets/labels/` (the two olive oil labels are drawn; labels for the other nine products are still to draw), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).
+Folders still to fill: `brand/assets/labels/` (the two olive oil labels are final; labels for the other nine products are still to draw), `references/moodboard/` (your own store photos), `targets/` (approved screenshots).

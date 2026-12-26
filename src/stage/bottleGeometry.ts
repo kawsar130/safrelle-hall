@@ -43,7 +43,8 @@ export function bottleDimensions(size: { height: number; width: number; depth: n
     neckRadiusM: NECK_RADIUS_M,
     glassM: GLASS_M,
     liquidTopM: bodyM + shoulderM - 5 * MM,
-    labelWidthM: widthM - 4 * MM,
+    // The flat part of the front face, less 1 mm on each side: the label stays clear of the corners.
+    labelWidthM: widthM - 2 * CORNER_RADIUS_M - 2 * MM,
     labelHeightM: bodyM * 0.6,
     labelCenterYM: bodyM * 0.45,
   }
