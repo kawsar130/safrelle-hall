@@ -15,6 +15,7 @@ Measured before any work on the real bottle, so that later tasks can be compared
 | Quality level | 0 | 0 |
 | Draw calls | 10 | 6 |
 | Triangles | 3420 | 2300 |
+| Cost of one render (approximate) | about 1.7 to 1.8 ms | about 0.2 to 0.3 ms |
 
 The "Desktop" and "Phone" columns are the two browser test projects, both run on this Mac.
 
@@ -35,6 +36,9 @@ The "Desktop" and "Phone" columns are the two browser test projects, both run on
 - Load average (`uptime`) just before `npm run test:e2e`: 13.05, 5.49, 3.19. This is high. The cause was not checked; `npm ci` and the unit tests had run about a minute before, which is the likely reason. Every test still passed in that run, the frame-rate test too.
 - Load average just before the second run (the one in the table): 1.97, 3.81, 2.96.
 - Other work on this Mac at the same time: the look critic agent (see the next section) was reading the ten baseline pictures while `npm ci` ran, and it had finished before the browser tests started. No agent of this project worked during the browser tests or the screenshot comparison.
+- Cost of one render: added on 2026-12-26, with the code of the stats readout (Task 3) on top of `3b3ba42`. It is the stand-in bottle, measured by `measureRenderCost(60)` in the test "reports the cost of one frame", run three times on each project. Desktop: 1.83, 1.73 and 1.71 ms. Phone: 0.20, 0.25 and 0.26 ms.
+- These numbers are approximate. Test mode draws at pixel ratio 1, both projects run on this Mac's graphics chip and not on a real phone, and readings taken on a busy Mac two days earlier went from 0.3 to 3.6 ms. Use them to compare the real bottle with the stand-in on this Mac, not as the cost on a phone.
+- State of the Mac on 2026-12-26: charger in, Chrome closed, load average 1.89 before the full browser run. Two idle windowless Chrome processes started by other tools were left running. That run, with the stats readout: 71 passed, 27 skipped, 0 failed. The screenshot comparison after it: 12 passed, so the ten baseline pictures still match.
 
 ## Look review of the stand-in: proof that the rubric can fail
 

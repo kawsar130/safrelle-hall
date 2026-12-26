@@ -78,6 +78,32 @@ body {
   bottom: 24px;
 }
 
+/* The stats readout (`?stats=1`), for checks on phones. It lies over the page and never takes a
+   pointer event. It sits at the bottom left in the wide layout, and at the top left in the narrow
+   one, where the bottom of the screen holds "Add to cart". */
+.stats-readout {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 5;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--charcoal) 80%, transparent);
+  color: var(--parchment);
+  font:
+    400 12px 'Inter',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.stats-readout:empty {
+  display: none;
+}
+
 /* Panel: Parchment at 92%, fixed left on desktop. */
 .panel {
   position: absolute;
@@ -516,6 +542,13 @@ body {
   .zoom-button {
     right: 16px;
     bottom: 16px;
+  }
+
+  /* Ends 8 px short of the top buttons: their 16 px inset and 100 px width, and its own 8 px. */
+  .stats-readout {
+    top: 8px;
+    bottom: auto;
+    max-width: calc(100vw - 132px);
   }
 
   /* Level with the "Look closer" button, inside the stage above the panel. */

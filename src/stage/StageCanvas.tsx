@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useStore } from 'zustand'
+import { createStore } from 'zustand/vanilla'
 import { stageBackgroundCss } from '../brand/theme'
 import { getProduct, getVariant } from '../data/catalog'
 import { readDeviceTier } from '../device/deviceTier'
@@ -6,6 +8,7 @@ import { usePrefersReducedMotion } from '../device/useReducedMotion'
 import { sound } from '../audio/sound'
 import { cartStore } from '../state/cart'
 import { selectionStore, useSelection } from '../state/selection'
+import { StatsReadout } from '../ui/StatsReadout'
 import { ZoomButton } from '../ui/ZoomButton'
 import { createStage, type Stage } from './createStage'
 import { flightPoint, frameCenterX } from './framing'
@@ -42,6 +45,10 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const onContextLostRef = useRef(onContextLost)
   const liveStage = useRef<Stage | null>(null)
+  // The same stage in a store, so the stats readout (`stats=1`) follows a stage made again.
+  const [stageStore] = useState(() => createStore<{ stage: Stage | null }>(() => ({ stage: null })))
+  const statsStage = useStore(stageStore, (s) => s.stage)
+  const [showStats] = useState(() => parseTestMode(window.location.search).stats === true)
   // Test mode can start in the closer view (`zoom=1`); the stage reads the same option.
   const [closer, setCloser] = useState(() => {
     const test = parseTestMode(window.location.search)
@@ -112,6 +119,7 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
       return
     }
     liveStage.current = stage
+    stageStore.setState({ stage })
     // A stage made again (new product, reduced motion switched) keeps the view the button shows.
     stage.setZoom(closerRef.current)
     const stopSelection = selectionStore.subscribe((state, prev) => {
@@ -138,9 +146,10 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
       stopSelection()
       stopCart()
       liveStage.current = null
+      stageStore.setState({ stage: null })
       stage.dispose()
     }
-  }, [productId, reducedMotion])
+  }, [productId, reducedMotion, stageStore])
 
   const toggleCloser = () => {
     const stage = liveStage.current
@@ -182,6 +191,7 @@ export function StageCanvas({ onContextLost }: { onContextLost: () => void }) {
         </p>
       )}
       <ZoomButton closer={closer} onToggle={toggleCloser} />
+      {showStats && <StatsReadout stage={statsStage} />}
     </div>
   )
 }

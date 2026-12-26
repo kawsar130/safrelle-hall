@@ -29,7 +29,15 @@ export type StageOptions = {
   onZoomChange?(closer: boolean): void
 }
 
-export type StageStats = { calls: number; triangles: number; frameMs: number; level: number; renderer: string }
+export type StageStats = {
+  calls: number
+  triangles: number
+  frameMs: number
+  /** What `measureRenderCost` returned last, or 0 before it has run. */
+  renderMs: number
+  level: number
+  renderer: string
+}
 
 /**
  * Where the bottle sits: its centre at `centerX` (0–1) of the canvas width, its height `fill` (0–1) of
@@ -51,6 +59,13 @@ export type Stage = {
   zoomed(): boolean
   resize(): void
   stats(): StageStats
+  /**
+   * Renders the scene `frames` times (default 30) one after another, waits for the GPU, and returns
+   * the milliseconds per render.
+   */
+  measureRenderCost(frames?: number): number
+  /** True once the ready signal (`data-rendered`) is set: the bottle and its label are on screen. */
+  rendered(): boolean
   /** Bounds of the named object (default 'product') in client CSS pixels. */
   screenBounds(objectName?: string): ScreenRect
   dispose(): void
@@ -304,6 +319,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   canvas.addEventListener('webglcontextlost', onContextLost)
 
   const renderedBy = gpuName(renderer)
+  let renderMs = 0
 
   const stage: Stage = {
     setVariant(v) {
@@ -376,10 +392,25 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         frameMs,
+        renderMs,
         level,
         renderer: renderedBy,
       }
     },
+    measureRenderCost(frames = 30) {
+      const gl = renderer.getContext()
+      const pixel = new Uint8Array(4)
+      const start = performance.now()
+      for (let i = 0; i < frames; i++) renderer.render(scene, camera)
+      // Reading a pixel back makes the CPU wait until the GPU has done all the renders.
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      renderMs = (performance.now() - start) / frames
+      // The renders held up the loop: skip the interval they fall in, so it is neither shown in the
+      // frame time nor fed to the quality scaler.
+      lastFrameAt = null
+      return renderMs
+    },
+    rendered: () => canvas.dataset.rendered === 'true',
     screenBounds(objectName = 'product') {
       const object = scene.getObjectByName(objectName)
       if (!object) throw new Error(`No object named "${objectName}" in the scene`)

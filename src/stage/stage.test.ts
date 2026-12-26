@@ -34,6 +34,11 @@ describe('inspection stage', () => {
     expect(parseTestMode('?test=1&yaw=-45.5').yawDeg).toBe(-45.5)
     expect(parseTestMode('?test=1&yaw=abc').yawDeg).toBeUndefined()
   })
+  it('reads the stats option with or without test mode', () => {
+    expect(parseTestMode('?stats=1').stats).toBe(true)
+    expect(parseTestMode('?test=1&stats=1')).toMatchObject({ enabled: true, stats: true })
+    expect(parseTestMode('?stats=yes').stats).toBeUndefined()
+  })
   it('finds the world point under a screen position', () => {
     const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 10)
     camera.position.set(0, 0.1375, 0.855)

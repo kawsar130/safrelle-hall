@@ -4,6 +4,10 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- A stats readout for checks on phones, shown with `?stats=1`.
+
 ### Changed
 
 - The browser tests on GitHub skip three tests that depend on speed or timing. They still run on the owner's Mac.
