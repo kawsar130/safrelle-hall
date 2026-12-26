@@ -1,15 +1,31 @@
-// The one entry point of the asset build: node tools/assets/build.mjs labels|model
+// The one entry point of the asset build: node tools/assets/build.mjs [labels|model|all]
+// Without a word it builds all. Every command ends with the manifest of what each asset was made from, and the report. The build writes
+// into docs/brand/ (labels) and docs/ (the report).
 import { copyFileSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writeBrandFonts } from './fonts.mjs'
 import { WORK_DIR, buildTextures, checkLabel, outlineLabel } from './labels.mjs'
+import {
+  COMMAND_GROUPS,
+  MANIFEST_FILE,
+  MODEL_ASSET,
+  buildCommand,
+  commandTools,
+  makeManifest,
+  modelInputs,
+  previousManifest,
+  textureInputs,
+  toolVersions,
+  writeManifest,
+} from './manifest.mjs'
 import { buildModel } from './model.mjs'
+import { main as report } from './report.mjs'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const LABELS_DIR = join(ROOT, 'docs/brand/assets/labels')
 const TEXTURES_DIR = join(ROOT, 'src/assets/labels')
-const MODEL_FILE = join(ROOT, 'src/assets/models/bottle-oil-square.glb')
+const MODEL_FILE = join(ROOT, MODEL_ASSET)
 
 // Python and Blender must not leave __pycache__ folders beside the scripts.
 process.env.PYTHONDONTWRITEBYTECODE = '1'
@@ -51,19 +67,37 @@ async function buildBottle() {
   console.log(`1 model built: ${relative(ROOT, MODEL_FILE)}`)
 }
 
-const COMMANDS = new Map([
-  ['labels', buildLabels],
-  ['model', buildBottle],
-])
+// Each group of assets: what builds it, and what its files are made from.
+const GROUPS = {
+  labels: { build: buildLabels, inputs: () => textureInputs(labelFiles()) },
+  model: { build: buildBottle, inputs: modelInputs },
+}
 
-const command = COMMANDS.get(process.argv[2])
+async function build(command) {
+  // Both are read first, so that a manifest or a tool that cannot be read stops the build before it starts.
+  const previous = previousManifest(ROOT, command)
+  const tools = toolVersions(commandTools(command))
+  const groups = COMMAND_GROUPS.get(command).map((name) => GROUPS[name])
+
+  for (const group of groups) await group.build()
+
+  if (command !== 'all' && !previous)
+    console.log('There was no manifest, so it lists only what was built now. Run npm run assets:build -- all.')
+  const assets = Object.assign({}, ...groups.map((group) => group.inputs()))
+  await writeManifest(ROOT, makeManifest({ root: ROOT, assets, tools, previous }))
+  console.log(`manifest written: ${MANIFEST_FILE}`)
+  // Not zero when a file that was just built cannot be read.
+  process.exitCode = await report(['--write'])
+}
+
+const command = buildCommand(process.argv[2])
 if (!command) {
-  console.error(`Usage: node tools/assets/build.mjs ${[...COMMANDS.keys()].join('|')}`)
+  console.error(`Usage: node tools/assets/build.mjs [${[...COMMAND_GROUPS.keys()].join('|')}]; no word means all`)
   process.exit(1)
 }
 
 try {
-  await command()
+  await build(command)
 } catch (error) {
   console.error(error.message)
   process.exit(1)

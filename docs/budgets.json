@@ -6,5 +6,12 @@
     "initialJsGzipKbMax": 500,
     "distGzipKbMax": 2000,
     "largestFileMbMax": 25
+  },
+  "heroAsset": {
+    "trianglesMax": 30000,
+    "modelKbMax": 300,
+    "textureKbMax": 300,
+    "textureMaxPx": 2048,
+    "totalKbMax": 900
   }
 }

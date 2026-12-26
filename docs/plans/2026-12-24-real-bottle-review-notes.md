@@ -264,3 +264,46 @@ The plan's test "is the size in the catalog, standing on y = 0" took the bounds 
 - The cap's two flat ends use the same part of the texture space as its side. A picture on the cap would need new texture coordinates for the ends first.
 - The oil's top edge is cut by 1 mm and both edges of the cut are hard, although each turns less than 40°. The plan names the oil's top edge as hard, and this keeps the top flat.
 
+## The asset report and its limits (Task 7)
+
+### Gate G3
+
+On 2026-12-26 the owner confirmed the five limits as the plan proposed them. They are the `heroAsset` block of [budgets.json](../budgets.json). The values on that day:
+
+| Limit | Value | The files |
+| --- | --- | --- |
+| Triangles of one model | 30,000 | 19,970 |
+| Size of one model | 300 KB | 218.3 KB |
+| Size of one texture | 300 KB | 109.1 KB |
+| Longest side of one texture | 2,048 px | 2,048 px |
+| Models and textures together | 900 KB | 515.1 KB |
+
+The longest side of the colour textures is exactly at its limit. That is intended: 2,048 px is the size the plan chose.
+
+### What the check covers
+
+`npm run budgets` now also runs `node tools/assets/report.mjs --check`. It fails when:
+
+- a built model or texture is missing, or is not the file the last build wrote;
+- a file that a built asset was made from has changed since the last build;
+- a model or texture under `src/assets/` is not in the list `src/assets/manifest.json`;
+- an asset is over a limit, or a limit is missing from the budgets file;
+- `docs/assets-report.md` is not what the report would say today.
+
+It starts none of the build's tools, so it also runs on GitHub.
+
+### Two changes to the plan
+
+- The plan's list held only the hashes of each asset's sources. The review showed that this lets a wrong built file pass: one texture copied over another passed the check. Each entry now also holds the built file's own hash. The plan had avoided this for fear that a build does not give the same bytes twice. The check does not need that: it compares the committed file with what the build wrote at the time, not with a new build. (The build did give the same bytes on every run here, for the labels, the textures and the model.)
+- `npm run assets:build` with no word builds everything. The brand bible and the notes inside the label files already said this command, and it was a usage error before.
+
+### The whole chain, tried once (Step 7)
+
+`npm run assets:check` passed. Then one character of the Early Harvest master was changed (the bottle number). The check failed and named the two textures of that label. After `git restore` it passed again.
+
+### Left as it is
+
+- If the model build fails during a full build, the new textures stay beside the old list. The check then fails, which is the safe direction.
+- A built file that cannot be opened at all (no read permission, or a broken link) still gives a raw error. The check fails and the error names the path.
+- When only the limits change, `node tools/assets/report.mjs --write` is enough to bring the report up to date, although the check's message names the full build.
+

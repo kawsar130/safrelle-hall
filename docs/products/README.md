@@ -25,6 +25,23 @@ All sizes are in millimetres. Templates are modelled at real scale (1 Blender un
 | `bar-sleeve` | Chocolate | width, height, depth | paper sleeve, foil wrap |
 | `box-gift` | Gift sets | width, height, depth | board, lid, ribbon, wax seal |
 
+## How assets are built
+
+The scripts in `tools/assets/` make the label files, their KTX2 textures and the bottle model from our own sources. Only the hero product, the olive oil, has them so far. `npm run assets:build` builds everything; a word after `--` builds one part:
+
+| Command | What it builds | Tools it needs |
+| --- | --- | --- |
+| `npm run assets:build` (or `-- all`) | Everything in the two rows below | All of those below |
+| `npm run assets:build -- labels` | The label files in `docs/brand/assets/labels/`, from their masters, and the textures in `src/assets/labels/` | Inkscape, resvg, `ktx`, Blender |
+| `npm run assets:build -- model` | The bottle model in `src/assets/models/` | Blender, Python |
+
+Each command ends by writing `src/assets/manifest.json`, which holds a hash of every file that an asset was made from, and [the asset report](../assets-report.md). `labels` and `model` keep the manifest's entries for the files they did not build, so a file that is out of date stays reported.
+
+- **Built files are committed**, with the manifest and the report. The GitHub checks run on a Linux computer without Blender, Inkscape, resvg or `ktx`.
+- **Only the lead session builds everything or the labels**, because both write into `docs/brand/`, which is protected.
+- **The checks enforce it.** `npm run assets:check`, which is also part of `npm run budgets`, fails when a source changed and its asset was not rebuilt, when a built file is not the one the last build wrote, cannot be read or is not in the manifest, when the asset report is out of date, and when an asset passes a limit in the `heroAsset` block of [budgets.json](../budgets.json). It only reads files.
+- A new version of a tool does not make an asset out of date. The manifest records the versions for the reader.
+
 ## Catalog fields
 
 | Field | Meaning |
@@ -48,4 +65,4 @@ All sizes are in millimetres. Templates are modelled at real scale (1 Blender un
 
 - Sizes are typical values for each container type and are approximate. Check them against real products (manufacturer specs or a tape measure) before final modelling, then set `sizes_verified` to `true`.
 - Variants should change something visible: label colour, glass colour, liquid colour, wax or lid colour. A variant that only changes text is weak in 3D.
-- Label files are SVG. Each label has a master with live text in `docs/brand/assets/labels/masters/`, and a file of the same name in `docs/brand/assets/labels/` with the text turned into shapes. `npm run assets:build` makes the second from the first. The paths in the catalog are relative to `docs/brand/assets/labels/` and name the built file. Only the two olive oil labels exist so far.
+- Label files are SVG. Each label has a master with live text in `docs/brand/assets/labels/masters/`, and a file of the same name in `docs/brand/assets/labels/` with the text turned into shapes. `npm run assets:build -- labels` makes the second from the first. The paths in the catalog are relative to `docs/brand/assets/labels/` and name the built file. Only the two olive oil labels exist so far.

@@ -17,7 +17,9 @@ Agents: read this page first, then the doc for the area you are working on. Trea
 | [scene/lighting.md](scene/lighting.md) | Store and inspection-stage lighting, material settings |
 | [targets/README.md](targets/README.md) | Screenshots each milestone must match |
 | [quality-rubric.md](quality-rubric.md) | How screenshots of the olive oil bottle are scored: the views, the criteria, the blockers, the pass rule and the report |
-| [budgets.json](budgets.json) | The limits the budget checks enforce: draw calls, triangles, frame time, download size |
+| [budgets.json](budgets.json) | The limits the budget checks enforce: draw calls, triangles, frame time, download size, and the size of the built assets |
+| [assets-report.md](assets-report.md) | Size and triangle report of each built model and texture, against the limits. Written by the asset build |
+| [../tools/assets/](../tools/assets/) | The asset build: label files, textures, the bottle model, the manifest of their sources and the report. How to run it is in [products/README.md](products/README.md#how-assets-are-built) |
 | [research/immersive-web-patterns.md](research/immersive-web-patterns.md) | Study of five immersive websites and what to borrow |
 | [research/2026-12-20-aaa-web-game-quality.md](research/2026-12-20-aaa-web-game-quality.md) | What AAA games do and what a browser can do, engine comparison, performance budgets, virality examples, and the recommended engine, roadmap and open decisions |
 | [research/2026-12-20-agentic-development-workflow.md](research/2026-12-20-agentic-development-workflow.md) | How agents should build this: practices, the agent team and its review gates, where swarming helps, which plugins to use |

@@ -19,8 +19,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc -b",
-    "budgets": "node tools/check-budgets.mjs",
+    "budgets": "node tools/check-budgets.mjs && node tools/assets/report.mjs --check",
     "assets:build": "node tools/assets/build.mjs",
+    "assets:check": "node tools/assets/report.mjs --check",
     "guard": "node tools/guard/scan.mjs tree",
     "guard:install": "node tools/guard/install.mjs",
     "prepare": "node tools/guard/install.mjs --if-missing"

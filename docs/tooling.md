@@ -11,7 +11,7 @@ Rule: free tools only, open source where possible; a free tool that is not open 
 | HDRIs, textures, props | [Poly Haven](https://polyhaven.com), [ambientCG](https://ambientcg.com) | CC0 |
 | Fonts | [Google Fonts](https://fonts.google.com): Cormorant Garamond, Inter | SIL Open Font License |
 | Odd shapes from one image | [TRELLIS.2](https://github.com/microsoft/TRELLIS) via its free Hugging Face demo | MIT (some rendering dependencies use NVIDIA's own licence). Needs an NVIDIA GPU locally, so on a Mac use the online demo. |
-| Model compression | [glTF Transform](https://gltf-transform.dev) (Draco/Meshopt), [KTX-Software](https://github.com/KhronosGroup/KTX-Software) (KTX2 textures) | MIT / Apache 2.0 |
+| Model compression | [glTF Transform](https://gltf-transform.dev) libraries with [meshoptimizer](https://github.com/zeux/meshoptimizer): Meshopt compression and quantization, run by `tools/assets/model.mjs` (Draco is not used). [KTX-Software](https://github.com/KhronosGroup/KTX-Software) `ktx` for KTX2 textures | MIT (glTF Transform, meshoptimizer), Apache 2.0 (KTX-Software). glTF Transform also brings `sharp` and libvips (LGPL-3.0-or-later): development packages, installed by `npm ci` here and on GitHub, loaded by the code that reads a model file (so `npm run budgets` loads them), and never sent to visitors |
 | 3D in the browser | Three.js, plain (no React Three Fiber), on `WebGLRenderer`; pinned to 0.187.x | MIT |
 | HTML interface on top | React | MIT |
 | Collision and walking | Rapier (`@dimforge/rapier3d-compat`, no React wrapper) and/or three-mesh-bvh; chosen in the grey-box phase | Apache 2.0 / MIT |
