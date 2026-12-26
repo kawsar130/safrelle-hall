@@ -22,9 +22,12 @@ export type LabelSet = { color: THREE.Texture | null; orm: THREE.Texture | null 
 
 // The paper's finish where there is no finish texture.
 const PAPER_ROUGHNESS = 0.85
-// How often the paper grain repeats across the label and down it, and how deep it is.
-const GRAIN_REPEAT = [4, 9] as const
-const GRAIN_STRENGTH = 0.35
+// How often the paper grain repeats across the label and down it, and how deep it is. Both were found by
+// looking, for the grain of uncoated paper in the closer view. One square tile per label width (44 mm)
+// draws about one grain pixel per screen pixel there; with smaller tiles the grain averages out to flat
+// paper. Much deeper than this, the grain breaks up the thin lines of the brass foil.
+const GRAIN_REPEAT = [1, 2.7] as const
+const GRAIN_STRENGTH = 2.5
 
 /**
  * Puts a variant's textures on the label. Without a colour texture the label is plain parchment, and

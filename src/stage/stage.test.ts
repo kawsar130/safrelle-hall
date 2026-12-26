@@ -9,8 +9,34 @@ import {
   frameCenterX,
   projectBounds,
 } from './framing'
-import { buildStudioRig } from './studio'
+import { lightOnFace, luminance } from './lightBalance'
+import { buildStudioRig, createStudioLights, KEY_WARM, PANELS, RIM_COOL } from './studio'
 import { parseTestMode } from './testMode'
+
+// Faces of the bottle by where they point, as the camera sees them: +x its right, +z toward it.
+const FACES = {
+  front: [0, 0, 1],
+  'front-left': [-Math.SQRT1_2, 0, Math.SQRT1_2],
+  left: [-1, 0, 0],
+  right: [1, 0, 0],
+} as const
+/** The warm upper-left sources: the key panel, and a direct key light if there is one. */
+const KEY_SIDE = ['key', 'key-light']
+const total = (shares: Record<string, number>, names = Object.keys(shares)) =>
+  names.reduce((sum, name) => sum + (shares[name] ?? 0), 0)
+const panelNamed = (name: string) => PANELS.find((p) => p.name === name)!
+
+/** A studio panel's brightness (0–1) at `u` of its width and `v` of its height; 1 when it has no shade. */
+function panelBrightness(rig: THREE.Scene, name: string, u: number, v = 0.5): number {
+  const panel = rig.getObjectByName(name) as THREE.Mesh
+  const map = (panel.material as THREE.MeshBasicMaterial).map as THREE.DataTexture | null
+  if (!map) return 1
+  expect(map.name).not.toBe('')
+  const { data, width, height } = map.image
+  const column = Math.min(width - 1, Math.floor(u * width))
+  const row = Math.min(height - 1, Math.floor(v * height))
+  return data![4 * (row * width + column)] / 255
+}
 
 describe('inspection stage', () => {
   it('frames a 275 mm bottle at 60% of a 30° view', () =>
@@ -18,6 +44,116 @@ describe('inspection stage', () => {
   it('builds the three studio lights', () => {
     const rig = buildStudioRig()
     expect(['key', 'rim', 'fill'].map((n) => !!rig.getObjectByName(n))).toEqual([true, true, true])
+  })
+  it('fades the rim strip to dark at its long edges, so it is not mirrored as a hard sheet', () => {
+    const rig = buildStudioRig()
+    expect(panelBrightness(rig, 'rim', 0.5)).toBe(1)
+    expect(panelBrightness(rig, 'rim', 0)).toBeLessThan(0.1)
+    expect(panelBrightness(rig, 'rim', 1)).toBeLessThan(0.1)
+  })
+  it('fades the key in from its lower end, which a face turned toward it would mirror as a gold sheet', () => {
+    const rig = buildStudioRig()
+    // The strip is 4.2 m long, its lower end forward and at eye level. The middle of its width:
+    const along = (share: number) => panelBrightness(rig, 'key', 0.5, share)
+    expect(along(0)).toBeLessThan(0.05)
+    expect(along(0.13)).toBeLessThan(0.6)
+    expect([along(0.3), along(0.6), along(1)]).toEqual([1, 1, 1])
+  })
+  it('lights the fill far to the sides, high up and along one narrow strip beside the camera line', () => {
+    const rig = buildStudioRig()
+    // Eye level: the fill hangs 0.3 m up on a panel 6 m high. It is 10 m wide, 2.6 m behind the camera's place.
+    const level = 0.5 - 0.3 / 6
+    // Degrees from straight behind the camera, to the visitor's right. The panel faces the bottle, so
+    // its own right is the visitor's left.
+    const at = (degrees: number) => 0.5 - (2.6 * Math.tan((degrees * Math.PI) / 180)) / 10
+    const brightness = (degrees: number) => panelBrightness(rig, 'fill', at(degrees), level)
+    // A face turned by up to 20°, as the idle sway turns it, mirrors up to 40° either way.
+    expect([brightness(20), brightness(-20), brightness(40), brightness(-40)]).toEqual([0, 0, 0, 0])
+    expect([brightness(52), brightness(-52)]).toEqual([1, 1])
+    // Straight behind the camera only the narrow strip's edge is lit.
+    expect(brightness(0)).toBeLessThan(0.3)
+    // High up it is lit right across: an upright face never mirrors that, the shoulder does.
+    expect(panelBrightness(rig, 'fill', at(0), 0.5 + (1.6 - 0.3) / 6)).toBe(1)
+  })
+  it('shades the flat faces from the upper left with a soft strip just left of the camera', () => {
+    const rig = buildStudioRig()
+    // Metres right of the camera line and above the bottle's base, on the panel behind the camera.
+    const brightness = (x: number, y: number) => panelBrightness(rig, 'fill', 0.5 - x / 10, 0.5 + (y - 0.3) / 6)
+    const top = brightness(-0.09, 0.3)
+    expect(top).toBeGreaterThan(0.6)
+    expect(brightness(-0.09, -0.4)).toBeLessThan(top / 2)
+    expect(brightness(0.08, 0.3)).toBeLessThan(0.05)
+  })
+  it('hangs the high box above what the flat faces mirror, so they stay clear of it', () => {
+    const rig = buildStudioRig()
+    const high = rig.getObjectByName('high') as THREE.Mesh
+    expect(high).toBeDefined()
+    rig.updateMatrixWorld(true)
+    const lowest = new THREE.Box3().setFromObject(high).min.y
+    // The flat faces, seen from a little above the bottle's middle, mirror nothing above about 4°.
+    const degrees = (Math.atan2(lowest, Math.hypot(high.position.x, high.position.z)) * 180) / Math.PI
+    expect(degrees).toBeGreaterThan(8)
+  })
+  it('has a low bounce behind and below, which the heel of the base mirrors', () => {
+    const floor = buildStudioRig().getObjectByName('floor') as THREE.Mesh
+    expect(floor).toBeDefined()
+    expect(floor.position.y).toBeLessThan(-1)
+    // Behind, so that it adds no light to the faces and the label turned to the visitor.
+    expect(floor.position.z).toBeLessThan(0)
+  })
+  it('lets the bounce reach up behind, faintly, so the underside of the cap is not a black hole', () => {
+    const rig = buildStudioRig()
+    expect(panelBrightness(rig, 'floor', 0.5, 0.25)).toBe(1)
+    const high = panelBrightness(rig, 'floor', 0.5, 0.75)
+    expect(high).toBeGreaterThan(0.03)
+    expect(high).toBeLessThan(0.15)
+  })
+  it('backs the studio with the cool rim only: a direct key drew a lone white pixel on the shoulder', () => {
+    const lights = createStudioLights()
+    expect(lights.children.map((light) => light.name)).toEqual(['rim-light'])
+  })
+  describe('the lighting design (docs/scene/lighting.md)', () => {
+    it('has a warm key upper left of the bottle, as the camera sees it', () => {
+      const sources = [...PANELS.map((p) => ({ name: p.name, colour: p.colour, at: p.at }))]
+      for (const light of createStudioLights().children as THREE.DirectionalLight[])
+        sources.push({
+          name: light.name,
+          colour: `#${light.color.getHexString().toUpperCase()}`,
+          at: light.position.toArray(),
+        })
+      const keys = sources.filter((source) => KEY_SIDE.includes(source.name))
+      expect(keys.map((key) => key.name)).toContain('key')
+      for (const key of keys) {
+        expect(key.colour, key.name).toBe(KEY_WARM)
+        expect(key.at[0], key.name).toBeLessThan(0)
+        expect(key.at[1], key.name).toBeGreaterThan(0)
+      }
+    })
+    it.each(['front', 'front-left'] as const)(
+      'lights the %s face more from the warm key than from any other source but the fill',
+      (face) => {
+        const shares = lightOnFace(FACES[face])
+        const key = total(shares, KEY_SIDE)
+        for (const [name, light] of Object.entries(shares))
+          if (name !== 'fill' && !KEY_SIDE.includes(name)) expect(light, name).toBeLessThan(key)
+      },
+    )
+    it('gives the left of the bottle at least as much light as its right', () => {
+      expect(total(lightOnFace(FACES.left))).toBeGreaterThanOrEqual(total(lightOnFace(FACES.right)))
+    })
+    it('keeps the rim cool and behind the bottle', () => {
+      const rim = panelNamed('rim')
+      expect(rim.colour).toBe(RIM_COOL)
+      expect(rim.at[2]).toBeLessThan(0)
+      const direct = createStudioLights().getObjectByName('rim-light') as THREE.DirectionalLight
+      expect(`#${direct.color.getHexString().toUpperCase()}`).toBe(RIM_COOL)
+      expect(direct.position.z).toBeLessThan(0)
+    })
+    it('keeps the fill low: per unit of area it is the weakest light', () => {
+      const radiance = (p: (typeof PANELS)[number]) => luminance(p.colour) * p.intensity
+      for (const p of PANELS)
+        if (p.name !== 'fill') expect(radiance(panelNamed('fill')), p.name).toBeLessThan(radiance(p))
+    })
   })
   it('reads test options from the URL', () => {
     expect(parseTestMode('?test=1&variant=late-harvest&tone=neutral&quality=2')).toEqual({

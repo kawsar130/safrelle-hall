@@ -351,3 +351,53 @@ Measured on 2026-12-26 on this Mac: charger in, Chrome closed, no other heavy pr
 - `THIRD_PARTY_NOTICES.md` now names four pieces of code that ship to visitors with three's loaders: the Basis Universal texture decoder (Apache 2.0), the Meshopt decoder (MIT), the Zstandard decoder `zstddec` (its file states no licence; the names BSD 3-Clause and MIT come from its project's page) and `ktx-parse` (MIT).
 - The label textures are Basis textures packed with Zstandard, and the Basis decoder unpacks them itself. So the Basis decoder very likely holds its own copy of a Zstandard unpacker. The licence text that ships with the built site should cover that copy too. This was not checked inside the decoder's file.
 
+## The look pass (Task 9)
+
+The changes to the studio, the materials and the exposure, in the order they were made. All were judged on screenshots of the real bottle on 2026-12-26. Panel places are in metres around the bottle; "×" is a light's strength.
+
+| # | What | From | To | Why |
+| --- | --- | --- | --- | --- |
+| 1 | Rim panel (`studio.ts`) | 1 × 4 m, ×2, at 141° from the camera | 0.8 × 4 m with soft long edges, ×4, at 124° | Side faces turned by 70° mirrored it as a white sheet (the pale band at 160° and 340° of plan 1A). They are clean now, and the shoulder has a crisp highlight |
+| 2 | Fill panel behind the camera | Evenly lit, ×1.1 | Dark straight behind the camera, more lit high up on the left, ×1.35 | Faces turned to the camera mirrored it as a grey veil that washed out the oil |
+| 3 | Fill panel | Lit out to its edges, ×1.35 | Lit sides fade out between 20° and 36°, ×2.1 | A face turned by 20° mirrors 40° and was still veiled |
+| 4 | Warm key panel | At [-1.34, 0.88, 0.1], running along [0.19, 0.42, -0.88] | At [-1.34, 0.88, -0.6], along [0.1, 0.55, -0.83] | Its light fell on the front and the paper read pink. Its line now runs down the whole left edge |
+| 5 | High soft box, upper right | None | 1.2 × 1.2 m, ×12, at [1.65, 1.2, 1.96] | The shoulder catches it and the brass foil brightens when turned, while upright faces never mirror it |
+| 6 | Floor bounce | None | 1.6 × 1.6 m, warm white, ×4, behind and below (row 11 has its final place) | A bright line along the heel, so that the thick base reads as glass |
+| 7 | Exposure (`createStage.ts`) | Neutral 1.15, AgX 1.6 | Neutral 1.3, AgX 1.8 | The paper reads nearer parchment |
+| 8 | Glass `attenuationDistance` (colour `#3F5A2C` kept) | 0.05 m | 0.03 m | A medium dark green. Together with the exposure, the oil keeps its colour |
+| 9 | Paper grain (`realBottle.ts`) | Repeat [4, 9], strength 0.35 | Repeat [1, 2.7], strength 3 | The grain could not be seen at all up close (0.08 grey levels on bare paper). The one assertion for it in `realBottle.test.ts` was changed with the lead's ruling |
+| 10 | Plain glass colour (phones, and a desktop at quality levels 2 and 3) | `#2F4A26` | `#4F6E3E` | It matches the desktop's tint. On phones the oil looked darker, and the walls and the base nearly disappeared |
+| 11 | Floor bounce | 1.6 × 1.6 m, behind and below | 1.9 × 2.4 m at [0, -1.05, -1.1], warm white `#FFF2E0`, ×4, reaching up behind at 7% strength | The cap's underside, seen through the neck, mirrored nothing and was a black hole |
+| 12 | Fill panel | Leaning dark middle, ×2.1 | Dark middle wide at eye level, closing high up, ×2.5 | The foil was faint on the paper, and the shoulder wanted a crisper highlight |
+| 13 | Paper grain strength | 3 | 2.5 | At 3 the thin brass rule showed dark specks |
+| 14 | Direct key light | Warm, 0.3, at [-1, 1.5, 0.8] | Removed | Its mirror spot was a lone white pixel on the left shoulder, at any strength. It added almost nothing else |
+| 15 | Fill panel | Dark middle | A narrow upright strip in it (at 0.8 of the fill's strength), just left of the camera line | The faces were one flat colour, the first fault of the stand-in review. A soft sheen now runs down them |
+| 16 | Fill panel | Wide dark middle that closes high up, ×2.5 | Lit only past 43° to 49° at the sides and above 0.85 to 1.35 m, with the strip of row 15, ×2.3 | Faces turned by 9° to 18°, which the idle sway passes, turned milky. They stay clean now, and the foil changes between straight and turned |
+| 17 | Warm key panel (fix round 1 starts here) | At [-1.34, 0.88, -0.6] (114° from the camera), 0.35 m wide, ×8, evenly lit | At [-1.45, 0.88, -0.25] (100°), 0.5 m with soft long edges, ×10, along the same line | The review of the first pass: the white box of row 5 had become the main light on the label, and the right got more light than the left. The warm key is again the main directional light on the lit faces |
+| 18 | Rim panel width | 0.8 m | 0.55 m | So that the right got no more light than the left |
+| 19 | Fill panel | ×2.3 | ×3 | Keeps the paper bright without the big box, and keeps the warm key from turning it pink |
+| 20 | High soft box | 1.2 × 1.2 m, ×12 | 0.55 × 0.55 m, ×8, same place | It gave the front of the bottle more light than the key did |
+| 21 | Direct rim light (`rim-light`) | 2 | 1 | At 2 the right got more light than the left. `lighting.md` still says 2 |
+| 22 | Warm key panel | ×10, lit to both ends | ×12, its lower end fading in over 1.1 m | A face turned by 30° mirrored the forward end as a gold sheet |
+| 23 | High soft box | 0.55 × 0.55 m, ×8, at [1.65, 1.2, 1.96] (25° up) | 0.4 × 0.4 m, ×18, at [1.91, 0.61, 1.85] (46° right, 13° up) | The foil no longer changed in `turned` (rubric criterion 5). Lower and brighter, the shoulder has a crisp highlight again and the wordmark changes a little, and the front still gets less light from it than from the key |
+| 24 | Rim panel width | 0.55 m | 0.8 m, as after row 1 | Narrow, it had made the thin line down the right edge faint again. The stronger key of row 22 holds the balance without it |
+
+**The balance.** The first pass had made the white box upper right the main light on the label (0.71, against 0.06 from the warm key), and the review caught it: the design has the warm key upper left as the main light. The estimate is `lightOnFace` in `src/stage/lightBalance.ts`: the light each source gives a flat face, diffuse only, in luminance, with no reflections, tone or blocking. Tests in `stage.test.ts` now hold the design with it: a warm key upper left, stronger on the front and front-left faces than every source but the fill; at least as much light on the left as on the right; the rim cool and behind; the fill the weakest per unit of area.
+
+| Face | At the start (Task 8) | First pass, as reviewed | Now |
+| --- | --- | --- | --- |
+| Front (label) | 2.80: key 0.38 | 2.79: key 0.06, box 0.71, fill 2.03 | 2.92: key 0.14, box 0.13, fill 2.64 |
+| Left | 1.89: key 1.19 | 1.96: key 0.96 | 2.68: key 1.43 |
+| Right | 2.21: direct rim 1.06, rim 0.46 | 3.36: direct rim 1.06, rim 0.71, box 0.60 | 2.62: rim 0.71, direct rim 0.53, box 0.13 |
+| Front-left 45° | 2.74: key 0.97 | 2.12: key 0.48 | 2.85: key 0.83 |
+| Front-right 45° | 1.78 | 2.63: box 0.92 | 2.36: box 0.18, rim 0.16 |
+
+The key's share of the label is still lower than at the start: with more of it on the front, the paper turned pink.
+
+**Colours.** The oil now shows `#8EA12A` (Early Harvest) and `#C7A328` (Late Harvest), against the catalog's `#8FA02A` and `#C9A227`, and the paper `#F2E7D9`, against Parchment `#F4EEE2`. At the start they were `#9AA54A`, `#D0A748` and `#F0DCC9`.
+
+**Tried and kept.** The contact shadow stays at 2 times the bottle's footprint (ruling R8): at 1.25 to 3 times, a larger one read as a pool on the floor and a smaller one as a faint halo.
+
+**The leftovers of plan 1A.** The pale band on a side face near 160° and 340° is gone (row 1). The faint front rim, the thin line down the right edge of the front view: its brightest pixel, averaged down the body, was 131 of 255 at the start, 147 after row 1 and is 146 now. The rim panel draws it; the direct rim light adds almost nothing to it.
+
+**Still not right.** Under AgX the oil turns a pale sage and the paper grey (it did at the start too), so the look is at its best under Neutral. Between about 20° and 30° either way, a flat face catches the lit side of the fill or the rim and pales for that part of the turn, as real glass does. Turned so that the label faces left, toward the key, by 30° to 50°, the paper warms to peach (`#F6D7BD` at 40°) and the foil turns pale; the first pass did the same, on slightly darker paper. The idle sway is 20° around wherever the visitor left the bottle: from the starting angle it stops short of these angles, but after a drag of about 10° or more either way it can pass through them. The label's edge has a soft light fringe about a pixel wide, because the glass shows a slightly blurred copy of what is behind it, and its roughness cannot sharpen that (three.js does not go below 0.045). The foil changes less between `front-early` and `turned` than after the first pass: the wordmark gains about 7 or 8 levels of 255 on the paper (14 or 15 then), because the box that lit it now has to stay small. The warm key gives the cap's left side a copper orange. Anisotropy on the cap was tried and not used: it flattened the brass, or lit the cap's underside, whose ends share the side's texture space.

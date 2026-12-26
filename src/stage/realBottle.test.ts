@@ -31,7 +31,7 @@ describe('the parts of a loaded bottle', () => {
     applyLabelSet(label, { color: new THREE.Texture(), orm: null }, grain)
     expect(label.normalMap).toBe(grain)
     expect([grain.wrapS, grain.wrapT]).toEqual([THREE.RepeatWrapping, THREE.RepeatWrapping])
-    expect([grain.repeat.x, grain.repeat.y, label.normalScale.x, label.normalScale.y]).toEqual([4, 9, 0.35, 0.35])
+    expect([grain.repeat.x, grain.repeat.y, label.normalScale.x, label.normalScale.y]).toEqual([1, 2.7, 2.5, 2.5])
     expect([label.transparent, label.alphaTest]).toEqual([false, 0])
   })
   it('names the compressed formats', () => {

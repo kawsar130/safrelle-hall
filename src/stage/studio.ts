@@ -1,40 +1,118 @@
 import * as THREE from 'three'
+import { FILL_Y, fillShade, floorShade, softBox, softEdges, softStrip, type Shade } from './studioShades'
 
-type Vec3 = [number, number, number]
+export type Vec3 = [number, number, number]
 
-// Light colours, shared by the environment panels and the direct lights.
-const KEY_WARM = '#FFB46B' // about 3000 K
-const RIM_COOL = '#E8F0FF'
+// Light colours of the environment panels; the direct rim shares the cool one.
+export const KEY_WARM = '#FFB46B' // about 3000 K
+export const RIM_COOL = '#E8F0FF'
 /** `along` is the direction of the panel's long side; default is straight up. */
-type Panel = { name: string; colour: string; intensity: number; width: number; height: number; at: Vec3; along?: Vec3 }
+export type Panel = {
+  name: string
+  colour: string
+  intensity: number
+  width: number
+  height: number
+  at: Vec3
+  along?: Vec3
+  /** How the brightness varies across the panel; without one it is evenly bright. */
+  shade?: Shade
+}
+
+// The shares of its width (and, for the high box, height) over which each edge of a panel fades to dark.
+const KEY_FEATHER = 0.3
+const RIM_FEATHER = 0.3
+const HIGH_FEATHER = 0.3
+const KEY_FOOT_M = 1.1 // metres over which the key's lower end fades in
 
 // Unlit panels around the origin. Their reflections are the studio lights.
-const PANELS: Panel[] = [
-  // Warm (3000 K) key, upper left: a long thin strip that sweeps from front-left at eye level
-  // (reflected in the left glass edge) up and back over the top (reflected in the left shoulder).
+export const PANELS: Panel[] = [
+  // Warm (3000 K) key, upper left: the main directional light. A long soft strip, 100° from the camera, that
+  // sweeps from the left up and back over the top: it lights the left side, gives the front a little of its
+  // warmth and draws a gold line down the left of the neck, the shoulder and the body. Turned further to the
+  // front it made the paper pink; further back it hardly lit the front. Its lower end, which reaches forward
+  // at eye level, fades in: at full strength a face turned by 30° mirrored it as a gold sheet.
   {
     name: 'key',
     colour: KEY_WARM,
-    intensity: 8,
-    width: 0.35,
+    intensity: 12,
+    width: 0.5,
     height: 4.2,
-    at: [-1.34, 0.88, 0.1],
-    along: [0.19, 0.42, -0.88],
+    at: [-1.45, 0.88, -0.25],
+    along: [0.1, 0.55, -0.83],
+    shade: softStrip(KEY_FEATHER, KEY_FOOT_M),
   },
-  // Cool-neutral thin strip behind, to the right, to outline the glass edge. A flat side face turned
-  // about 70° mirrors the whole strip; at × 8 that face read as white, so the strip is kept at × 2.
-  { name: 'rim', colour: RIM_COOL, intensity: 2, width: 1, height: 4, at: [1.6, 0.4, -2] },
-  // Low white fill from the front.
-  { name: 'fill', colour: '#FFFFFF', intensity: 1.1, width: 10, height: 6, at: [0, 0.3, 2.6] },
+  // Cool-neutral strip behind, to the right, at 124° from the camera: it outlines the glass's right edge.
+  // A flat face turned by half a strip's angle mirrors all of it, so it is placed where the faces of the
+  // usual views (turned by 0°, 20°, 70° or 90°) do not: at 141° it made faces turned by 70° white sheets.
+  {
+    name: 'rim',
+    colour: RIM_COOL,
+    intensity: 4,
+    width: 0.8,
+    height: 4,
+    at: [2.12, 0.3, -1.43],
+    shade: softEdges(RIM_FEATHER),
+  },
+  // Low white fill from the front, lit at its two sides, high up and along one narrow strip (see fillShade).
+  // Large and soft, and the weakest light per unit of area.
+  { name: 'fill', colour: '#FFFFFF', intensity: 3, width: 10, height: 6, at: [0, FILL_Y, 2.6], shade: fillShade },
+  // The fill's bounce off the floor, warm white, behind and below (see floorShade). It is behind the bottle,
+  // so it adds no light to what faces the camera.
+  {
+    name: 'floor',
+    colour: '#FFF2E0',
+    intensity: 4,
+    width: 1.9,
+    height: 2.4,
+    at: [0, -1.05, -1.1],
+    shade: floorShade,
+  },
+  // A small bright soft box in front to the right (46°), a little above eye level (13°). Flat faces mirror
+  // only what is nearer eye level, so they stay clear of it; the shoulder catches it as a crisp highlight when
+  // the bottle is turned, and the brass foil, which is rough, lightens a little with it. It is small: it gives
+  // the front less light than the key does.
+  {
+    name: 'high',
+    colour: '#FFFFFF',
+    intensity: 18,
+    width: 0.4,
+    height: 0.4,
+    at: [1.91, 0.61, 1.85],
+    shade: softBox(HIGH_FEATHER),
+  },
 ]
 
-/** The studio as a scene of three glowing panels, for baking into an environment map. */
+// The resolution of a panel's shade: far more than the environment map can show.
+const SHADE_PIXELS = [256, 128] as const
+
+/** The shade as a texture that multiplies the panel's colour. */
+function shadeTexture(panel: Panel, shade: Shade): THREE.DataTexture {
+  const [width, height] = SHADE_PIXELS
+  const data = new Uint8Array(width * height * 4)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const right = ((x + 0.5) / width - 0.5) * panel.width
+      const up = ((y + 0.5) / height - 0.5) * panel.height
+      const level = Math.round(255 * shade(right, up, panel.width, panel.height))
+      data.set([level, level, level, 255], 4 * (y * width + x))
+    }
+  const texture = new THREE.DataTexture(data, width, height)
+  texture.name = `${panel.name}-shade`
+  texture.magFilter = THREE.LinearFilter
+  texture.minFilter = THREE.LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+
+/** The studio as a scene of glowing panels, for baking into an environment map. */
 export function buildStudioRig(): THREE.Scene {
   const rig = new THREE.Scene()
   rig.name = 'studio-rig'
   for (const p of PANELS) {
     const material = new THREE.MeshBasicMaterial({
       color: new THREE.Color(p.colour).multiplyScalar(p.intensity),
+      map: p.shade ? shadeTexture(p, p.shade) : null,
       side: THREE.DoubleSide,
       toneMapped: false,
     })
@@ -58,7 +136,9 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Te
   rig.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return
     object.geometry.dispose()
-    ;(object.material as THREE.Material).dispose()
+    const material = object.material as THREE.MeshBasicMaterial
+    material.map?.dispose()
+    material.dispose()
   })
   const texture = target.texture
   texture.name = 'studio-environment'
@@ -132,16 +212,18 @@ export function createBackgroundGradient(
   return texture
 }
 
-/** Two direct lights that back up the environment: a warm key upper left and a cool rim behind right. */
+/**
+ * The direct light that backs up the environment: a cool rim behind right, which lights the right side of the
+ * cap, the right shoulder and the right edge of the neck. At 2 the right of the bottle got more light than the
+ * left, the key's side. The warm key is the environment's strip alone: a direct key drew its mirror spot on the
+ * glass as a lone white pixel on the left shoulder, at any strength, and added almost nothing else.
+ */
 export function createStudioLights(): THREE.Group {
   const lights = new THREE.Group()
   lights.name = 'studio-lights'
-  const key = new THREE.DirectionalLight(KEY_WARM, 0.3)
-  key.name = 'key-light'
-  key.position.set(-1, 1.5, 0.8)
-  const rim = new THREE.DirectionalLight(RIM_COOL, 2)
+  const rim = new THREE.DirectionalLight(RIM_COOL, 1)
   rim.name = 'rim-light'
   rim.position.set(1, 0.5, -1.2)
-  lights.add(key, rim)
+  lights.add(rim)
   return lights
 }

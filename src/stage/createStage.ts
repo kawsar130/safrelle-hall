@@ -81,7 +81,8 @@ const FOV_DEG = 30
 const FILL = 0.6
 const FRAME_WINDOW = 60
 // AgX compresses highlights more than Neutral, so it needs more exposure for the same paper white.
-const EXPOSURE = { agx: 1.6, neutral: 1.15 }
+// Neutral 1.3 puts the label's paper close to parchment; the glass's tint takes the oil back to its colour.
+const EXPOSURE = { agx: 1.8, neutral: 1.3 }
 
 function gpuName(renderer: THREE.WebGLRenderer): string {
   const gl = renderer.getContext()

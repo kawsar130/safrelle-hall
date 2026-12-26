@@ -17,11 +17,15 @@ export function createGlassMaterial(quality: { transmission: boolean }): THREE.M
         ior: 1.5,
         roughness: 0.03,
         thickness: 0.003,
+        // A medium dark-green tint. What shows through the glass darkens with it and brightens with the
+        // exposure, so the two are set together: here the oil shows its own colour (see createStage.ts).
         attenuationColor: new THREE.Color('#3F5A2C'),
-        attenuationDistance: 0.05,
+        attenuationDistance: 0.03,
       })
     : new THREE.MeshPhysicalMaterial({
-        color: '#2F4A26',
+        // Lighter than the tint above, so that the see-through glass of phones matches it: at #2F4A26 the oil
+        // looked darker there than on a desktop, and the walls and the thick base all but disappeared.
+        color: '#4F6E3E',
         transparent: true,
         opacity: 0.3,
         roughness: 0.05,
