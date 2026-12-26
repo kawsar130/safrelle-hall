@@ -1,0 +1,20 @@
+/*
+ * Paints a label as its finish picture, which resvg draws with this stylesheet.
+ * Red is unused and stays 255. Green is roughness. Blue is metalness.
+ * Paper: roughness 0.85, not metal (#ffd900). Foil: roughness 0.30, metal (#ff4dff).
+ */
+.paper {
+  fill: #ffd900 !important;
+}
+/* Printed ink and the colour band have the finish of the paper under them. */
+#ink,
+#band {
+  display: none !important;
+}
+.foil-fill,
+.foil-fill * {
+  fill: #ff4dff !important;
+}
+.foil-stroke {
+  stroke: #ff4dff !important;
+}

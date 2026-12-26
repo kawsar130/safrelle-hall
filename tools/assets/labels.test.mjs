@@ -1,27 +1,34 @@
 // @vitest-environment node
-// Only the parts that start no tool, so these tests also run on GitHub.
-import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+// Nothing here needs Inkscape, resvg, ktx or Blender, so these tests also run on GitHub.
+// Where a tool has to run, `node` stands in for it.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getCatalog } from '../../src/data/catalog'
 import {
   LABEL_PAGE,
   TEXT_IDS,
+  buildTextures,
   compareBounds,
   hasTextElement,
   masterProblems,
   masterTexts,
   outsideSafeArea,
   parseBounds,
+  runTool,
   svgScale,
+  textureSteps,
+  toolWarnings,
   unseenText,
   wrapTexts,
 } from './labels.mjs'
 
 describe('label bounds', () => {
   it('parses the bounds resvg prints', () => {
-    expect(parseBounds('paper,0,0,440,1190\nink,99.896,356.2,340.736,717.882\n')).toEqual({
+    expect(parseBounds('paper,0,0,440,1190\nink,49.896,356.2,340.736,717.882\n')).toEqual({
       paper: { x: 0, y: 0, w: 440, h: 1190 },
-      ink: { x: 99.896, y: 356.2, w: 340.736, h: 717.882 },
+      ink: { x: 49.896, y: 356.2, w: 340.736, h: 717.882 },
     })
   })
 
@@ -35,13 +42,13 @@ describe('label bounds', () => {
   })
 
   it('reports a text that moved, which means the wrong font was used', () => {
-    const master = { fact: { x: 154, y: 1055, w: 232, h: 19 } }
-    const outlined = { fact: { x: 150, y: 1055, w: 240, h: 19 } }
+    const master = { fact: { x: 104, y: 1055, w: 232, h: 19 } }
+    const outlined = { fact: { x: 100, y: 1055, w: 240, h: 19 } }
     expect(compareBounds(master, outlined, 1.5)).toEqual(['fact: bounds differ from the master by more than 1.5'])
   })
 
   it('reports a text that is missing from the outlined file', () => {
-    expect(compareBounds({ number: { x: 224, y: 1108, w: 93, h: 12 } }, {}, 1.5)).toEqual(['number: missing'])
+    expect(compareBounds({ number: { x: 174, y: 1108, w: 93, h: 12 } }, {}, 1.5)).toEqual(['number: missing'])
   })
 
   it('reports artwork outside the safe area', () => {
@@ -176,6 +183,171 @@ describe('the rules of a label master', () => {
 
   it('ignores what a comment mentions', () => {
     expect(change(group('band'), `${group('band')}<!-- <image/> <g id="paper"> <text>x</text> -->`)).toEqual([])
+  })
+})
+
+describe('what a tool prints', () => {
+  // What Blender 5.3.1 prints on a good run in background mode.
+  const startUp = 'Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)\n\nBlender quit\n'
+
+  it('is no warning when it is only what Blender always says', () => {
+    expect(toolWarnings('blender', startUp)).toEqual([])
+  })
+
+  it('finds the warnings and errors that Blender prints', () => {
+    const lines = ['paper.py:3: DeprecationWarning: old', '00:00.120  blend | WARNING something', 'Error: no such file']
+    expect(toolWarnings('blender', `${startUp}${lines.join('\n')}\n`)).toEqual(lines)
+  })
+
+  it('counts every line of resvg and ktx, which say nothing on a good run', () => {
+    expect(toolWarnings('resvg', '')).toEqual([])
+    expect(toolWarnings('ktx', '\n')).toEqual([])
+    expect(toolWarnings('ktx', 'note: converted\n')).toEqual(['note: converted'])
+    expect(toolWarnings('resvg', 'Warning: no font\n')).toEqual(['Warning: no font'])
+  })
+})
+
+const SAMPLE_LABELS = ['art/one.svg', 'art/two.svg']
+
+describe('the recipes of the textures', () => {
+  const steps = textureSteps(SAMPLE_LABELS, 'work')
+  const step = (name) => steps.find((s) => s.name === name)
+  const small = ['--encode', 'uastc', '--uastc-quality', '2', '--uastc-rdo', '--uastc-rdo-m', '--zstd', '18']
+  const scriptOrSheet = (end) => expect.stringMatching(new RegExp(`tools/assets/${end.replace('.', '\\.')}$`))
+
+  it('makes a colour and a finish texture per label, then one paper grain', () => {
+    expect(steps.map((s) => s.name)).toEqual(['one.color', 'one.orm', 'two.color', 'two.orm', 'paper.normal'])
+  })
+
+  it('draws and packs the colour texture', () => {
+    const { picture, ktx } = step('one.color')
+    expect(picture).toEqual({
+      tool: 'resvg',
+      args: ['--skip-system-fonts', '-w', '1024', 'art/one.svg', 'work/one.color.png'],
+      out: 'work/one.color.png',
+    })
+    expect(ktx).toEqual({
+      tool: 'ktx',
+      args: [
+        'create',
+        ...['--format', 'R8G8B8A8_SRGB', '--assign-tf', 'srgb', '--width', '1024', '--height', '2048'],
+        ...small,
+        '--generate-mipmap',
+        'work/one.color.png',
+        'work/one.color.ktx2',
+      ],
+      out: 'work/one.color.ktx2',
+    })
+  })
+
+  it('draws the finish texture with the stylesheet and packs it as data', () => {
+    const { picture, ktx } = step('two.orm')
+    expect(picture).toEqual({
+      tool: 'resvg',
+      args: [
+        ...['--skip-system-fonts', '--stylesheet', scriptOrSheet('label-orm.css'), '-w', '512'],
+        'art/two.svg',
+        'work/two.orm.png',
+      ],
+      out: 'work/two.orm.png',
+    })
+    expect(ktx.args).toEqual([
+      'create',
+      ...['--format', 'R8G8B8A8_UNORM', '--assign-tf', 'linear', '--width', '512', '--height', '1024'],
+      ...small,
+      '--generate-mipmap',
+      'work/two.orm.png',
+      'work/two.orm.ktx2',
+    ])
+  })
+
+  it('makes the paper grain in Blender and packs it so that it tiles', () => {
+    const { picture, ktx } = step('paper.normal')
+    expect(picture).toEqual({
+      tool: 'blender',
+      args: [
+        ...['-b', '--factory-startup', '--python-exit-code', '1', '-P', scriptOrSheet('blender/paper_normal.py')],
+        ...['--', '--out', 'work/paper.normal.png', '--size', '256', '--seed', '417'],
+      ],
+      out: 'work/paper.normal.png',
+    })
+    expect(ktx.args).toEqual([
+      'create',
+      ...['--format', 'R8G8B8A8_UNORM', '--assign-tf', 'linear', '--normalize', '--mipmap-wrap', 'wrap'],
+      ...['--encode', 'uastc', '--uastc-quality', '2', '--zstd', '18'],
+      '--generate-mipmap',
+      'work/paper.normal.png',
+      'work/paper.normal.ktx2',
+    ])
+  })
+})
+
+describe('tests that write files', () => {
+  let dir
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'labels-test-'))
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  describe('running a tool', () => {
+    const node = process.execPath
+    const run = (tool, script) => {
+      const out = join(dir, 'out.txt')
+      runTool(tool, ['-e', script, out], out)
+      return out
+    }
+    const write = "require('node:fs').writeFileSync(process.argv[1], 'x')"
+
+    it('passes a tool that says nothing and returns 0', () => {
+      expect(existsSync(run(node, write))).toBe(true)
+    })
+
+    it('stops when the tool returns an error, and names it', () => {
+      expect(() => run(node, 'process.exit(3)')).toThrow(`${node} failed on`)
+    })
+
+    it('stops when there is no such tool, and names it', () => {
+      expect(() => run('no-such-tool', write)).toThrow('no-such-tool')
+    })
+
+    it('stops when the tool prints a warning', () => {
+      expect(() => run(node, `${write}; console.error('warning: odd input')`)).toThrow(`${node} warned about`)
+    })
+
+    it('stops when the tool writes no file, even if one was there before', () => {
+      writeFileSync(join(dir, 'out.txt'), 'old')
+      expect(() => run(node, '')).toThrow('wrote no')
+    })
+  })
+
+  describe('building the textures', () => {
+    const names = ['one.color', 'one.orm', 'two.color', 'two.orm', 'paper.normal'].map((n) => `${n}.ktx2`)
+    const contents = (folder) =>
+      Object.fromEntries(readdirSync(folder).map((f) => [f, readFileSync(join(folder, f), 'utf8')]))
+    const all = (text) => Object.fromEntries(names.map((name) => [name, text]))
+    let outDir
+    beforeEach(() => {
+      outDir = join(dir, 'textures')
+      mkdirSync(outDir)
+      for (const name of names) writeFileSync(join(outDir, name), 'old')
+    })
+    // Stands in for the tools: writes the file that was asked for, and fails at `failing`.
+    const fake = (failing) => (tool, args, out) => {
+      writeFileSync(out, 'new')
+      if (out.endsWith(failing)) throw new Error(`${tool} warned`)
+    }
+
+    it('replaces the textures when every one is built', () => {
+      const built = buildTextures(SAMPLE_LABELS, outDir, join(dir, 'work'), fake('nothing'))
+      expect(built).toEqual(names.map((name) => join(outDir, name)))
+      expect(contents(outDir)).toEqual(all('new'))
+    })
+
+    for (const failing of ['two.color.ktx2', 'paper.normal.png'])
+      it(`leaves the output folder as it was when ${failing} fails`, () => {
+        expect(() => buildTextures(SAMPLE_LABELS, outDir, join(dir, 'work'), fake(failing))).toThrow('warned')
+        expect(contents(outDir)).toEqual(all('old'))
+      })
   })
 })
 

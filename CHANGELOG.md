@@ -7,11 +7,14 @@ All notable changes to this project are written here. The format follows [Keep a
 ### Added
 
 - A stats readout for checks on phones, shown with `?stats=1`.
+- Label textures in KTX2 for the real bottle.
 
 ### Changed
 
 - The browser tests on GitHub skip three tests that depend on speed or timing. They still run on the owner's Mac.
 - On GitHub, release tags can no longer be moved or deleted, and the required check must come from GitHub Actions.
+- The olive oil labels are the final artwork, in the brand's fonts, with a bottle number.
+- The label is now 44 mm wide and sits on the flat face of the bottle.
 
 ## [0.1.0] - 2026-12-23
 

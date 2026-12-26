@@ -1,13 +1,16 @@
-// Builds the label files from their masters and checks them.
-// Inkscape and resvg are started only by the functions that need them, never on import.
+// Builds the label files from their masters, checks them, and makes their textures.
+// Inkscape, resvg, ktx and Blender are started only by the functions that need them, never on import.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BRAND_FONTS } from './fonts.mjs'
 
 /** The work folder for fonts and in-between files. Git ignores it. */
 export const WORK_DIR = fileURLToPath(new URL('../../.assets', import.meta.url))
+
+const FINISH_CSS = fileURLToPath(new URL('./label-orm.css', import.meta.url))
+const PAPER_GRAIN_SCRIPT = fileURLToPath(new URL('./blender/paper_normal.py', import.meta.url))
 
 /** The ids of the eight texts on a label. */
 export const TEXT_IDS = ['wordmark', 'number', 'name', 'kind', 'origin', 'variant', 'volume', 'fact']
@@ -243,4 +246,99 @@ export function checkLabel(master, outlined, fontsDir) {
   const inside = ['foil', ...TEXT_IDS].filter((id) => found[id])
   problems.push(...outsideSafeArea(Object.fromEntries(inside.map((id) => [id, found[id]]))))
   return problems
+}
+
+// What `ktx create` gets for each kind of texture.
+// --uastc-rdo-m keeps the size step on one thread, so that every run gives the same bytes.
+const UASTC = ['--encode', 'uastc', '--uastc-quality', '2']
+const SMALL = [...UASTC, '--uastc-rdo', '--uastc-rdo-m', '--zstd', '18']
+
+// The two textures of a label: the artwork, and where it is foil. Both are 1 : 2 while the label
+// is 44 : 119. That is intended: the label's texture coordinates stretch the picture back.
+const LABEL_TEXTURES = [
+  {
+    kind: 'color',
+    resvg: ['-w', '1024'],
+    ktx: ['--format', 'R8G8B8A8_SRGB', '--assign-tf', 'srgb', '--width', '1024', '--height', '2048'],
+  },
+  {
+    kind: 'orm',
+    resvg: ['--stylesheet', FINISH_CSS, '-w', '512'],
+    ktx: ['--format', 'R8G8B8A8_UNORM', '--assign-tf', 'linear', '--width', '512', '--height', '1024'],
+  },
+]
+
+// The paper grain repeats over a label, so its small mip levels wrap around too.
+const PAPER_GRAIN_KTX = ['--format', 'R8G8B8A8_UNORM', '--assign-tf', 'linear', '--normalize', '--mipmap-wrap', 'wrap']
+
+/**
+ * The lines of a tool's output that are warnings or errors. resvg and ktx say nothing when all is
+ * well, so every line of theirs counts. Blender always prints its version and a goodbye.
+ */
+export function toolWarnings(tool, output) {
+  const lines = output.split('\n').filter((line) => line.trim())
+  return tool === 'blender' ? lines.filter((line) => /warning|\bwarn\b|\berror/i.test(line)) : lines
+}
+
+/** Runs a tool that writes the file `out`. It stops on an error, a warning or a missing file. */
+export function runTool(tool, args, out) {
+  // A file left from an earlier run must not pass for this one.
+  rmSync(out, { force: true })
+  const run = spawnSync(tool, args, { encoding: 'utf8' })
+  if (run.error) throw run.error
+  const output = `${run.stdout}\n${run.stderr}`
+  if (run.status !== 0) throw new Error(`${tool} failed on ${out}:\n${output}`)
+  const warnings = toolWarnings(tool, output)
+  if (warnings.length) throw new Error(`${tool} warned about ${out}:\n${warnings.join('\n')}`)
+  if (!existsSync(out)) throw new Error(`${tool} wrote no ${out}`)
+}
+
+/**
+ * What to run for each texture, in order: the tool that draws its picture, then `ktx`.
+ * The pictures and the textures are all made in `workDir`.
+ */
+export function textureSteps(labels, workDir) {
+  const step = (name, picture, options) => {
+    const png = join(workDir, `${name}.png`)
+    const texture = join(workDir, `${name}.ktx2`)
+    const args = ['create', ...options, '--generate-mipmap', png, texture]
+    return { name, picture: { ...picture(png), out: png }, ktx: { tool: 'ktx', args, out: texture } }
+  }
+
+  const ofLabels = labels.flatMap((label) =>
+    LABEL_TEXTURES.map(({ kind, resvg, ktx }) =>
+      step(
+        `${basename(label, '.svg')}.${kind}`,
+        (png) => ({ tool: 'resvg', args: ['--skip-system-fonts', ...resvg, label, png] }),
+        [...ktx, ...SMALL],
+      ),
+    ),
+  )
+
+  const blender = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', PAPER_GRAIN_SCRIPT]
+  const paperGrain = step(
+    'paper.normal',
+    (png) => ({ tool: 'blender', args: [...blender, '--', '--out', png, '--size', '256', '--seed', '417'] }),
+    [...PAPER_GRAIN_KTX, ...UASTC, '--zstd', '18'],
+  )
+
+  return [...ofLabels, paperGrain]
+}
+
+/**
+ * Makes the colour and finish textures of each outlined label, and the paper grain.
+ * They replace the files in `outDir` only when every one is built, so a failed run changes
+ * nothing there. Returns the paths of the textures. `run` stands in for runTool in the tests.
+ */
+export function buildTextures(labels, outDir, workDir, run = runTool) {
+  mkdirSync(workDir, { recursive: true })
+  const steps = textureSteps(labels, workDir)
+  for (const { picture, ktx } of steps) for (const { tool, args, out } of [picture, ktx]) run(tool, args, out)
+
+  mkdirSync(outDir, { recursive: true })
+  return steps.map(({ name, ktx }) => {
+    const texture = join(outDir, `${name}.ktx2`)
+    copyFileSync(ktx.out, texture)
+    return texture
+  })
 }
