@@ -18,12 +18,28 @@ const VIEWS = [
   { name: 'plain-glass', project: 'desktop', query: 'variant=early-harvest&quality=3' },
 ]
 
-for (const view of VIEWS) {
-  test(`look, ${view.name} @look`, async ({ page }, testInfo) => {
+/** Saves one picture of the view, with `query` in place of the view's own URL options. */
+function savePicture(title: string, view: (typeof VIEWS)[number], query: string, path: string) {
+  test(`look, ${title} @look`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== view.project, `a ${view.project} picture`)
-    await openStage(page, view.query)
+    await openStage(page, query)
     // The pictures are of the real bottle: the stand-in would take its place if the model failed to load.
     expect(await page.evaluate(() => window.__stage!.stats().source)).toBe('model')
-    await page.screenshot({ path: `test-results/look/${view.name}.png` })
+    await page.screenshot({ path })
   })
 }
+
+for (const view of VIEWS) savePicture(view.name, view, view.query, `test-results/look/${view.name}.png`)
+
+// Four of the views again under each tone mapper, for the owner to compare. AgX has its own exposure
+// (createStage.ts), matched so that both show the same paper white. Saved as
+// test-results/look/tone/<tone>-<view>.png.
+const TONE_VIEWS = VIEWS.filter((v) => ['front-early', 'front-late', 'closer', 'front-early-phone'].includes(v.name))
+for (const tone of ['neutral', 'agx'])
+  for (const view of TONE_VIEWS)
+    savePicture(
+      `${view.name} under ${tone}`,
+      view,
+      `${view.query}&tone=${tone}`,
+      `test-results/look/tone/${tone}-${view.name}.png`,
+    )

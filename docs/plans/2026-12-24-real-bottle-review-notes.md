@@ -377,7 +377,7 @@ The changes to the studio, the materials and the exposure, in the order they wer
 | 18 | Rim panel width | 0.8 m | 0.55 m | So that the right got no more light than the left |
 | 19 | Fill panel | ×2.3 | ×3 | Keeps the paper bright without the big box, and keeps the warm key from turning it pink |
 | 20 | High soft box | 1.2 × 1.2 m, ×12 | 0.55 × 0.55 m, ×8, same place | It gave the front of the bottle more light than the key did |
-| 21 | Direct rim light (`rim-light`) | 2 | 1 | At 2 the right got more light than the left. `lighting.md` still says 2 |
+| 21 | Direct rim light (`rim-light`) | 2 | 1 | At 2 the right got more light than the left. `lighting.md` said 2 until Task 10 updated it |
 | 22 | Warm key panel | ×10, lit to both ends | ×12, its lower end fading in over 1.1 m | A face turned by 30° mirrored the forward end as a gold sheet |
 | 23 | High soft box | 0.55 × 0.55 m, ×8, at [1.65, 1.2, 1.96] (25° up) | 0.4 × 0.4 m, ×18, at [1.91, 0.61, 1.85] (46° right, 13° up) | The foil no longer changed in `turned` (rubric criterion 5). Lower and brighter, the shoulder has a crisp highlight again and the wordmark changes a little, and the front still gets less light from it than from the key |
 | 24 | Rim panel width | 0.55 m | 0.8 m, as after row 1 | Narrow, it had made the thin line down the right edge faint again. The stronger key of row 22 holds the balance without it |
@@ -401,3 +401,67 @@ The key's share of the label is still lower than at the start: with more of it o
 **The leftovers of plan 1A.** The pale band on a side face near 160° and 340° is gone (row 1). The faint front rim, the thin line down the right edge of the front view: its brightest pixel, averaged down the body, was 131 of 255 at the start, 147 after row 1 and is 146 now. The rim panel draws it; the direct rim light adds almost nothing to it.
 
 **Still not right.** Under AgX the oil turns a pale sage and the paper grey (it did at the start too), so the look is at its best under Neutral. Between about 20° and 30° either way, a flat face catches the lit side of the fill or the rim and pales for that part of the turn, as real glass does. Turned so that the label faces left, toward the key, by 30° to 50°, the paper warms to peach (`#F6D7BD` at 40°) and the foil turns pale; the first pass did the same, on slightly darker paper. The idle sway is 20° around wherever the visitor left the bottle: from the starting angle it stops short of these angles, but after a drag of about 10° or more either way it can pass through them. The label's edge has a soft light fringe about a pixel wide, because the glass shows a slightly blurred copy of what is behind it, and its roughness cannot sharpen that (three.js does not go below 0.045). The foil changes less between `front-early` and `turned` than after the first pass: the wordmark gains about 7 or 8 levels of 255 on the paper (14 or 15 then), because the box that lit it now has to stay small. The warm key gives the cap's left side a copper orange. Anisotropy on the cap was tried and not used: it flattened the brass, or lit the cap's underside, whose ends share the side's texture space.
+
+## The tone mapper and the glass tint (Task 10)
+
+Measured and pictured on 2026-12-26, for the two choices of gate G4. The tint pictures were taken under both tone mappers, so that the owner could make both choices in one sitting (the plan took them only under the chosen one). `npx playwright test e2e/look.spec.ts --grep @look` saves the tone pairs again, in `test-results/look/tone/`.
+
+### The same paper white
+
+- **Patch:** plain paper on the label in `front-early` (1440 × 900), 54 × 22 pixels from (915, 476), between the thin rule under the wordmark and the name.
+- **Method:** render one frame, read the pixels with `gl.readPixels` as `blownFraction` does, and average them: sRGB luma (0.2126 R + 0.7152 G + 0.0722 B) and linear luminance. The AgX exposure was tried in the page, then set in the source and measured again on a fresh load.
+- **Change:** `EXPOSURE.agx` 1.8 to 3.8. Neutral stays at 1.3.
+
+| | Paper | Luma (0 to 255) | Linear luminance |
+| --- | --- | --- | --- |
+| Neutral 1.3 | `#F3E7D9` | 232.58 | 0.8124 |
+| AgX 1.8, before | `#D8D4D0` | 212.73 (-8.5%) | 0.6636 (-18.3%) |
+| AgX 3.8 | `#EBE8E5` | 232.58 (0.00%) | 0.8116 (-0.11%) |
+
+### The brand colours
+
+In brackets, the difference from the brand or catalog value on the CIEDE2000 scale: 0 is the same, about 1 is just visible, above 10 is plainly another colour.
+
+| Patch | Value | Neutral | AgX |
+| --- | --- | --- | --- |
+| Plain paper, `closer` | Parchment `#F4EEE2` | `#F3E7D9` (2.7) | `#EBE8E5` (4.3) |
+| Olive band, `closer` | Olive `#5B6B2F` | `#5E6D23` (2.8) | `#A9AF81` (25.8) |
+| Oil at the shoulder, `front-early` | `#8FA02A` | `#90A332` (1.1) | `#C9CD9B` (18.0) |
+| Oil at the shoulder, `front-late` | `#C9A227` | `#C8A530` (1.2) | `#DFCFA2` (17.2) |
+
+The patches: paper 144 × 61 pixels from (870, 246) and band 178 × 7 pixels from (853, 562) in `closer`; oil 40 × 25 pixels from (922, 345) in the front views. (Task 9 read the oil at another spot.)
+
+### Reading the label
+
+Contrast of each line against the plain paper in `closer`, from the darkest 2% of the pixels around the line. The two small lines are printed in Stone, a light grey, so they are faint under either.
+
+| Line | Neutral | AgX |
+| --- | --- | --- |
+| "Koroneiki" | 13.6 : 1 | 4.2 : 1 |
+| "CRETE, GREECE" | 2.0 : 1 | 1.26 : 1 |
+| "Cold-pressed in October" | 2.1 : 1 | 1.27 : 1 |
+
+### The three tints
+
+Light is `#3F5A2C` at 0.09 m, medium `#3F5A2C` at 0.03 m, dark `#2A3F1F` at 0.025 m. In brackets, the difference from the catalog's oil colour. The neck patch is glass above the oil (6 × 28 pixels from (945, 240)), the base patch is glass below it (74 × 8 pixels from (905, 723)).
+
+| Tone mapper | Tint | Early Harvest oil | Late Harvest oil | Early against late | Neck | Base |
+| --- | --- | --- | --- | --- | --- | --- |
+| Neutral | Light | `#9EAE3A` (4.4) | `#DBB037` (4.3) | 16.4 | `#495A0F` | `#3C4911` |
+| Neutral | Medium | `#90A332` (1.1) | `#C8A530` (1.2) | 15.4 | `#42540A` | `#36440D` |
+| Neutral | Dark | `#86992E` (2.7) | `#BB9B2C` (3.2) | 14.9 | `#3D4F07` | `#32400B` |
+| AgX | Light | `#D0D2A2` (19.3) | `#E5D4A9` (18.3) | 7.4 | `#949D67` | `#878F64` |
+| AgX | Medium | `#C9CD9B` (18.0) | `#DFCFA2` (17.2) | 7.5 | `#8B965D` | `#7F885C` |
+| AgX | Dark | `#C4C996` (17.0) | `#DBCA9C` (16.4) | 7.5 | `#849057` | `#798357` |
+
+### What the pictures showed
+
+- **Neutral** kept the brand's colours and the print.
+- **AgX**, with the same paper white, faded the bottle: a pale, milky oil, a grey-white label whose small print nearly disappeared, a pale champagne cap, and two harvests that looked much more alike. At its old 1.8 it was already pale, with grey paper. The AgX in three.js has no contrast "look" (that step is left out of its shader), and adding one needs custom shader code, which this project does not use.
+- **The dark background** was the same under both, pixel for pixel: it is drawn without tone mapping.
+- **The tints, under Neutral:** light made the oil brighter and more yellow than the catalog, dark made it deeper and duller, and medium showed the catalog's colours. The two harvests stayed clearly different at all three. Under AgX the three could hardly be told apart.
+- **Phones** draw the plain glass `#4F6E3E`, which the tint values do not change. Its oil under Neutral is `#8A9F2D` and `#B9A12B`, close to the medium and dark tints.
+
+### Gate G4
+
+On 2026-12-26 the owner chose **Neutral and the medium tint**. No code changed for the choice: both were already in place. `?tone=agx` still shows AgX for comparison, at its exposure of 3.8. See [decisions.md](../decisions.md).

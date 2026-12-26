@@ -964,7 +964,10 @@ test('the stand-in can be asked for', async ({ page }) => {
 
 test('a variant change on the real bottle swaps the label texture', async ({ page }) => {
   await openStage(page, '')
-  const name = () => page.evaluate(() => (window.scene!.getObjectByName('label') as any).material.map.name as string)
+  // The label is plain, with no texture, until the new variant's textures have arrived. An empty name is
+  // polled again; a throw would end the poll at once.
+  const name = () =>
+    page.evaluate(() => ((window.scene!.getObjectByName('label') as any).material.map?.name ?? '') as string)
   expect(await name()).toContain('early-harvest')
   await page.getByRole('radio', { name: 'Late Harvest' }).click()
   await expect.poll(name).toContain('late-harvest')
