@@ -1001,3 +1001,135 @@ Rows 9, 11 and 12 go past the plan's Global Constraints: row 9 is a shader patch
 - The plain glass's left wall is still warmer than its right: the warm key from the upper left.
 - From the front the oil still reads smooth; the far corners are faint.
 - AgX (not used) is washed out, as it was before.
+
+## Look review, round 3
+
+The third and last round that the plan allows. A fresh critic (the agent `look-critic`) scored the ten pictures of commit `0fdce13` on 2026-12-27. It saw only the pictures, the rubric, the brand bible and the catalog entry. Its report follows whole, with its headings one level lower.
+
+I built no part of what is shown. I read only the look rubric, the brand bible and the olive oil's catalog entry, and I changed no project file.
+
+**Limits of this review**
+
+- For criteria 1, 7, 8, 9 and 10 the rubric points to `lighting.md`, the Phase 1B plan, `decisions.md` and the research page. I was told not to read those, so I scored these criteria on the rubric's own words, the brand bible and the catalog.
+- The rubric gives no method for colour distance. I used CIEDE2000 (written "distance" below) on the average colour of a flat area. As a guide, about 2 is just visible and under 5 is close. "L" is lightness from 0 to 100, and "hue" is in degrees.
+- Still pictures cannot show flicker over time.
+
+### 1. Verdict
+
+**NOT PASSED. Average 7.6.**
+
+| Part of the pass rule | Result |
+| --- | --- |
+| No blocker | Met |
+| Every criterion at 7 or more | Met |
+| Average at 8 or more | Missed: 76 points of the 80 needed |
+
+### 2. Scores
+
+| # | Criterion | Score | Pictures it rests on |
+| --- | --- | --- | --- |
+| 1 | Glass reads as glass | 7 | `front-early`, `turned`, `closer`, `plain-glass` |
+| 2 | Oil reads as a liquid inside | 8 | `front-early`, `front-late`, `turned`, `back` |
+| 3 | Label paper | 8 | `closer`, `turned`, `front-early` |
+| 4 | Label print | 8 | `closer`, `front-early`, `front-late` |
+| 5 | Foil | 7 | `front-early` against `turned`, `closer` |
+| 6 | Cap | 7 | `front-early`, enlarged ten times |
+| 7 | Light and framing | 8 | `front-early`, `front-early-phone`, `closer` |
+| 8 | Shape | 8 | `front-early`, `turned`, `closer` |
+| 9 | Phone | 8 | `front-early-phone`, `closer-phone`, `plain-glass` |
+| 10 | Photograph test | 7 | `front-early` |
+| | **Average** | **7.6** | |
+
+### 3. Blockers
+
+**Label, cap or background colour in neither the brand bible nor the catalog: not present.**
+
+| Part | Measured | Target | Distance |
+| --- | --- | --- | --- |
+| Paper, `front-early` | `#ECE1D2` to `#EFE4D5` | Parchment `#F4EEE2` | 3.0 to 3.5 |
+| Paper, `turned` | `#E3DCD0` to `#E8E2D6` | Parchment `#F4EEE2` | 2.7 to 3.8 |
+| Band, Early Harvest | `#556320` | Olive `#5B6B2F` | 3.3 |
+| Band, Late Harvest | `#AD854B` | Aged Brass `#B08D57` | 2.7 |
+| Cap, whole | `#AB9060` | Aged Brass `#B08D57` | 2.8 |
+| Background | `#1E1E1C` to `#55632D` | A straight blend of Charcoal and Olive | 1.1 at most |
+
+**Saffron in the 3D scene: not present, but a close call.**
+
+- The left edge of the brass cap (`front-early`, x 911 to 930, y 174 to 221) shines orange.
+- The closest pixel is `#DB9540`, 4.1 from Saffron `#E08A1E`. No pixel is nearer than 4.
+- Of 2,976 cap pixels, 27 are within 5 of Saffron and 214 (7%) are within 8.
+- The hue is almost Saffron's (70 to 73 against 68.5), but the colour is weaker (strength 45 to 58 against 70).
+- The left third averages `#C89756`, which is nearer to Aged Brass (5.7) than to Saffron (8.8).
+- It falls on the safe side because it is a warm light reflected in brass, not a Saffron surface. The rubric writes its exemption for light colours under the first blocker, not this one, so the owner may want to confirm that reading.
+- Nothing else in the scene comes near: the closest pixel in `closer` is 12.4 away. The orange "Add to cart" button belongs to the page, not the scene.
+
+**Text that cannot be read in `closer`: not present.** All eight lines read. The faintest are "CRETE, GREECE" and "Cold-pressed in October", at about 2.3:1 contrast.
+
+**A maker's credit: not present.** The only name shown is the brand's.
+
+**A part missing, or see-through where it should be solid: not present.** Cap and label are solid and complete in every view that shows them.
+
+### 4. Evidence for each criterion
+
+**1. Glass reads as glass: 7.** Highlights run from the neck over both shoulders and down both vertical edges, the walls darken at the outline, and no face is a white or grey sheet. The base is see-through and in the glass's own tint: in `front-late` the golden light on the floor shows through its right end. But in `front-early` the base reads as a flat, nearly black band (L 18 to 25, y 712 to 728), and the main glass looks satin rather than clear, with the fill line blurred over 3.4 rows against 0.9 in `plain-glass`. In `turned`, the flat part of the left face has no reflection at all. Best change: make the main glass as clear as `plain-glass`, so that edges behind it are crisp.
+
+**2. Oil reads as a liquid inside: 8.** The colours are nearly exact above the label: `#8AA024` is 1.1 from the catalog's `#8FA02A`, and `#C3A222` is 1.8 from `#C9A227`. The two oils are clearly different (15.3 apart), the fill line is level at y 300 to 301, and the oil sits inside visible glass walls with an empty neck above it. What is missing is depth. In `front-early` the strip beside the label stays at L 50.8 at every row I sampled from 365 to 645, and in `turned` the left face stays at L 57.2 from 350 to 650, so the oil looks like an evenly lit block. Best change: let the oil get darker or lighter over its height and towards its edges.
+
+**3. Label paper: 8.** The paper is Parchment within 3.0 to 3.5, matt with no hot spot, and shows fine grain in `closer` and `turned`. It sits flat on the glass, with a thin lit edge at the top left and a soft shadow of 3 to 6 pixels at the right and bottom, so it does not float. The grain almost disappears in the upper left of `closer`, and in `front-early` the light changes by only 3 L across the whole label, which makes it look a little pasted on. In `turned`, the label's top and bottom edges show small stair-steps. Best change: a stronger fall of light across the paper.
+
+**4. Label print: 8.** The fonts are right, the text is sharp in `closer`, nothing is clipped, and both bands have the right colour (3.3 and 2.7 from their targets). "Koroneiki" and "500 ml" are strong at about 14:1. The two grey lines are weak at about 2.3:1, against the brand bible's 4.5:1 for body text on screens; its own Stone on Parchment can reach only 3.2:1. Best change: print those two lines darker or slightly heavier.
+
+**5. Foil: 7.** The foil does change while the paper holds. From `front-early` to `turned` the wordmark goes from L 65 to 76 and the number from L 68 to 74, and the frame also gets clearly lighter, while the paper moves by only 2.1 to 2.4. In `closer` the right frame line runs from L 37 to 53, which is a real metal sheen. But no part of the foil glints: its brightest part is L 60 against paper at about 91, so from the front it reads as brown-gold ink. In `turned` the wordmark is so pale (1.5:1) that the brand name nearly vanishes. Best change: one bright glint that crosses the foil as the bottle turns.
+
+**6. Cap: 7.** It is clearly metal, never yellow paint, and the grooves read at normal size (L 44 to 85 from groove to groove). The whole cap averages 2.8 from Aged Brass. But it splits into three colours: orange on the left (`#C89756`), khaki in the middle (`#9E8C61`) and off-white at the right edge. The change from orange to khaki takes only about 12 pixels, so the left side looks like copper or a coloured lamp. No brushed lines can be seen. Best change: make the warm reflection more golden and blend it further round the cap.
+
+**7. Light and framing: 8.** The framing is right: 559 of 900 rows (62.1%) on desktop and 396 of 471 (84.1%) on the phone. The warm key shows on the left of the cap and the left shoulder (hue 94 to 99), a thin cool rim runs down the right edge (hue about 138 in `closer`), and the contact shadow is soft and dark under the base. Lower down the direction is lost: in `closer`, from y 500 to 800, the left and right edge highlights have the same lightness (L 61 to 63) and the same hue. The floor is suggested only by a shadow that ends about 95 pixels to the right of the bottle. Best change: keep the left side warmer and brighter than the right all the way down.
+
+**8. Shape: 8.** The body is 4.78 times as tall as it is wide, against 4.74 in the catalog, and the label measures 44.6 x 119.5 mm against 44 x 119 in the brand bible. The shoulders are smooth and rounded, I found no facets in `closer` or along the outlines, and there is no speckle where the label meets the glass. The neck meets the shoulder in a rather hard crease, and the base corners are tight. Best change: a softer curve where the neck joins the shoulder.
+
+**9. Phone: 8.** All three pictures still read as a glass bottle of oil. The plainer glass is even crisper at the fill line and clearer in the neck and base. In `closer-phone` the two grey lines are very faint (about 1.6:1), and the round sound button covers part of the bottle's right edge (x 259 to 267). Best change: darker small print, which would help here most of all.
+
+**10. Photograph test: 7.** At a quick glance `front-early` could be a studio product shot: the label, proportions, soft shadow and calm background all help. A second look shows a computer image, because of the even oil, the orange patch on the cap, the satin glass and the drawn-looking edge lines. Best change: give the oil depth, since it fills most of the bottle.
+
+### 5. What most keeps it from looking like a product photograph
+
+1. **The oil is flat.** `front-early`, the strip left of the label: L 50.8 from y 365 to 645. `turned`, the whole left face: L 57.2 from y 350 to 650. It looks like a lit green block.
+2. **The orange patch on the cap.** `front-early`, x 911 to 930, y 174 to 221. It changes suddenly to khaki and is as close as 4.1 to Saffron.
+3. **The main glass looks satin, not clear.** `front-early`: the fill line (y 298 to 302) is blurred, and the pale band across the shoulders (y 310 to 330) is soft and milky.
+4. **The edge lines look drawn.** `closer`, x 799 and x 1084, y 500 to 800: straight, even and equal on both sides. `front-early`, y 729: a thin pale line runs under the whole base like an outline.
+5. **The bottom of the picture is weak.** `front-early`, y 712 to 750: the thick base is a dark, flat band with no bright bends of light, and a small ring-shaped shadow is the only sign of a floor.
+
+### 6. What is good and must not be lost
+
+- The framing on both screen sizes.
+- The oil colours, and the clear difference between the two harvests.
+- The label in `closer`: sharp type, paper grain, lit edge and soft shadow.
+- The foil changing while the paper stays the same.
+- The cap's grooves and its overall match to Aged Brass.
+- The coloured light on the floor, green for Early Harvest and golden for Late Harvest.
+- The background as an exact blend of Charcoal and Olive.
+- The crisp fill line and clear base of `plain-glass`.
+
+### What would reach a pass
+
+Four more points are needed. The nearest are criteria 1, 5, 6 and 10, each one step from 8.
+
+### The three rounds side by side
+
+| # | Criterion | Round 1 | Round 2 | Round 3 |
+| --- | --- | --- | --- | --- |
+| 1 | Glass reads as glass | 7 | 7 | 7 |
+| 2 | Oil reads as a liquid inside | 6 | 7 | 8 |
+| 3 | Label paper | 7 | 8 | 8 |
+| 4 | Label print | 8 | 9 | 8 |
+| 5 | Foil | 5 | 7 | 7 |
+| 6 | Cap | 7 | 7 | 7 |
+| 7 | Light and framing | 7 | 8 | 8 |
+| 8 | Shape | 8 | 8 | 8 |
+| 9 | Phone | 6 | 8 | 8 |
+| 10 | Photograph test | 5 | 6 | 7 |
+| | Average | 6.6 | 7.5 | 7.6 |
+
+No round had a blocker. In round 3 every criterion is at 7 or more for the first time; only the average is short, by four points of eighty. Each round had a different critic, so a difference of one point in one criterion between rounds can be the critic and not the picture.
+
+After three rounds without a pass the plan says: stop, and the owner decides whether to go on, to accept, or to change the rubric. An agent does not lower the bar.
