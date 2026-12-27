@@ -54,6 +54,9 @@ export type ProductBottle = {
 /** The longest the bottle waits for its first label textures and paper grain before it appears without them. */
 const TEXTURE_WAIT_MS = 10_000
 
+/** The longest the bottle waits for its model before the stand-in takes its place: a stalled download never fails. */
+const MODEL_WAIT_MS = 15_000
+
 const PLAIN: LabelSet = { color: null, orm: null }
 
 /** Resolves when `work` has settled, or after `ms` milliseconds, whichever comes first. */
@@ -119,6 +122,10 @@ export function createProductBottle(
   // The first label's load, until the visitor makes a choice. Showing the bottle is not a choice, so it
   // does not ask again for a label that has failed.
   let firstLabel: Promise<LabelSet> | undefined
+  // Ends the waits of `build` when the bottle is disposed, so that no timer is left running.
+  let endWaits!: () => void
+  const waitsEnded = new Promise<void>((resolve) => (endWaits = resolve))
+  const waitFor = (work: Promise<unknown>, ms: number) => atMost(Promise.race([work, waitsEnded]), ms)
 
   /** Loads one texture of the real bottle. It never rejects: a failed load counts as no texture. */
   function loadOwn(url: string | undefined, name: string): Promise<THREE.Texture | null> {
@@ -159,7 +166,8 @@ export function createProductBottle(
         loadOwn(urls.orm, `label-orm:${labelFile}`),
       ]).then(([color, orm]) => {
         // Without the colour the label is plain: the foil alone would be metal shapes on blank paper.
-        // The set is not kept, so the next choice of this variant tries again.
+        // The set is not kept, so the next choice of this variant asks for a failed label file again. A
+        // failed decoder is not tried again until the page is loaded again: the loader keeps its failure.
         if (!color) {
           labelSets.delete(labelFile)
           return PLAIN
@@ -241,6 +249,29 @@ export function createProductBottle(
     source = 'standin'
   }
 
+  /**
+   * The model. It rejects when the load fails, and when nothing has come after MODEL_WAIT_MS; a model that
+   * comes after that is freed and never shown.
+   */
+  async function loadModelInTime(url: string): Promise<THREE.Group> {
+    let model: THREE.Group | null = null
+    let failure: unknown = new Error(`The model did not arrive within ${MODEL_WAIT_MS / 1000} seconds`)
+    let waiting = true
+    const load = deps.loadModel(url).then(
+      (arrived) => {
+        if (waiting) model = arrived
+        else disposeMeshes(arrived)
+      },
+      (error: unknown) => {
+        failure = error
+      },
+    )
+    await waitFor(load, MODEL_WAIT_MS)
+    waiting = false
+    if (!model) throw failure
+    return model
+  }
+
   // Everything is asked for here, before the first `await`, so the loads run side by side.
   async function build(): Promise<BottleSource> {
     const url = deps.forceStandin ? undefined : modelUrl(product.shape)
@@ -255,9 +286,9 @@ export function createProductBottle(
         if (texture && parts && !disposed) paintLabel()
       })
       // The wait is counted from here, where the textures are asked for.
-      const textureWait = atMost(Promise.all([first, grain]), TEXTURE_WAIT_MS)
+      const textureWait = waitFor(Promise.all([first, grain]), TEXTURE_WAIT_MS)
       try {
-        model = await deps.loadModel(url)
+        model = await loadModelInTime(url)
         await textureWait
       } catch (error) {
         failure = error
@@ -326,6 +357,7 @@ export function createProductBottle(
     dispose() {
       if (disposed) return
       disposed = true
+      endWaits()
       if (standin) disposeBottle(standin)
       else disposeMeshes(group)
       for (const texture of textures) texture.dispose()

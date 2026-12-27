@@ -574,6 +574,122 @@ describe('the bottle on the stage', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(mat(b, 'label').normalMap!.name).toBe('paper-normal')
   })
+  /** A model load that the test settles when it chooses. */
+  const heldModel = () => {
+    let arrive!: (model: THREE.Group) => void
+    let fail!: (error: Error) => void
+    const load = new Promise<THREE.Group>((resolve, reject) => ([arrive, fail] = [resolve, reject]))
+    return { loadModel: () => load, arrive, fail }
+  }
+  const names = (b: ProductBottle) => b.group.children.map((c) => c.name)
+  const freeing = (model: THREE.Group) =>
+    (model.children as THREE.Mesh[]).flatMap((m) => [
+      vi.spyOn(m.geometry, 'dispose'),
+      vi.spyOn(m.material as THREE.Material, 'dispose'),
+    ])
+  it('shows the stand-in when the model has not come after fifteen seconds, and not before', async () => {
+    vi.useFakeTimers()
+    const warn = vi.spyOn(console, 'warn')
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: heldModel().loadModel }))
+    let shown: string | undefined
+    void b.ready.then((source) => (shown = source))
+    await vi.advanceTimersByTimeAsync(14_999)
+    expect([shown, b.source(), names(b)]).toEqual([undefined, 'loading', []])
+    await vi.advanceTimersByTimeAsync(1)
+    expect([shown, b.source(), names(b)]).toEqual(['standin', 'standin', ['standin']])
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+  it('frees a model that comes after the limit, and does not show it', async () => {
+    vi.useFakeTimers()
+    const held = heldModel()
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: held.loadModel }))
+    await vi.advanceTimersByTimeAsync(15_000)
+    const standinLabel = mat(b, 'label')
+    const model = fakeModel()
+    const spies = freeing(model)
+    held.arrive(model)
+    await vi.advanceTimersByTimeAsync(0)
+    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
+    expect([b.source(), names(b), model.children.length]).toEqual(['standin', ['standin'], 4])
+    expect(mat(b, 'label')).toBe(standinLabel)
+  })
+  it('does nothing more when the model fails after the limit', async () => {
+    vi.useFakeTimers()
+    const warn = vi.spyOn(console, 'warn')
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    const held = heldModel()
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: held.loadModel }))
+    await vi.advanceTimersByTimeAsync(15_000)
+    const standin = b.group.children[0]
+    expect(standin?.name).toBe('standin')
+    held.fail(new Error('reset'))
+    // An unhandled rejection is reported only after a real turn of the event loop.
+    vi.useRealTimers()
+    await settle()
+    expect([b.source(), b.group.children.length]).toEqual(['standin', 1])
+    expect(b.group.children[0]).toBe(standin)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(unhandled).not.toHaveBeenCalled()
+    process.off('unhandledRejection', unhandled)
+  })
+  it('shows a model that comes before the limit, and the limit does nothing later', async () => {
+    vi.useFakeTimers()
+    const warn = vi.spyOn(console, 'warn')
+    const held = heldModel()
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: held.loadModel }))
+    await vi.advanceTimersByTimeAsync(14_999)
+    // The textures are in, so only the wait for the model is left.
+    expect(vi.getTimerCount()).toBe(1)
+    held.arrive(fakeModel())
+    await vi.advanceTimersByTimeAsync(0)
+    expect([b.source(), vi.getTimerCount()]).toEqual(['model', 0])
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect([b.source(), names(b)]).toEqual(['model', [...PART_NAMES]])
+    expect(warn).not.toHaveBeenCalled()
+  })
+  it('leaves no timer and does no late work when disposed before the limit', async () => {
+    vi.useFakeTimers()
+    const warn = vi.spyOn(console, 'warn')
+    const held = heldModel()
+    const b = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ loadModel: held.loadModel, loadKtx2: heldLoads().loadKtx2 }),
+    )
+    let shown: string | undefined
+    void b.ready.then((source) => (shown = source))
+    await vi.advanceTimersByTimeAsync(1_000)
+    // The wait for the model and the wait for the textures.
+    expect(vi.getTimerCount()).toBe(2)
+    b.dispose()
+    await vi.advanceTimersByTimeAsync(0)
+    expect([vi.getTimerCount(), shown, names(b)]).toEqual([0, 'loading', []])
+    const model = fakeModel()
+    const spies = freeing(model)
+    held.arrive(model)
+    await vi.advanceTimersByTimeAsync(0)
+    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
+    expect(names(b)).toEqual([])
+    expect(warn).not.toHaveBeenCalled()
+  })
+  it('leaves no timer and does no late work when disposed after the limit', async () => {
+    vi.useFakeTimers()
+    const warn = vi.spyOn(console, 'warn')
+    const held = heldModel()
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: held.loadModel }))
+    await vi.advanceTimersByTimeAsync(15_000)
+    b.dispose()
+    expect([b.source(), vi.getTimerCount()]).toEqual(['standin', 0])
+    const model = fakeModel()
+    const spies = freeing(model)
+    held.arrive(model)
+    await vi.advanceTimersByTimeAsync(0)
+    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
+    expect(names(b)).toEqual(['standin'])
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
   it('frees the label picture of the stand-in when disposed', async () => {
     const picture = new THREE.Texture()
     const spy = vi.spyOn(picture, 'dispose')

@@ -12,7 +12,7 @@ import {
   frameCenterX,
   projectBounds,
 } from './framing'
-import { lightOnFace, luminance } from './lightBalance'
+import { lightOnFace, luminance } from '../test/lightBalance'
 import {
   buildLabelRig,
   buildStudioRig,

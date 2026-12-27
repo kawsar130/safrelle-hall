@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { createStudioLights, PANELS, type Panel, type Vec3 } from './studio'
+import { createStudioLights, PANELS, type Panel, type Vec3 } from '../stage/studio'
 
 // How many steps each way a panel is cut into for the estimate.
 const SAMPLES = 64

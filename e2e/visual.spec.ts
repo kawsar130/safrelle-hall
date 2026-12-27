@@ -42,7 +42,7 @@ for (const view of views) {
   })
 }
 
-// Not a comparison: saves both tone mappers for the owner to look at. The choice is made in plan 1B.
+// Not a comparison: saves both tone mappers side by side. The owner chose Neutral; `?tone=agx` still shows AgX.
 test('saves tone previews @visual', async ({ page }, testInfo) => {
   for (const tone of ['agx', 'neutral']) {
     await openStage(page, `tone=${tone}`)
