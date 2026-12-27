@@ -1365,3 +1365,9 @@ Task 12, on 2026-12-27, on commit `85d7cbf`. The built site was served on the Wi
 **Noted, not a fault of this plan:** in landscape the stage is small and the title sits under the bar with the buttons; inside Instagram the title first shows in a fallback font for a moment.
 
 **Gate G5.** The owner passed the phone check on 2026-12-27 on the Android phone alone, knowing that no iPhone was checked and that the sound was not heard in the check. The fix for the sharpness inside Instagram follows as its own pull request before the release, with a recheck on the phone inside Instagram.
+
+## The owner's final look
+
+**Gate G6.** On 2026-12-27 the owner saw the ten final views of the real bottle, the ten new baseline pictures of the real bottle, and the changed stand-in beside its old pictures, and approved all of them. The owner knew what was still open: the fourth critic's remaining points, the main glass that still blurs the fill line a little on desktop, no check on an iPhone, and the less sharp picture inside Instagram.
+
+After the approval the five target pictures were saved to `docs/targets/`, and all twenty baseline pictures in `e2e/baselines/` were made in one step. The ten pictures of the real bottle are byte for byte the ones the owner saw.
