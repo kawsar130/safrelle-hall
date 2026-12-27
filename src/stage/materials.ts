@@ -24,8 +24,9 @@ export function createGlassMaterial(quality: { transmission: boolean }): THREE.M
       })
     : new THREE.MeshPhysicalMaterial({
         // Its own light is added in full, so its colour is dark: the tint of the wall on the backdrop. A warm
-        // olive: through a greener one the late harvest's oil looked green.
-        color: '#282915',
+        // grey-olive: through a greener one the late harvest's oil looked green, through a yellower one both
+        // harvests strayed from the catalog on phones.
+        color: '#2b2b21',
         transparent: true,
         opacity: 0.3,
         // Real glass mirrors as strongly however clear it is, so the reflections are added at full strength
@@ -63,6 +64,11 @@ function drawAfterGlass(material: THREE.Material): void {
   material.blendDstAlpha = THREE.OneFactor
 }
 
+// The cap's base colour, paler than Aged Brass (#B08D57): under the warm key, Aged Brass itself mirrored
+// near Saffron on the cap's left. As drawn, the cap reads as Aged Brass.
+// An exception the owner allowed on 2026-12-27: a colour outside PALETTE.
+const CAP_BRASS = '#A69874'
+
 export function createBottleMaterials(quality: { transmission: boolean }, liquidHex: string): BottleMaterials {
   const liquid = new THREE.MeshPhysicalMaterial({
     color: liquidHex,
@@ -74,7 +80,7 @@ export function createBottleMaterials(quality: { transmission: boolean }, liquid
   const label = new THREE.MeshPhysicalMaterial({ color: PALETTE.parchment, roughness: 0.85 })
   label.name = 'label'
   drawAfterGlass(label)
-  const cap = new THREE.MeshPhysicalMaterial({ color: PALETTE.agedBrass, metalness: 1, roughness: 0.35 })
+  const cap = new THREE.MeshPhysicalMaterial({ color: CAP_BRASS, metalness: 1, roughness: 0.35 })
   cap.name = 'cap'
   return { glass: createGlassMaterial(quality), liquid, label, cap }
 }

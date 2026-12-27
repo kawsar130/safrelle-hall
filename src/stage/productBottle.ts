@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { labelTextureUrls, modelUrl, paperNormalUrl } from '../data/assets'
 import type { Product, Variant } from '../data/catalog'
 import type { AssetLoaders } from './assetLoaders'
+import { createGlassDepth, createGlassEdge } from './glassSkin'
 import { createBottleMaterials } from './materials'
 import { oilGlow, shadeOil } from './oilShade'
 import {
@@ -15,6 +16,8 @@ import {
 } from './oilBottle'
 import {
   applyLabelSet,
+  brushCap,
+  createLabelFall,
   createLabelShadow,
   PART_NAMES,
   takeParts,
@@ -30,6 +33,8 @@ export type BottleDeps = {
   loadKtx2(url: string): Promise<THREE.Texture>
   /** Loads the stand-in's label image. */
   loadTexture: LoadTexture
+  /** What the real label mirrors in place of the scene's studio. The caller frees it. */
+  labelEnvironment?: THREE.Texture
   forceStandin?: boolean
 }
 
@@ -63,13 +68,16 @@ function atMost(work: Promise<unknown>, ms: number): Promise<void> {
   })
 }
 
-/** Frees the geometry and material of every mesh under `object`. Textures are left alone. */
+/** Frees the geometry and material of every mesh under `object`, each geometry once. Textures are left alone. */
 function disposeMeshes(object: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>()
   object.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return
-    child.geometry.dispose()
+    // The glass's skin and depth pass share the glass's geometry.
+    geometries.add(child.geometry)
     ;(child.material as THREE.Material).dispose()
   })
+  for (const geometry of geometries) geometry.dispose()
 }
 
 /**
@@ -95,6 +103,8 @@ export function createProductBottle(
   let standin: THREE.Group | null = null
   // Whether the real bottle's oil has its depth painted on it.
   let oilShaded = false
+  // The plain glass's depth pass, on the real bottle.
+  let glassDepth: THREE.Mesh | null = null
 
   // Every texture of the real bottle is kept here until the bottle is disposed, so that a variant
   // change never frees one that is on the label and never loads one twice.
@@ -188,18 +198,33 @@ export function createProductBottle(
   function showModel(model: THREE.Group): void {
     const found = takeParts(model)
     const materials = createBottleMaterials(latestQuality, liquidColour(latestVariant))
+    materials.label.envMap = deps.labelEnvironment ?? null
+    textures.add(brushCap(materials.cap))
     for (const name of PART_NAMES) {
       ;(found[name].material as THREE.Material).dispose()
       found[name].material = materials[name]
     }
     // The parts are moved only when nothing can fail any more: until then a failure leaves them in the model,
     // which is freed whole, and the stand-in stands alone.
-    // The oil's depth is painted on the model's own texture coordinates; the stand-in's are others.
-    const shades = shadeOil(materials.liquid, found.liquid.geometry)
+    // The oil's depth is painted on the model's own texture coordinates; the stand-in's are others. From behind,
+    // it shows the label's shape.
+    const labelPoints = found.label.geometry.getAttribute('position') as THREE.BufferAttribute | undefined
+    const labelBox = labelPoints && new THREE.Box3().setFromBufferAttribute(labelPoints)
+    const shades = shadeOil(materials.liquid, found.liquid.geometry, labelBox)
     for (const texture of shades) textures.add(texture)
-    // The label's shadow falls on the glass, so it goes with the glass.
+    const fall = createLabelFall(found.label.geometry)
+    if (fall) {
+      materials.label.aoMap = fall
+      textures.add(fall)
+    }
+    // The label's shadow falls on the glass, so it goes with the glass, as do the glass's edge skin and depth.
     const labelShadow = createLabelShadow(found.label.geometry)
     if (labelShadow) found.glass.add(labelShadow)
+    const edge = createGlassEdge(found.glass.geometry)
+    textures.add((edge.material as THREE.MeshMatcapMaterial).matcap!)
+    glassDepth = createGlassDepth(found.glass.geometry)
+    glassDepth.visible = !latestQuality.transmission
+    found.glass.add(edge, glassDepth)
     for (const name of PART_NAMES) group.add(found[name])
     oilShaded = shades.length > 0
     parts = found
@@ -294,6 +319,7 @@ export function createProductBottle(
       // The real parts are direct children of the group, under the same names.
       else if (parts) {
         setBottleQuality(group, q)
+        glassDepth!.visible = !q.transmission
         glowOil()
       }
     },

@@ -28,6 +28,31 @@ describe('the depth of the oil', () => {
     expect(at(0, BOX.max.y - 0.0005, 0.026).glow).toBeGreaterThan(middle * 1.5)
     expect(at(0, BOX.max.y - 0.004, 0.026).glow).toBeCloseTo(middle, 5)
   })
+  it('shows the far corners faintly through the oil, with its light held in a band just outside them', () => {
+    // Across a face: 0 its middle, 1 its corner.
+    const face = (toCorner: number) => at(toCorner * 0.026, 0.1, 0.026).glow
+    expect(face(0.69)).toBeLessThan(face(0.6))
+    expect(face(0.69)).toBeLessThan(face(0.76))
+    expect(face(0.76) - face(0.84)).toBeLessThan((face(0.84) - face(0.92)) / 4)
+  })
+  it('keeps both bright lines soft, adding less than the oil gives off itself', () => {
+    const middle = at(0, 0.12, 0.026).glow
+    const fill = at(0, BOX.max.y - 0.0005, 0.026).glow - middle
+    const floor = at(0, BOX.min.y + 0.0015, 0.026).glow - at(0, BOX.min.y + 0.004, 0.026).glow
+    expect(fill).toBeLessThan(middle * 0.9)
+    expect(floor).toBeLessThan(middle * 0.45)
+  })
+  it('shows the back of the label through the oil as a soft darker shape, seen from behind', () => {
+    // The real label: 44 mm wide, from 29.7 to 148.5 mm up, on the front.
+    const label = new THREE.Box3(new THREE.Vector3(-0.022, 0.0297, 0.02915), new THREE.Vector3(0.022, 0.1485, 0.02915))
+    const seen = (x: number, y: number, z: number) => oilShadeAt(new THREE.Vector3(x, y, z), BOX, undefined, label).glow
+    const clear = seen(0, 0.09, 0.026)
+    expect(seen(0, 0.09, -0.026)).toBeLessThan(clear * 0.85)
+    expect(seen(0, 0.09, -0.026)).toBeGreaterThan(clear * 0.65)
+    // Beside, above and below the label the back is as the front.
+    expect(seen(0.0255, 0.09, -0.026)).toBeCloseTo(seen(0.0255, 0.09, 0.026), 5)
+    for (const y of [0.175, 0.02]) expect(seen(0, y, -0.026)).toBeCloseTo(seen(0, y, 0.026), 5)
+  })
   it('draws a fainter line where the oil meets the thick glass at the bottom', () => {
     const [atLine, above] = [at(0, BOX.min.y + 0.0015, 0.026).glow, at(0, BOX.min.y + 0.004, 0.026).glow]
     expect(atLine).toBeGreaterThan(above * 1.2)
@@ -56,6 +81,13 @@ describe('the shade on the liquid', () => {
     expect('#' + liquid.color.getHexString()).toBe('#8fa02a')
     // The glass is what mirrors the studio; the oil inside it reflects nothing against the glass.
     expect(liquid.specularIntensity).toBe(0)
+  })
+  it('lets go of its pixels once the GPU has them', () => {
+    for (const texture of shadeOil(new THREE.MeshPhysicalMaterial(), liquidGeometry())) {
+      expect(texture.image.data).not.toBeNull()
+      texture.onUpdate!(texture)
+      expect(texture.image.data).toBeNull()
+    }
   })
   it('paints the depth where the geometry says it is', () => {
     const [studio, glow] = shadeOil(new THREE.MeshPhysicalMaterial(), liquidGeometry())

@@ -947,3 +947,57 @@ How I used the scale: 10 is what the rubric describes; 9 has only a trifling mis
 - Contrast is the usual web ratio, taken from the darkest pixels of each line of print. Thin strokes therefore measure paler than their ink.
 - For the bottle's height I took the first and last rows that belong to the bottle, and counted partly covered rows as half. The phone's stage is 471 px tall.
 - When I looked up the phone rows in `docs/decisions.md`, two rows also mentioned an earlier look review and three of its scores. I set them aside; every score here comes from these pictures.
+
+### What was changed after round 2
+
+Made on 2026-12-26 and 27, each judged on screenshots of the real bottle, enlarged where it mattered. The lead's rulings R29 to R33 widened Task 9's limits for the cap, the light across the label, the oil's painted depth, the floor shadow and the foil; after the code review, R34 withdrew R33's target of a foil brighter than the paper, and R35 set terms for the label's own studio. The key light stays at about 3400 K, as the owner chose, and the main glass and its tint are unchanged. The model was not rebuilt.
+
+| # | What | From | To | Why (criterion) |
+| --- | --- | --- | --- | --- |
+| 1 | Floor shadow's shape (`studio.ts`, R32) | A soft oval centred under the bottle, its core equal all round | Its middle 18 mm to the right, 65% of the reach on the key's side, the core 45% as strong at the left foot | 7 and 10: the dark side lay on the key's side |
+| 2 | Floor shadow's drawing (`studio.ts`, R32) | With the see-through meshes, which the clear glass's own view of the scene leaves out | With the solid ones, with its own alpha blending, drawn first; the flight still fades it | 1: the floor did not show through the clear glass's base |
+| 3 | Light across the label (`label-fall` map, R30) | Even | Painted as ambient occlusion from the upper left to the lower right: 22% painted, about 11% drawn | 3 and 10: equally bright at nine places |
+| 4 | Oil's painted depth (`oilShade.ts`, R31) | Fill line 1.4 over 1.8 mm, floor line 0.7 | Fill line 0.85 over 3 mm, floor line 0.35; the far corners as faint lines with a light band outside them; from behind, the label's shape, 22% darker | 1, 2 and 10: a glowing block with two hard strips, and an outline of its own on phones |
+| 5 | Edge skin (new mesh `glass-edge`) | None | A matcap that darkens the glass where it turns away, more on the left than the right, on the curved parts only. It fades into the flat faces and the shoulder's dome and leaves the bottom of the heel, whose thick glass shows a bright rim. One draw call | 1 and 10: the left outline matched the backdrop, and the neck was flat |
+| 6 | Plain glass depth (new mesh `glass-depth`) | The far wall could be drawn over the near one | The nearest depth written first. One draw call, on phones and at low quality | 9: stray light pixels on the neck and the base |
+| 7 | Plain glass colour (`materials.ts`) | `#282915` | `#2b2b21` | 2 and 9: the catalog's colours on phones with the edge skin |
+| 8 | The label's own studio (`studio.ts`, R33 and R35) | The scene's | The label mirrors its own copy of the studio: the scene's panels, unchanged, and one small patch low in front (strength 3.5; the fill panel hides its top quarter). One more environment map, a 256 px cube of 4.0 MiB (three allocates no smaller), and no draw call | 5: the lower frame line in `closer` read dark brown, and a patch in the studio itself would show on the glass behind the label too |
+| 9 | The foil's surface (`realBottle.ts`, R33): a shader patch through `onBeforeCompile`, one chunk of three's own shader changed (program cache key `label-foil`); an exception the owner allowed on 2026-12-27 | The paper's grain on the foil too, at its built roughness of 0.30 | No grain where the finish is metal, and roughness 15% lower there only (0.255); the paper keeps 0.85 | 5: the speckle read as glitter. The lower roughness, on its own, makes the frame's lower line in `closer` a lighter brass and the foil change a little more when turned |
+| 10 | Paper grain | Strength 2.5 | Strength 3 | 3: the grain was almost invisible |
+| 11 | Cap colour (R29); an exception the owner allowed on 2026-12-27: a colour outside `PALETTE` | Aged Brass `#B08D57` | `#A69874` | 6: the left quarter was near Saffron |
+| 12 | Cap brushing (R29); an exception the owner allowed on 2026-12-27: not the fixed roughness 0.35 | Roughness 0.35 all over | Fine streaks of 0.25 to 0.55 on the 4 mm smooth bands above and below the grip, generated in the browser (the material's `roughness` is 0.55, which the map scales) | 6: no brushing could be seen |
+| 13 | Label shadow | 32% dark, 0.15 mm offset, 0.35 mm soft | 20%, 0.1 mm, 0.9 mm soft | 8: dark dashes under the label when turned |
+| 14 | Environment blur | 0.04 rad | 0.05 rad | 8: the highlight on the right shoulder broke into beads (at 0.07 the oil moved past 4 from the catalog) |
+
+Three existing tests changed with these rows: the floor light test reads the shadow's expected value from `floorShadowAt` (row 1), the label shadow test asks for a soft shadow instead of a dark hairline (row 13), and the grain strength in the label test is 3 (row 10). The other tests of this batch are new, four of them in the browser: the light across the label, the foil's frame line without speckle, the floor seen through the base, and the label's studio freed with the stage.
+
+Rows 9, 11 and 12 go past the plan's Global Constraints: row 9 is a shader patch (`onBeforeCompile`), and rows 11 and 12 change the brass's base colour and roughness, which the plan says stay. The owner allowed all three on 2026-12-27 (`docs/decisions.md`).
+
+**Measured** (before is the code at the start of this round)
+
+| Point | Before | After |
+| --- | --- | --- |
+| Base, L\* at five places across it (row 719) | 27 at all five | 18 to 24, the shadow and the glow showing through |
+| Left outline: the glass's L\* against the backdrop beside it (rows 350 to 650) | 42 to 49 against 35 to 41 | 25 to 28 against 33 to 40 |
+| Fill line's L\* over the oil just below it | 76 over 64 | 69 over 65 |
+| `back`: L\* through the label's place against above it | 62.2 against 62.6 | 55.7 against 62.4 |
+| Label paper | Nine places the same within 0.5% | About 11% darker at the lower right than at the upper left; brightest `#F2E7D8` (Parchment `#F4EEE2`) |
+| Lower frame line in `closer` (darkest pixel of each column) | `#4A350A` | `#9B7D4F` |
+| Top frame line, spread of its darkest pixels (standard deviation of L\*) | 8.0 | 2.4 |
+| Cap's left quarter, desktop (ΔE to Saffron, to Aged Brass) | `#C68339` (17.7, 20.1) | `#BE8E4D` (28.3, 8.7) |
+| The same, phone | `#D98F42` (14.8, 23.2) | `#D19C59` (26.3, 13.0) |
+| Pixels within 10 of Saffron | 57 to 132 in eight of the ten views | None in any view |
+| Floor beside the left foot against the backdrop, L\* | −15.5 | −3.3 |
+| Oil against the catalog, ΔE (desktop early, late; phone early, late) | 2.3, 2.7, 5.5, 5.2 | 3.0, 3.0, 3.7, 3.8 |
+| Draw calls (desktop, phone), of 20 | 10, 7 | 12, 9 |
+| Frame time at quality level 0 (desktop, phone) | 16.66 ms, 16.66 ms | 16.64 ms, 16.66 ms |
+
+**Still not right.**
+- The foil is not brighter than the paper at any turn (R34 withdrew that target). Its thin strokes are part paper on each pixel, and a patch strong enough to lift them above the paper made the wordmark vanish into it (at strength 60 the rule read L\* 91 against the paper's 94). Turned, the wordmark goes from L\* 69 to 77, a brown gold to a lighter one. A second patch for a glint added only 2 L\* more and was taken out again.
+- The cap's 72 grooves, fixed by the shape table, are under 3 px each in these one-pixel-per-point pictures, and under 2 px on the phone, so some read uneven. At two pixels per point, as real phones draw, they are even.
+- On desktop the neck is darker than the backdrop and reads as a dark tube: that is the tint the owner chose. The plain glass's neck reads as empty glass.
+- The desktop base is darker than before, because the floor's shadow now shows through it.
+- The shoulder's beads are a little smoother, not gone.
+- The plain glass's left wall is still warmer than its right: the warm key from the upper left.
+- From the front the oil still reads smooth; the far corners are faint.
+- AgX (not used) is washed out, as it was before.

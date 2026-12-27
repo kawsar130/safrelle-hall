@@ -277,6 +277,70 @@ describe('the bottle on the stage', () => {
     b.dispose()
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
   })
+  it('lays the edge skin on the real glass, and frees it and its matcap with the bottle', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: true }, deps())
+    await b.ready
+    const edge = b.group.getObjectByName('glass')!.getObjectByName('glass-edge') as THREE.Mesh
+    const material = edge.material as THREE.MeshMatcapMaterial
+    const spies = [vi.spyOn(material, 'dispose'), vi.spyOn(material.matcap!, 'dispose')]
+    b.dispose()
+    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1)
+  })
+  it('lets the light fall across the real label, and frees the map with the bottle', async () => {
+    const model = fakeModel()
+    ;(model.getObjectByName('label') as THREE.Mesh).geometry = new THREE.PlaneGeometry(0.044, 0.1188)
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ loadModel: async () => model }))
+    await b.ready
+    const map = mat(b, 'label').aoMap!
+    expect(map.name).toBe('label-fall')
+    const freed = vi.spyOn(map, 'dispose')
+    b.dispose()
+    expect(freed).toHaveBeenCalledTimes(1)
+  })
+  it('brushes the real cap, and frees its map with the bottle', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps())
+    await b.ready
+    const map = mat(b, 'cap').roughnessMap!
+    expect(map.name).toBe('cap-brush')
+    const freed = vi.spyOn(map, 'dispose')
+    b.dispose()
+    expect(freed).toHaveBeenCalledTimes(1)
+  })
+  it("gives the real label its own studio, and leaves the stand-in's in the scene's", async () => {
+    const labelEnvironment = tex('label-environment')
+    const real = createProductBottle(p, p.variants[0], { transmission: false }, deps({ labelEnvironment }))
+    await real.ready
+    expect(mat(real, 'label').envMap).toBe(labelEnvironment)
+    expect(mat(real, 'glass').envMap).toBeNull()
+    const standin = createProductBottle(
+      p,
+      p.variants[0],
+      { transmission: false },
+      deps({ labelEnvironment, forceStandin: true }),
+    )
+    await standin.ready
+    expect(mat(standin, 'label').envMap).toBeNull()
+  })
+  it('frees the geometry the glass shares with its depth pass once', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps())
+    await b.ready
+    const glass = b.group.getObjectByName('glass') as THREE.Mesh
+    const depth = glass.getObjectByName('glass-depth') as THREE.Mesh
+    expect(depth.geometry).toBe(glass.geometry)
+    const freed = vi.spyOn(glass.geometry, 'dispose')
+    b.dispose()
+    expect(freed).toHaveBeenCalledTimes(1)
+  })
+  it('lays down the depth of the glass first only while the glass is plain', async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps())
+    await b.ready
+    const depth = () => b.group.getObjectByName('glass')!.getObjectByName('glass-depth')!
+    expect(depth().visible).toBe(true)
+    b.setQuality({ transmission: true })
+    expect(depth().visible).toBe(false)
+    b.setQuality({ transmission: false })
+    expect(depth().visible).toBe(true)
+  })
   it('shows the stand-in alone, and frees the model, when its parts cannot be finished', async () => {
     const model = fakeModel()
     const meshes = PART_NAMES.map((n) => model.getObjectByName(n) as THREE.Mesh)

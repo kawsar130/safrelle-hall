@@ -17,6 +17,7 @@ import { createProductBottle, type BottleSource } from './productBottle'
 import {
   createBackgroundGradient,
   createContactShadow,
+  createLabelEnvironment,
   createStudioEnvironment,
   createStudioLights,
   lightFloor,
@@ -114,6 +115,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
   scene.name = 'inspection'
   const environment = createStudioEnvironment(renderer)
   scene.environment = environment
+  const labelEnvironment = createLabelEnvironment(renderer)
   const backgroundColours = stageBackground(product.category)
   let background: THREE.Texture | null = null
   const lights = createStudioLights()
@@ -146,6 +148,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
         return texture
       }),
     loadTexture,
+    labelEnvironment,
     forceStandin: test.model === 'standin',
   })
   let bottleSettled = false
@@ -481,6 +484,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions): Stag
       bottle.dispose()
       loaders.dispose()
       environment.dispose()
+      labelEnvironment.dispose()
       background?.dispose()
       const shadowMaterial = shadow.material as THREE.MeshBasicMaterial
       shadowMaterial.map?.dispose()

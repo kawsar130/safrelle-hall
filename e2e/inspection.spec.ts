@@ -238,6 +238,9 @@ test('no face of the bottle is blown out to white', async ({ page }, testInfo) =
   }
 })
 
+/** Fails on the stand-in: these tests are about the real bottle. */
+const onStage = async (page: Page) => expect(await page.evaluate(() => window.__stage!.stats().source)).toBe('model')
+
 // The plain glass adds its reflections on top of what is behind it, so it can clip where the clear glass does
 // not. Phones draw it, and a desktop does at its lower quality levels.
 test('no face of the bottle is blown out to white through the plain glass', async ({ page }, testInfo) => {
@@ -245,6 +248,7 @@ test('no face of the bottle is blown out to white through the plain glass', asyn
   for (const variant of ['early-harvest', 'late-harvest']) {
     for (const yaw of [0, 70, 110, 160, 250, 340]) {
       await openStage(page, `variant=${variant}&yaw=${yaw}${quality}`)
+      await onStage(page)
       const transmission = await page.evaluate(
         () => (window.scene!.getObjectByName('glass') as any).material.transmission as number,
       )
@@ -260,6 +264,7 @@ test('no face of the bottle is blown out to white through the plain glass', asyn
 
 test("the oil's light on the floor follows the variant", async ({ page }) => {
   await openStage(page, 'variant=late-harvest')
+  await onStage(page)
   const colours = () =>
     page.evaluate(() => {
       const colourOf = (name: string) => (window.scene!.getObjectByName(name) as any).material.color.toArray()
@@ -278,6 +283,118 @@ test("the oil's light on the floor follows the variant", async ({ page }) => {
   await lit()
 })
 
+// The key is upper left, so the light falls a little across the paper, as in a product photograph.
+test('the light falls across the label from its upper left to its lower right', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await openStage(page, 'zoom=1')
+  await onStage(page)
+  // Bare paper just inside two opposite corners of the 44 by 118.8 mm label, outside its frame.
+  const fall = await page.evaluate(() => {
+    const renderer = window.__renderer__!
+    const camera = window.__THREE_CAMERA__!
+    renderer.render(window.scene!, camera)
+    const gl = renderer.getContext()
+    const { width, height } = renderer.domElement
+    const luminance = (x: number, y: number) => {
+      const point = camera.position.clone().set(x, y, 0.02915).project(camera)
+      const pixel = new Uint8Array(4)
+      const [px, py] = [((point.x + 1) / 2) * width, ((point.y + 1) / 2) * height]
+      gl.readPixels(Math.floor(px), Math.floor(py), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      const [r, g, b] = [...pixel].map((v) => (v / 255 <= 0.04045 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    return 1 - luminance(0.0208, 0.0309) / luminance(-0.0208, 0.1473)
+  })
+  test.info().annotations.push({ type: 'fall', description: `${(fall * 100).toFixed(1)}%` })
+  expect(fall).toBeGreaterThan(0.1)
+  expect(fall).toBeLessThan(0.15)
+})
+
+test('the foil reads as a smooth stamp, not as glitter', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await openStage(page, 'zoom=1')
+  await onStage(page)
+  // Along the top line of the frame (0.4 mm of foil), the darkest pixel of each step across it: a stamp is even,
+  // while the paper's grain under it made it sparkle.
+  const spread = await page.evaluate(() => {
+    const renderer = window.__renderer__!
+    const camera = window.__THREE_CAMERA__!
+    renderer.render(window.scene!, camera)
+    const gl = renderer.getContext()
+    const { width, height } = renderer.domElement
+    const at = (x: number, y: number) => {
+      const point = camera.position.clone().set(x, y, 0.02915).project(camera)
+      return [Math.floor(((point.x + 1) / 2) * width), Math.floor(((point.y + 1) / 2) * height)]
+    }
+    // The line is 25 of the artwork's 1190 units below the label's top, from 25 to 415 across its 440.
+    const lineY = 0.0297 + (1 - 25 / 1190) * 0.1188
+    const [left, row] = at((60 / 440 - 0.5) * 0.044, lineY)
+    const [right] = at((380 / 440 - 0.5) * 0.044, lineY)
+    const column = new Uint8Array(4 * 7)
+    const darkest: number[] = []
+    for (let x = left; x < right; x++) {
+      gl.readPixels(x, row - 3, 1, 7, gl.RGBA, gl.UNSIGNED_BYTE, column)
+      const luminances = Array.from({ length: 7 }, (_, i) => {
+        const [r, g, b] = [...column.slice(4 * i, 4 * i + 3)].map((v) =>
+          v / 255 <= 0.04045 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+        )
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      })
+      const luminance = Math.min(...luminances)
+      darkest.push(luminance > 0.008856 ? 116 * Math.cbrt(luminance) - 16 : 903.3 * luminance) // CIE L*
+    }
+    const mean = darkest.reduce((sum, v) => sum + v, 0) / darkest.length
+    return Math.sqrt(darkest.reduce((sum, v) => sum + (v - mean) ** 2, 0) / darkest.length)
+  })
+  testInfo.annotations.push({ type: 'foil spread', description: `L* ${spread.toFixed(2)}` })
+  expect(spread).toBeLessThan(3.5)
+})
+
+test('leaving the stage frees the studio the label mirrors', async ({ page }) => {
+  await openStage(page, '')
+  await onStage(page)
+  const freed = await page.evaluate(() => {
+    const environment = (window.scene!.getObjectByName('label') as any).material.envMap
+    let times = 0
+    environment.addEventListener('dispose', () => times++)
+    window.__stage!.dispose()
+    return `${environment.name} freed ${times} times`
+  })
+  expect(freed).toBe('label-environment freed 1 times')
+})
+
+// Behind the glass's base, below the oil, the floor has the shadow and the oil's light on it.
+test('the floor shows through the base of the glass', async ({ page }) => {
+  await openStage(page, '')
+  await onStage(page)
+  // A point of the base below the oil and right of the middle, where the oil's light falls behind it.
+  const base = () =>
+    page.evaluate(() => {
+      const renderer = window.__renderer__!
+      const camera = window.__THREE_CAMERA__!
+      renderer.render(window.scene!, camera)
+      const point = camera.position.clone().set(0.02, 0.004, 0.029).project(camera)
+      const { width, height } = renderer.domElement
+      const gl = renderer.getContext()
+      const pixel = new Uint8Array(4)
+      const [x, y] = [((point.x + 1) / 2) * width, ((point.y + 1) / 2) * height]
+      gl.readPixels(Math.floor(x), Math.floor(y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      return [...pixel]
+    })
+  const lit = await base()
+  // The flight to the cart fades the floor shadow by its opacity, which must still take it away.
+  await page.evaluate(() => {
+    const floor = window.scene!.getObjectByName('contact-shadow') as { material: { opacity: number } } & object
+    floor.material.opacity = 0
+  })
+  const faded = await base()
+  await page.evaluate(() => void (window.scene!.getObjectByName('contact-shadow')!.visible = false))
+  const bare = await base()
+  const apart = (a: number[], b: number[]) => Math.max(...[0, 1, 2].map((c) => Math.abs(a[c] - b[c])))
+  expect(apart(lit, bare)).toBeGreaterThan(8)
+  expect(apart(faded, bare)).toBeLessThan(2)
+})
+
 // three draws see-through meshes farthest first, by the middle of their geometry. The glass's middle is half
 // way up the bottle, so tilting the top away once put it behind the floor shadow, and the shadow vanished
 // from view through the base of the plain glass.
@@ -285,6 +402,7 @@ test('the floor shadow is drawn before the plain glass at every tilt', async ({ 
   test.skip(testInfo.project.name !== 'phone', 'phones draw the plain glass')
   await page.goto('/')
   await rendered(page)
+  await onStage(page)
   const pitch = () => page.evaluate(() => window.scene!.getObjectByName('product')!.rotation.x)
   const drawOrder = () =>
     page.evaluate(() => {

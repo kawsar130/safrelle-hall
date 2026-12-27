@@ -14,11 +14,14 @@ import {
 } from './framing'
 import { lightOnFace, luminance } from './lightBalance'
 import {
+  buildLabelRig,
   buildStudioRig,
   contactShadowAlpha,
   createContactShadow,
   createStudioLights,
+  floorShadowAt,
   KEY_WARM,
+  LABEL_PANELS,
   lightFloor,
   PANELS,
   RIM_COOL,
@@ -48,6 +51,18 @@ function panelBrightness(rig: THREE.Scene, name: string, u: number, v = 0.5): nu
   const column = Math.min(width - 1, Math.floor(u * width))
   const row = Math.min(height - 1, Math.floor(v * height))
   return data![4 * (row * width + column)] / 255
+}
+
+/** The light's share of the colour, and the shadow's, at a floor point in metres: x right, z toward the visitor. */
+function floorOf(shadow: THREE.Mesh) {
+  const { data, width } = ((shadow.material as THREE.MeshBasicMaterial).map as THREE.DataTexture).image
+  const radius = (shadow.geometry as THREE.CircleGeometry).parameters.radius
+  return (x: number, z: number) => {
+    const column = Math.floor(((x / radius + 1) / 2) * width)
+    const row = Math.floor(((-z / radius + 1) / 2) * width)
+    const i = 4 * (row * width + column)
+    return { light: (data![i] / 255) * (data![i + 3] / 255), shadow: data![i + 3] / 255 }
+  }
 }
 
 describe('inspection stage', () => {
@@ -122,6 +137,51 @@ describe('inspection stage', () => {
     // The flat faces, seen from a little above the bottle's middle, mirror nothing above about 4°.
     const degrees = (Math.atan2(lowest, Math.hypot(high.position.x, high.position.z)) * 180) / Math.PI
     expect(degrees).toBeGreaterThan(8)
+  })
+  it("adds one small patch low in front to the label's own studio, which the glass never mirrors", () => {
+    const studio = buildStudioRig()
+    const label = buildLabelRig()
+    const names = (rig: THREE.Scene) => rig.children.map((c) => c.name)
+    expect(names(label)).toEqual([...names(studio), 'label-fill'])
+    label.updateMatrixWorld(true)
+    const patch = label.getObjectByName('label-fill') as THREE.Mesh
+    const position = patch.geometry.getAttribute('position')
+    const points = Array.from({ length: position.count }, (_, i) =>
+      new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(patch.matrixWorld),
+    )
+    const degrees = (angle: number) => (angle * 180) / Math.PI
+    const right = points.map((v) => degrees(Math.atan2(v.x, v.z)))
+    const up = points.map((v) => degrees(Math.atan2(v.y, Math.hypot(v.x, v.z))))
+    // Low in front: what the lower frame mirrors in the closer view, and no face mirrors at rest.
+    expect(Math.max(...up)).toBeLessThan(-4)
+    expect(Math.min(...up)).toBeLessThan(-9)
+    expect(Math.abs(Math.min(...right) + Math.max(...right))).toBeLessThan(1)
+  })
+  // The most light the label's own patches may add to a face turned toward the visitor, as a share of what the
+  // studio's panels give it. Without a limit, a strong patch would light the label apart from the bottle.
+  const LABEL_LIGHT_SHARE = 0.05
+  it('gives the label every studio panel, unchanged, and only a little light of its own', () => {
+    const studio = buildStudioRig()
+    const label = buildLabelRig()
+    /** What a panel puts into the environment map: where it is, how large, how bright, and how it is drawn. */
+    const drawn = (mesh: THREE.Mesh) => {
+      const { color, map, blending, transparent, side } = mesh.material as THREE.MeshBasicMaterial
+      const { width, height } = (mesh.geometry as THREE.PlaneGeometry).parameters
+      const shade = map && (map as THREE.DataTexture).image.data
+      const [position, turned] = [mesh.position.toArray(), mesh.quaternion.toArray()]
+      return { position, turned, width, height, colour: color.toArray(), shade, blending, transparent, side }
+    }
+    for (const panel of studio.children as THREE.Mesh[])
+      expect(drawn(label.getObjectByName(panel.name) as THREE.Mesh), panel.name).toEqual(drawn(panel))
+    // The studio's panels, then the label's patches, and nothing else.
+    const names = (rig: THREE.Scene) => rig.children.map((c) => c.name)
+    expect(names(label)).toEqual([...names(studio), ...LABEL_PANELS.map((p) => p.name)])
+    const noLights = new THREE.Group()
+    for (const turn of [0, 20]) {
+      const normal = [Math.sin((turn * Math.PI) / 180), 0, Math.cos((turn * Math.PI) / 180)] as const
+      const added = total(lightOnFace(normal, LABEL_PANELS, noLights))
+      expect(added / total(lightOnFace(normal, PANELS, noLights)), `turned ${turn}°`).toBeLessThan(LABEL_LIGHT_SHARE)
+    }
   })
   it('has a low bounce behind and below, which the heel of the base mirrors', () => {
     const floor = buildStudioRig().getObjectByName('floor') as THREE.Mesh
@@ -296,22 +356,23 @@ describe('inspection stage', () => {
     // Premultiplied: the colour adds light, and the alpha, the shadow alone, takes it away. So a black
     // colour leaves the plain shadow, and fading the material fades both.
     expect([material.premultipliedAlpha, material.color.getHex()]).toEqual([true, 0])
-    const { data, width } = (material.map as THREE.DataTexture).image
-    /** The light's share of the colour, and the shadow's, at a floor point in metres: x right, z nearer. */
-    const floor = (x: number, z: number) => {
-      const column = Math.floor(((x / 0.082 + 1) / 2) * width)
-      const row = Math.floor(((-z / 0.082 + 1) / 2) * width)
-      const i = 4 * (row * width + column)
-      return { light: (data![i] / 255) * (data![i + 3] / 255), shadow: data![i + 3] / 255 }
-    }
+    const floor = floorOf(shadow)
     expect(floor(0.04, -0.004).light).toBeGreaterThan(0.1)
     expect(floor(-0.04, -0.004).light).toBe(0)
-    expect(floor(0.04, -0.004).shadow).toBeCloseTo(contactShadowAlpha(Math.hypot(0.04, 0.004) / 0.082), 1)
+    expect(floor(0.04, -0.004).shadow).toBeCloseTo(floorShadowAt(0.04, -0.004, 0.082), 1)
     lightFloor(shadow, '#C9A227')
     const oil = new THREE.Color('#C9A227')
     // Light that has come through the oil: its own hue, brighter than it looks.
     expect(material.color.r).toBeGreaterThan(oil.r)
     expect(material.color.g / material.color.r).toBeCloseTo(oil.g / oil.r, 5)
+  })
+  it('lets the shadow fall away from the key, to the right, and lifts it at the left foot', () => {
+    const floor = floorOf(createContactShadow(0.082))
+    // Just outside the foot on each side, and further out.
+    expect(floor(-0.036, 0).shadow).toBeLessThan(floor(0.036, 0).shadow - 0.1)
+    expect(floor(-0.06, 0).shadow).toBeLessThan(floor(0.06, 0).shadow - 0.05)
+    // The darkest is still under the heel.
+    expect(floor(0, 0.022).shadow).toBeGreaterThan(floor(0.045, 0).shadow)
   })
   it('frames the label when zoomed', () => {
     const dims = { heightM: 0.275, labelCenterYM: 0.0891, labelHeightM: 0.1188, labelWidthM: 0.044, depthM: 0.058 }

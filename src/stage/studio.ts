@@ -105,33 +105,90 @@ function shadeTexture(panel: Panel, shade: Shade): THREE.DataTexture {
   return texture
 }
 
+// The label's own light: one small patch that only the label mirrors, added to its own copy of the studio. In the
+// studio itself, the glass face behind the label would mirror it too. Found by looking. The bake tests depth, so
+// the fill panel, which is nearer there, hides the top of the patch: it shows from about 7° below eye level.
+const LABEL_PATCH_M = 2.66 // how far from the bottle, about the other panels' distance
+const LABEL_FILL_DEG = { right: 0, wide: 20, up: [-13, -5] } as const
+
+/** A patch spanning those angles, to the right of the camera and above eye level, facing the bottle. */
+function patch(
+  name: string,
+  intensity: number,
+  { right, wide, up }: { right: number; wide: number; up: readonly [number, number] },
+  shade: Shade,
+): Panel {
+  const tan = (degrees: number) => Math.tan(THREE.MathUtils.degToRad(degrees))
+  const [foot, top] = [LABEL_PATCH_M * tan(up[0]), LABEL_PATCH_M * tan(up[1])]
+  const turn = THREE.MathUtils.degToRad(right)
+  const at: Vec3 = [LABEL_PATCH_M * Math.sin(turn), (foot + top) / 2, LABEL_PATCH_M * Math.cos(turn)]
+  return { name, colour: '#FFFFFF', intensity, width: 2 * LABEL_PATCH_M * tan(wide / 2), height: top - foot, at, shade }
+}
+
+export const LABEL_PANELS: Panel[] = [
+  // Low in front, which the frame's lower line mirrors in the closer view: without it the line read dark brown.
+  patch('label-fill', 3.5, LABEL_FILL_DEG, softBox(0.3, 0.15)),
+]
+
+/** A panel as a glowing rectangle that faces the bottle. */
+function panelMesh(p: Panel): THREE.Mesh {
+  const material = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(p.colour).multiplyScalar(p.intensity),
+    map: p.shade ? shadeTexture(p, p.shade) : null,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  })
+  material.name = p.name
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(p.width, p.height), material)
+  panel.name = p.name
+  panel.position.set(...p.at)
+  if (p.along) panel.up.set(...p.along).normalize()
+  panel.lookAt(0, 0, 0)
+  return panel
+}
+
 /** The studio as a scene of glowing panels, for baking into an environment map. */
 export function buildStudioRig(): THREE.Scene {
   const rig = new THREE.Scene()
   rig.name = 'studio-rig'
-  for (const p of PANELS) {
-    const material = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(p.colour).multiplyScalar(p.intensity),
-      map: p.shade ? shadeTexture(p, p.shade) : null,
-      side: THREE.DoubleSide,
-      toneMapped: false,
-    })
-    material.name = p.name
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(p.width, p.height), material)
-    panel.name = p.name
-    panel.position.set(...p.at)
-    if (p.along) panel.up.set(...p.along).normalize()
-    panel.lookAt(0, 0, 0)
-    rig.add(panel)
+  for (const p of PANELS) rig.add(panelMesh(p))
+  return rig
+}
+
+/** The studio as the label sees it: with its own patches, which add their light to whatever is behind them. */
+export function buildLabelRig(): THREE.Scene {
+  const rig = buildStudioRig()
+  rig.name = 'label-rig'
+  for (const p of LABEL_PANELS) {
+    const mesh = panelMesh(p)
+    const material = mesh.material as THREE.MeshBasicMaterial
+    material.blending = THREE.AdditiveBlending
+    material.transparent = true // drawn after the studio's panels
+    material.depthWrite = false
+    rig.add(mesh)
   }
   return rig
 }
 
 /** Bakes the studio rig into a prefiltered environment map. Disposing the texture frees its render target. */
 export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+  return bake(renderer, buildStudioRig(), 'studio-environment')
+}
+
+/** The same for the label's own studio. */
+export function createLabelEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+  return bake(renderer, buildLabelRig(), 'label-environment')
+}
+
+// How much the environment map is blurred, in radians. A little more than the 0.04 it was, which broke the thin
+// highlight on the shoulder into beads; at 0.07 the spread sheen took the oil over 4 (CIE Lab) from the
+// catalog's colour.
+const ENVIRONMENT_BLUR = 0.05
+
+/** Bakes a rig into a prefiltered environment map and frees the rig. */
+function bake(renderer: THREE.WebGLRenderer, rig: THREE.Scene, name: string): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer)
-  const rig = buildStudioRig()
-  const target = pmrem.fromScene(rig, 0.04)
+  const target = pmrem.fromScene(rig, ENVIRONMENT_BLUR)
   pmrem.dispose()
   rig.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return
@@ -141,24 +198,42 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Te
     material.dispose()
   })
   const texture = target.texture
-  texture.name = 'studio-environment'
+  texture.name = name
   texture.addEventListener('dispose', () => target.dispose())
   return texture
 }
 
-// The contact shadow, by the distance from the bottle's axis as a share of its radius (twice the footprint):
-// a soft oval, black at 50% in the middle and clear at the edge, and a darker core right under the heel that
-// reaches just past the footprint's corners. Without the core the bottle seemed to hover.
+// The contact shadow, by shares of its radius (twice the footprint): a soft oval, black at 50% in its middle
+// and clear at its edge, and a darker core right under the heel that reaches just past the footprint's
+// corners. Without the core the bottle seemed to hover. The key is on the upper left, so the oval's middle is
+// moved to the right, it reaches less far on the left, and the core is lighter there.
+const SHADOW_FALL_M = 0.018
+const SHADOW_LIT_REACH = 0.65 // the reach on the key's side, as a share of the radius
+const SHADOW_LIT_CORE = 0.45 // the core's strength at the left foot
 const SHADOW_SOFT = 0.5
 const SHADOW_CORE = 0.5
 const SHADOW_CORE_SHARES = [0.36, 0.53] as const // the core: full up to here, gone from here
 const SHADOW_TEXELS = 256
 
-/** How black the contact shadow is at a share (0–1) of its radius. */
-export function contactShadowAlpha(share: number): number {
-  const soft = SHADOW_SOFT * Math.max(0, 1 - share)
-  const core = SHADOW_CORE * (1 - THREE.MathUtils.smoothstep(share, ...SHADOW_CORE_SHARES))
+/**
+ * How black the contact shadow is where its soft oval is `softShare` of the way out and its core
+ * `coreShare`, the core at `coreStrength` of its full strength.
+ */
+export function contactShadowAlpha(softShare: number, coreShare = softShare, coreStrength = 1): number {
+  const soft = SHADOW_SOFT * Math.max(0, 1 - softShare)
+  const core = coreStrength * SHADOW_CORE * (1 - THREE.MathUtils.smoothstep(coreShare, ...SHADOW_CORE_SHARES))
   return 1 - (1 - soft) * (1 - core)
+}
+
+/** How black the shadow of radius `radiusM` is at a floor point, in metres from the bottle's axis: x to the
+ * visitor's right, z toward them. */
+export function floorShadowAt(x: number, z: number, radiusM: number): number {
+  const dx = x - SHADOW_FALL_M
+  const reach = dx > 0 ? radiusM - SHADOW_FALL_M : radiusM * SHADOW_LIT_REACH
+  const soft = Math.hypot(dx / reach, z / radiusM)
+  const toRight = THREE.MathUtils.smoothstep(x, -0.35 * radiusM, 0.15 * radiusM)
+  const lit = THREE.MathUtils.lerp(SHADOW_LIT_CORE, 1, toRight)
+  return contactShadowAlpha(soft, Math.hypot(x, z) / radiusM, lit)
 }
 
 // The light that comes through the oil falls on the floor on the side away from the key, from the foot
@@ -189,10 +264,10 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
   for (let y = 0; y < SHADOW_TEXELS; y++)
     for (let x = 0; x < SHADOW_TEXELS; x++) {
       const [u, v] = [(2 * (x + 0.5)) / SHADOW_TEXELS - 1, (2 * (y + 0.5)) / SHADOW_TEXELS - 1]
-      const share = Math.hypot(u, v)
-      const alpha = share < 1 ? contactShadowAlpha(share) : 0
       // The texture's v runs away from the visitor. The colour is multiplied by the alpha as it is drawn.
-      const light = alpha > 0 ? Math.min(1, floorLightAt(u * radiusM, -v * radiusM) / alpha) : 0
+      const [right, near] = [u * radiusM, -v * radiusM]
+      const alpha = Math.hypot(u, v) < 1 ? floorShadowAt(right, near, radiusM) : 0
+      const light = alpha > 0 ? Math.min(1, floorLightAt(right, near) / alpha) : 0
       const at = 4 * (y * SHADOW_TEXELS + x)
       data[at] = data[at + 1] = data[at + 2] = Math.round(255 * light)
       data[at + 3] = Math.round(255 * alpha)
@@ -209,7 +284,12 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
   const material = new THREE.MeshBasicMaterial({
     color: '#000000',
     map: texture,
-    transparent: true,
+    // Blended, but not marked transparent: three draws the clear glass's own view of the scene from the
+    // unmarked things only, so the floor shows through its base.
+    transparent: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
     premultipliedAlpha: true,
     depthWrite: false,
     toneMapped: false,
@@ -220,9 +300,8 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
   const shadow = new THREE.Mesh(geometry, material)
   shadow.name = 'contact-shadow'
   shadow.position.y = 0.0005
-  // Before the plain glass, whatever the tilt: it lies on the floor, so it is behind the bottle. Left to the
-  // depth of each mesh's middle, tilting the bottle drew the plain glass first. (three draws the clear glass,
-  // which is transmissive, in its own earlier pass; that order and its picture are unchanged.)
+  // Before everything else on the stage: it lies on the floor, so it is behind it all. See-through things that
+  // write their depth, drawn after it, never hide it, whatever the tilt.
   shadow.renderOrder = -1
   return shadow
 }

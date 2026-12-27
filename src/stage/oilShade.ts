@@ -6,8 +6,9 @@ import * as THREE from 'three'
  * of light that has come through it, so a warm light on one side cannot turn that face mustard. Each face is
  * lighter in the middle and deeper towards its edges and the lower corners, and a thin bright line runs where
  * the oil meets the glass at the fill line. The flat top, seen from above when the bottle is tilted, is the
- * oil's own calm colour with that bright line at its rim. The textures are grey, so a variant change recolours
- * at once.
+ * oil's own calm colour with that bright line at its rim. Through the oil each face shows the far corners as
+ * faint lines, and from behind the label on the front as a soft darker shape. The textures are grey, so a
+ * variant change recolours at once.
  */
 // Each value was found by looking at the bottle.
 const OIL_SHADE = {
@@ -18,15 +19,23 @@ const OIL_SHADE = {
   // How much darker a face is at its corner, from `edgeFrom` of the way there (0 the middle, 1 the corner).
   edge: 0.4,
   edgeFrom: 0.3,
+  // The far corners seen through the oil, bent by it: a faint line on each face, this far of the way to its
+  // corner and this wide (the same scale), and a band just outside it where the liquid holds the light.
+  farCorner: { at: 0.69, half: 0.054, darker: 0.14 },
+  lensBand: { at: 0.84, half: 0.085, lighter: 0.1 },
   // How much darker the foot is, over the lowest `footM` metres.
   foot: 0.22,
   footM: 0.03,
-  // The line at the fill line: its height in metres, and how much it adds to the glow.
-  lineM: 0.0018,
-  line: 1.4,
-  // A fainter line where the oil meets the thick glass at the bottom: how far up, and how much it adds.
+  // The light where the oil meets the glass at the fill line: how far down it fades, in metres, and how much it
+  // adds to the glow at the top. Soft, so that it is not an outline of the oil's own.
+  lineM: 0.003,
+  line: 0.85,
+  // A fainter light where the oil meets the thick glass at the bottom: how far up, and how much it adds.
   floorLineM: 0.003,
-  floorLine: 0.7,
+  floorLine: 0.35,
+  // How much darker the back face is where the label on the front holds back the light, and how soft its edge is.
+  behindLabel: 0.22,
+  behindLabelSoftM: 0.005,
 }
 
 // Behind the plain glass, whose reflections are added on top, the oil gives off a little less, so that through
@@ -47,14 +56,28 @@ const HEIGHT = 512
 /** A corner this close to the oil's highest point, in metres, is on its flat top. */
 const TOP_M = 1e-4
 
+/** How much of the back face's light the label on the front holds back at a point, as a share of its colour. */
+function heldBack(point: THREE.Vector3, box: THREE.Box3, label: THREE.Box3): number {
+  if (point.z >= (box.min.z + box.max.z) / 2) return 0
+  const { smoothstep } = THREE.MathUtils
+  const soft = OIL_SHADE.behindLabelSoftM
+  const half = (label.max.x - label.min.x) / 2
+  const across = 1 - smoothstep(Math.abs(point.x - (label.min.x + label.max.x) / 2), half - soft, half + soft / 3)
+  const along =
+    smoothstep(point.y, label.min.y - soft / 3, label.min.y + soft) *
+    (1 - smoothstep(point.y, label.max.y - soft, label.max.y + soft / 3))
+  return OIL_SHADE.behindLabel * across * along
+}
+
 /**
  * How the oil looks at a point of its surface, within its own box: the two shares of its colour there. For a
- * point of the flat top, give its distance to where that surface meets the glass, in metres.
+ * point of the flat top, give its distance to where that surface meets the glass, in metres. With the box of
+ * the label on the front, the back face holds its shape.
  */
-export function oilShadeAt(point: THREE.Vector3, box: THREE.Box3, toRimM?: number) {
+export function oilShadeAt(point: THREE.Vector3, box: THREE.Box3, toRimM?: number, label?: THREE.Box3) {
   const look = OIL_SHADE
   if (toRimM !== undefined) {
-    const rim = 1 - THREE.MathUtils.smoothstep(toRimM, look.lineM / 2, look.lineM)
+    const rim = 1 - THREE.MathUtils.smoothstep(toRimM, 0, look.lineM)
     return { studio: look.studio, glow: look.glow + look.line * rim }
   }
   const x = Math.abs(point.x - (box.min.x + box.max.x) / 2)
@@ -63,8 +86,17 @@ export function oilShadeAt(point: THREE.Vector3, box: THREE.Box3, toRimM?: numbe
   const toCorner = Math.max(x, z) === 0 ? 0 : Math.min(x, z) / Math.max(x, z)
   const edge = THREE.MathUtils.smoothstep(toCorner, look.edgeFrom, 1)
   const foot = 1 - THREE.MathUtils.smoothstep(point.y - box.min.y, 0, look.footM)
-  const depth = (1 - look.edge * edge) * (1 - look.foot * foot)
-  const line = THREE.MathUtils.smoothstep(point.y, box.max.y - look.lineM, box.max.y - look.lineM / 2)
+  const behind = label ? heldBack(point, box, label) : 0
+  // Faded out near the floor and under the fill line, which have their own lines.
+  const { smoothstep } = THREE.MathUtils
+  const body =
+    smoothstep(point.y, box.min.y + 0.004, box.min.y + 0.02) *
+    (1 - smoothstep(point.y, box.max.y - 0.04, box.max.y - 0.01))
+  const bump = ({ at, half }: { at: number; half: number }) => Math.exp(-(((toCorner - at) / half) ** 2))
+  const corners =
+    1 + body * (look.lensBand.lighter * bump(look.lensBand) - look.farCorner.darker * bump(look.farCorner))
+  const depth = (1 - look.edge * edge) * (1 - look.foot * foot) * (1 - behind) * corners
+  const line = THREE.MathUtils.smoothstep(point.y, box.max.y - look.lineM, box.max.y)
   // Brightest half way up the rounded bottom edge's line, gone at the floor and above it.
   const aboveFloor = (point.y - box.min.y) / look.floorLineM
   const floor = Math.max(0, 1 - Math.abs(2 * aboveFloor - 1))
@@ -170,7 +202,11 @@ function greyTexture(name: string, data: Uint8Array): THREE.DataTexture {
  * owner to dispose of. The liquid also loses its own reflection: the glass mirrors the studio, and against
  * the glass the oil reflects next to nothing. A geometry without texture coordinates is left as it is.
  */
-export function shadeOil(liquid: THREE.MeshPhysicalMaterial, geometry: THREE.BufferGeometry): THREE.DataTexture[] {
+export function shadeOil(
+  liquid: THREE.MeshPhysicalMaterial,
+  geometry: THREE.BufferGeometry,
+  label?: THREE.Box3,
+): THREE.DataTexture[] {
   const look = OIL_SHADE
   if (!geometry.getAttribute('position') || !geometry.getAttribute('uv')) return []
   geometry.computeBoundingBox()
@@ -191,7 +227,7 @@ export function shadeOil(liquid: THREE.MeshPhysicalMaterial, geometry: THREE.Buf
     grey(glow, texel, look.glow / peak)
   }
   paintSurface(geometry, box, (point, texel, toRimM) => {
-    const at = oilShadeAt(point, box, toRimM)
+    const at = oilShadeAt(point, box, toRimM, label)
     grey(studio, texel, at.studio)
     grey(glow, texel, at.glow / peak)
   })
