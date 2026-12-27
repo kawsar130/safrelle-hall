@@ -1133,3 +1133,38 @@ Four more points are needed. The nearest are criteria 1, 5, 6 and 10, each one s
 No round had a blocker. In round 3 every criterion is at 7 or more for the first time; only the average is short, by four points of eighty. Each round had a different critic, so a difference of one point in one criterion between rounds can be the critic and not the picture.
 
 After three rounds without a pass the plan says: stop, and the owner decides whether to go on, to accept, or to change the rubric. An agent does not lower the bar.
+
+### What was changed after round 3
+
+Made on 2026-12-27: the owner chose one more round on three points only (the cap's orange patch, the clearer main glass, the base with the floor), judged on screenshots of the real bottle. The lead's rulings R36 to R38 set what may change, and R39 to R42 came after the code review; the numbers are the final code's. Colour distances are CIEDE2000, as the critic measures, unless said.
+
+| # | What | From | To | Why (criterion) |
+| --- | --- | --- | --- | --- |
+| 1 | The real bottle's cap colour (`realBottle.ts`, R36 and R41); the owner's exception | `#A69874` | `#AB966E`; the stand-in's cap keeps `#A69874` | 6: an orange patch on the left |
+| 2 | Cap brushing (`realBottle.ts`, R36 and R42); the owner's exception | Streaks 0.25 to 0.55, grip 0.35 | Streaks 0.22 to 0.5, grip 0.35 (0.31 was tried) | 6: keeps the cap's metal look with row 3 |
+| 3 | Cap anisotropy (`realBottle.ts`; the plan's Task 9 table and R29) | None | 0.35, turned −54° from around the cap | 6: orange turned to khaki within about 12 pixels |
+| 4 | Studio floor panel (`studioShades.ts`, R38) | Even across | A dark slot down the middle of its lower part | 7 and 10: a thin pale line under the base read as an outline |
+| 5 | Floor shadow (`studio.ts`, R38) | A soft oval ending about 95 pixels right of the bottle | Also a long soft shadow to the right, on a disk 2.6 times as wide | 7 and 10: the floor did not read as a surface |
+| 6 | The oil's light under the base (`studio.ts`, R38) | None | A soft curved pool on the floor, brighter left of the middle, seen through the glass | 1 and 10: the thick base was a flat, dark band; and it lifts the bottom of the base beside the line |
+
+No studio light was moved or made stronger, and no draw call was added. The main glass is unchanged: no value the plan allows sharpens what is seen through it (three.js raises its roughness to 0.045). One setting would (`transmissionResolutionScale` 2 at one pixel per point); it goes past the brief, so it was only tried and pictured, for the owner to decide.
+
+**Measured** (before is `c9c9046`, the pictures round 3 scored)
+
+| Point | Before | After |
+| --- | --- | --- |
+| Cap's closest pixel to Saffron, desktop and phone | 4.1 and 4.2 | 8.7 and 9.2 |
+| Cap pixels within 8 of Saffron | 7.3% desktop | 0.0% |
+| Whole cap from Aged Brass, in every view with the cap | 2.6 to 3.0 | 2.8 to 3.1 |
+| Warm side to the middle of the cap, `front-early` | Over 16 pixels | Over 33 pixels |
+| Groove contrast (step in L\* between neighbouring columns) | 11.6 | 7.8 |
+| Fill line's blur, `front-early` | 3.62 rows | 3.62 rows (1.89 with the setting that was only tried) |
+| Base, L\* from row to row (`front-early`) | 17.7 to 20.6 | 18.6 to 33.2 |
+| The line under the base over the row just above it, at most, every column of the flat base | 35.2 L\* (plain glass 33.1) | 6.9 L\* (late harvest 6.4, plain glass 4.1) |
+| Frame time, desktop and phone | 16.64 and 16.66 ms | 16.67 and 16.68 ms, quality level 0 |
+
+The stand-in's cap, shown when the model cannot load, stays as before the round: about 4.0 from Saffron at its closest (row 1; R41).
+
+The line's earlier figure (11.5 L\*) compared it with a row the light under the base had lit; the figures above compare it with the row just above it (the code review found this).
+
+Tests: the cap's colour test holds both brasses and the finish; a stand-in cap test; the floor tests are the slot, the long shadow, the pool's shape and the freed texture, and the floor bounce is read beside the slot.

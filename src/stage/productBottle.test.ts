@@ -297,9 +297,16 @@ describe('the bottle on the stage', () => {
     b.dispose()
     expect(freed).toHaveBeenCalledTimes(1)
   })
-  it('brushes the real cap, and frees its map with the bottle', async () => {
+  it("leaves the stand-in's cap in its own brass, unbrushed", async () => {
+    const b = createProductBottle(p, p.variants[0], { transmission: false }, deps({ forceStandin: true }))
+    await b.ready
+    const cap = mat(b, 'cap')
+    expect(['#' + cap.color.getHexString(), cap.roughnessMap, cap.anisotropy]).toEqual(['#a69874', null, 0])
+  })
+  it('brushes the real cap in its own brass, and frees its map with the bottle', async () => {
     const b = createProductBottle(p, p.variants[0], { transmission: false }, deps())
     await b.ready
+    expect('#' + mat(b, 'cap').color.getHexString()).toBe('#ab966e')
     const map = mat(b, 'cap').roughnessMap!
     expect(map.name).toBe('cap-brush')
     const freed = vi.spyOn(map, 'dispose')

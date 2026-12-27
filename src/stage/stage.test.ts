@@ -19,6 +19,7 @@ import {
   contactShadowAlpha,
   createContactShadow,
   createStudioLights,
+  baseArcAt,
   floorShadowAt,
   KEY_WARM,
   LABEL_PANELS,
@@ -192,10 +193,16 @@ describe('inspection stage', () => {
   })
   it('lets the bounce reach up behind, faintly, so the underside of the cap is not a black hole', () => {
     const rig = buildStudioRig()
-    expect(panelBrightness(rig, 'floor', 0.5, 0.25)).toBe(1)
+    expect(panelBrightness(rig, 'floor', 0.25, 0.25)).toBe(1)
     const high = panelBrightness(rig, 'floor', 0.5, 0.75)
     expect(high).toBeGreaterThan(0.03)
     expect(high).toBeLessThan(0.15)
+  })
+  it("leaves a dark slot down the bounce's middle, so that the flat heel draws no line under the base", () => {
+    const rig = buildStudioRig()
+    // The middle of the panel, which the flat front of the heel mirrors, against its full side.
+    expect(panelBrightness(rig, 'floor', 0.5, 0.25)).toBeLessThan(0.05)
+    expect(panelBrightness(rig, 'floor', 0.75, 0.25)).toBe(1)
   })
   it('backs the studio with the cool rim only: a direct key drew a lone white pixel on the shoulder', () => {
     const lights = createStudioLights()
@@ -365,6 +372,46 @@ describe('inspection stage', () => {
     // Light that has come through the oil: its own hue, brighter than it looks.
     expect(material.color.r).toBeGreaterThan(oil.r)
     expect(material.color.g / material.color.r).toBeCloseTo(oil.g / oil.r, 5)
+  })
+  it('casts a long, soft shadow away from the key, so that the floor reads as a surface', () => {
+    // Well past the contact oval on the right, still shaded, and fading out; nothing there on the key's side.
+    expect(floorShadowAt(0.12, 0.008, 0.082)).toBeGreaterThan(0.15)
+    expect(floorShadowAt(0.17, 0.009, 0.082)).toBeLessThan(floorShadowAt(0.12, 0.008, 0.082))
+    expect(floorShadowAt(0.2, 0.01, 0.082)).toBeCloseTo(0, 2)
+    expect(floorShadowAt(-0.12, 0.008, 0.082)).toBe(0)
+    // The floor's disk reaches as far as the shadow does.
+    const disk = createContactShadow(0.082).geometry as THREE.CircleGeometry
+    expect(disk.parameters.radius).toBeGreaterThanOrEqual(0.2)
+  })
+  it("throws a soft arc of the oil's light under the bottle, uneven along it, which the thick base shows", () => {
+    // The crest of the light across the floor at x, and where it lies.
+    const crest = (x: number) => {
+      let best = { share: 0, z: 0 }
+      for (let z = -0.04; z <= 0.04; z += 0.001) if (baseArcAt(x, z) > best.share) best = { share: baseArcAt(x, z), z }
+      return best
+    }
+    // It bows toward the visitor at its ends, is brighter on the key's side, and fades out at its ends.
+    expect(crest(0.02).z).toBeGreaterThan(crest(0).z + 0.003)
+    expect(crest(-0.012).share).toBeGreaterThan(crest(0.012).share * 1.2)
+    expect(crest(0.034).share).toBeLessThan(0.01)
+    // Soft: no hard edge on either side, and a longer tail toward the visitor, up to the foot of the base.
+    const { share, z } = crest(-0.006)
+    for (let at = -0.04; at < 0.04; at += 0.002)
+      expect(Math.abs(baseArcAt(-0.006, at + 0.002) - baseArcAt(-0.006, at))).toBeLessThan(0.25 * share)
+    expect(baseArcAt(-0.006, z + 0.024)).toBeGreaterThan(2 * baseArcAt(-0.006, z - 0.024))
+    // Its soft foot, which lifts the base's bottom edge, reaches further along it than the crest does.
+    const along = (at: number) => baseArcAt(0.02, at) / baseArcAt(-0.006, at)
+    expect(along(z + 0.024)).toBeGreaterThan(2 * along(z))
+    // It ends at the heel's front edge (the footprint's half side is 31.5 mm): none spills onto the floor in front.
+    expect(baseArcAt(-0.006, 0.0335)).toBeLessThan(0.01)
+    // And it is on the floor's texture.
+    const floor = floorOf(createContactShadow(0.082))
+    expect(floor(-0.006, z).light).toBeGreaterThan(floor(-0.006, z - 0.025).light + 0.1)
+  })
+  it('lets go of the floor texture once the GPU has it', () => {
+    const map = (createContactShadow(0.082).material as THREE.MeshBasicMaterial).map as THREE.DataTexture
+    map.onUpdate!(map)
+    expect(map.image.data).toBeNull()
   })
   it('lets the shadow fall away from the key, to the right, and lifts it at the left foot', () => {
     const floor = floorOf(createContactShadow(0.082))

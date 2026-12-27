@@ -79,6 +79,16 @@ describe('the parts of a loaded bottle', () => {
       expect(Math.max(...band) - Math.min(...band)).toBeGreaterThan(0.1)
     }
   })
+  // The owner's exceptions for the cap: a base colour outside the palette, and a brushed finish. Its direction
+  // turns the key's warm reflection round the cap, so that no orange patch is left on the left.
+  it('gives the brass its named colour and a brushed finish turned round the cap', () => {
+    const { cap } = createBottleMaterials({ transmission: true }, '#8FA02A')
+    expect('#' + cap.color.getHexString()).toBe('#a69874') // as the factory makes it, for the stand-in
+    brushCap(cap)
+    expect('#' + cap.color.getHexString()).toBe('#ab966e') // the real bottle's
+    expect([cap.metalness, cap.roughness, cap.anisotropy]).toEqual([1, 0.5, 0.35])
+    expect(cap.anisotropyRotation).toBeCloseTo(-0.3 * Math.PI, 6)
+  })
   it("runs the cap's texture down its side, as its brushing needs, and straight across its top", async () => {
     const cap = ((await loadBottleModel()).getObjectByName('cap') as THREE.Mesh).geometry
     const [position, normal, uv] = ['position', 'normal', 'uv'].map((name) => cap.getAttribute(name))

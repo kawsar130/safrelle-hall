@@ -133,14 +133,23 @@ export function createLabelShadow(label: THREE.BufferGeometry): THREE.Mesh | nul
 // The catalog's brushed brass: fine streaks across the cap's smooth bands, above and below the grip, as a lathe
 // leaves them. The grip stays even: streaks across its grooves made a weave.
 // An exception the owner allowed on 2026-12-27: the brand's brass is roughness 0.35 all over.
-const BRUSH_ROUGHNESS = [0.25, 0.55] as const // the finest and the coarsest streak
-const BRUSH_EVEN = 0.35 // the grip's, as the whole cap was
+const BRUSH_ROUGHNESS = [0.22, 0.5] as const // the finest and the coarsest streak
+const BRUSH_EVEN = 0.35 // the grip's: the brand's roughness for brass
+// The real bottle's brass, a little yellower than the stand-in's (materials.ts): with the finish below, the whole
+// cap averages close to Aged Brass and no part of it comes near Saffron. Under the same exception of the owner's.
+const BRUSHED_CAP_BRASS = '#AB966E'
+// A brushed surface mirrors more sharply one way than the other (anisotropy), turned here from the cap's way
+// round. three bends each point's mirror direction with it, which spreads the key's warm reflection from the left
+// edge round toward the middle: without it, an orange patch near Saffron on the left turned to khaki within a few
+// pixels. Found by searching; the numbers are in the review notes of look fix round 3.
+const BRUSH_ANISOTROPY = 0.35
+const BRUSH_ANISOTROPY_TURN = -0.3 * Math.PI
 const BRUSH_ROWS = 48 // over the cap's 24 mm, about half a millimetre each
 const BRUSH_BAND = 1 / 6 // each smooth band's share of the height: 4 mm
 
 /**
- * Brushes the cap: gives its material a map of its roughness, up and down the side's texture coordinates, and
- * returns the map for the caller to free.
+ * Brushes the real bottle's cap: gives its material its own brass, a map of its roughness, up and down the side's
+ * texture coordinates, and the finish's direction, and returns the map for the caller to free.
  */
 export function brushCap(cap: THREE.MeshPhysicalMaterial): THREE.DataTexture {
   const data = new Uint8Array(BRUSH_ROWS * 4)
@@ -160,8 +169,11 @@ export function brushCap(cap: THREE.MeshPhysicalMaterial): THREE.DataTexture {
   map.generateMipmaps = true
   map.anisotropy = 8
   map.needsUpdate = true
+  cap.color.set(BRUSHED_CAP_BRASS)
   cap.roughness = BRUSH_ROUGHNESS[1]
   cap.roughnessMap = map
+  cap.anisotropy = BRUSH_ANISOTROPY
+  cap.anisotropyRotation = BRUSH_ANISOTROPY_TURN
   return map
 }
 

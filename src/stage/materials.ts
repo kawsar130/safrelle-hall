@@ -64,10 +64,11 @@ function drawAfterGlass(material: THREE.Material): void {
   material.blendDstAlpha = THREE.OneFactor
 }
 
-// The cap's base colour, paler than Aged Brass (#B08D57): under the warm key, Aged Brass itself mirrored
-// near Saffron on the cap's left. As drawn, the cap reads as Aged Brass.
+// The stand-in's cap, paler than Aged Brass (#B08D57): under the warm key, Aged Brass itself mirrored near
+// Saffron on the cap's left. The real bottle's cap starts from this material and takes its own brass with its
+// brushing (brushCap in realBottle.ts).
 // An exception the owner allowed on 2026-12-27: a colour outside PALETTE.
-const CAP_BRASS = '#A69874'
+const STANDIN_CAP_BRASS = '#A69874'
 
 export function createBottleMaterials(quality: { transmission: boolean }, liquidHex: string): BottleMaterials {
   const liquid = new THREE.MeshPhysicalMaterial({
@@ -80,7 +81,7 @@ export function createBottleMaterials(quality: { transmission: boolean }, liquid
   const label = new THREE.MeshPhysicalMaterial({ color: PALETTE.parchment, roughness: 0.85 })
   label.name = 'label'
   drawAfterGlass(label)
-  const cap = new THREE.MeshPhysicalMaterial({ color: CAP_BRASS, metalness: 1, roughness: 0.35 })
+  const cap = new THREE.MeshPhysicalMaterial({ color: STANDIN_CAP_BRASS, metalness: 1, roughness: 0.35 })
   cap.name = 'cap'
   return { glass: createGlassMaterial(quality), liquid, label, cap }
 }

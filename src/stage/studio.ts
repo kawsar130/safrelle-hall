@@ -203,17 +203,30 @@ function bake(renderer: THREE.WebGLRenderer, rig: THREE.Scene, name: string): TH
   return texture
 }
 
-// The contact shadow, by shares of its radius (twice the footprint): a soft oval, black at 50% in its middle
-// and clear at its edge, and a darker core right under the heel that reaches just past the footprint's
-// corners. Without the core the bottle seemed to hover. The key is on the upper left, so the oval's middle is
-// moved to the right, it reaches less far on the left, and the core is lighter there.
+// The floor under the bottle. The contact shadow, by shares of its radius (twice the footprint): a soft oval,
+// black at 50% in its middle and clear at its edge, and a darker core right under the heel that reaches just
+// past the footprint's corners. Without the core the bottle seemed to hover. The key is on the upper left, so
+// the oval's middle is moved to the right, it reaches less far on the left, and the core is lighter there.
 const SHADOW_FALL_M = 0.018
 const SHADOW_LIT_REACH = 0.65 // the reach on the key's side, as a share of the radius
 const SHADOW_LIT_CORE = 0.45 // the core's strength at the left foot
 const SHADOW_SOFT = 0.5
 const SHADOW_CORE = 0.5
 const SHADOW_CORE_SHARES = [0.36, 0.53] as const // the core: full up to here, gone from here
-const SHADOW_TEXELS = 256
+// The key also throws the bottle's shadow to the right and a little toward the visitor, long and soft, so that
+// the floor reads as a surface: from just left of the axis, fading out over its length. Metres.
+const CAST = { from: -0.005, length: 0.2, towards: 0.01, halfWidth: 0.055, strength: 0.38 }
+// How far the floor's disk reaches, as a share of the contact shadow's radius: far enough for the cast.
+const SHADOW_SPAN = 2.6
+const SHADOW_TEXELS = 256 // over the disk's width, about 1.7 mm each
+
+/** How black the cast shadow is at a floor point, in metres from the bottle's axis (as `floorShadowAt`). */
+function castShadowAt(x: number, z: number): number {
+  const { smoothstep } = THREE.MathUtils
+  const along = smoothstep(x, CAST.from, CAST.from + 0.03) * (1 - smoothstep(x, CAST.length * 0.3, CAST.length))
+  const across = Math.exp(-(((z - CAST.towards * smoothstep(x, 0, CAST.length)) / CAST.halfWidth) ** 2))
+  return CAST.strength * along * across
+}
 
 /**
  * How black the contact shadow is where its soft oval is `softShare` of the way out and its core
@@ -233,7 +246,8 @@ export function floorShadowAt(x: number, z: number, radiusM: number): number {
   const soft = Math.hypot(dx / reach, z / radiusM)
   const toRight = THREE.MathUtils.smoothstep(x, -0.35 * radiusM, 0.15 * radiusM)
   const lit = THREE.MathUtils.lerp(SHADOW_LIT_CORE, 1, toRight)
-  return contactShadowAlpha(soft, Math.hypot(x, z) / radiusM, lit)
+  const contact = contactShadowAlpha(soft, Math.hypot(x, z) / radiusM, lit)
+  return 1 - (1 - contact) * (1 - castShadowAt(x, z))
 }
 
 // The light that comes through the oil falls on the floor on the side away from the key, from the foot
@@ -242,11 +256,41 @@ export function floorShadowAt(x: number, z: number, radiusM: number): number {
 const FLOOR_LIGHT = { x: 0.026, z: -0.004, halfX: 0.046, halfZ: 0.042, share: 0.24 }
 // Light that has come through a liquid is brighter than the liquid looks.
 const FLOOR_LIGHT_GAIN = 1.8
+// The thick base bends the light into a soft arc on the floor under the bottle, which shows through the base from
+// in front: a bend of light, as in thick glass. It bows toward the visitor at its ends, its crest is brightest toward
+// the key's side and fades toward the ends, and it trails off more slowly toward the visitor than away, so that it
+// has no hard edge. The soft foot of that tail reaches further along (`foot`) and lifts the bottom of the base, so
+// that the heel's edge does not stand out as a line. It ends at the heel's front edge: none spills onto the floor in
+// front. Metres.
+const BASE_ARC = {
+  z: -0.008,
+  bow: 0.012,
+  at: -0.006,
+  reach: 0.018,
+  foot: 0.048,
+  end: 0.034,
+  back: 0.009,
+  front: 0.05,
+  share: 0.25,
+}
+const BASE_ARC_FOOT = [0.022, 0.033] as const // toward the visitor: fading from here, gone by the heel's front
+
+/** The share of the light's colour in the base's arc at a floor point, in metres from the bottle's axis. */
+export function baseArcAt(x: number, z: number): number {
+  const across = z - (BASE_ARC.z + BASE_ARC.bow * (x / BASE_ARC.end) ** 2)
+  const width = across < 0 ? BASE_ARC.back : BASE_ARC.front
+  const reach = THREE.MathUtils.lerp(BASE_ARC.reach, BASE_ARC.foot, THREE.MathUtils.smoothstep(across, 0, 0.02))
+  const along =
+    Math.exp(-(((x - BASE_ARC.at) / reach) ** 2)) *
+    (1 - THREE.MathUtils.smoothstep(Math.abs(x), 0.6 * BASE_ARC.end, BASE_ARC.end))
+  const under = 1 - THREE.MathUtils.smoothstep(z, ...BASE_ARC_FOOT)
+  return BASE_ARC.share * Math.exp(-((across / width) ** 2)) * along * under
+}
 
 /** The share of the light's colour that the floor gets at a point, in metres from the bottle's axis. */
 function floorLightAt(x: number, z: number): number {
   const out = Math.hypot((x - FLOOR_LIGHT.x) / FLOOR_LIGHT.halfX, (z - FLOOR_LIGHT.z) / FLOOR_LIGHT.halfZ)
-  return FLOOR_LIGHT.share * (1 - THREE.MathUtils.smoothstep(out, 0, 1))
+  return FLOOR_LIGHT.share * (1 - THREE.MathUtils.smoothstep(out, 0, 1)) + baseArcAt(x, z)
 }
 
 /** Lights the floor beside the bottle with the colour of its oil. Until then the floor has the shadow alone. */
@@ -255,9 +299,10 @@ export function lightFloor(shadow: THREE.Mesh, oil: string): void {
 }
 
 /**
- * A soft round shadow on the floor, darkest right under the bottle's heel, with the oil's light beside it once
- * `lightFloor` gives it a colour. One mesh: the alpha is the shadow alone, and the colour, premultiplied, the
- * light's share of the material's colour. So black adds nothing, and fading the material fades both.
+ * The shadow on the floor, darkest right under the bottle's heel and cast long to the right, with the oil's
+ * light beside it and under the base once `lightFloor` gives it a colour. One mesh: the alpha is the shadow
+ * alone, and the colour, premultiplied, the light's share of the material's colour. So black adds nothing, and
+ * fading the material fades both. `radiusM` is the contact shadow's radius; the disk reaches further.
  */
 export function createContactShadow(radiusM: number): THREE.Mesh {
   const data = new Uint8Array(SHADOW_TEXELS * SHADOW_TEXELS * 4)
@@ -265,7 +310,7 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
     for (let x = 0; x < SHADOW_TEXELS; x++) {
       const [u, v] = [(2 * (x + 0.5)) / SHADOW_TEXELS - 1, (2 * (y + 0.5)) / SHADOW_TEXELS - 1]
       // The texture's v runs away from the visitor. The colour is multiplied by the alpha as it is drawn.
-      const [right, near] = [u * radiusM, -v * radiusM]
+      const [right, near] = [u * radiusM * SHADOW_SPAN, -v * radiusM * SHADOW_SPAN]
       const alpha = Math.hypot(u, v) < 1 ? floorShadowAt(right, near, radiusM) : 0
       const light = alpha > 0 ? Math.min(1, floorLightAt(right, near) / alpha) : 0
       const at = 4 * (y * SHADOW_TEXELS + x)
@@ -280,6 +325,10 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
   texture.generateMipmaps = true
   // The floor is seen almost edge on: without this the core blurs away under the heel.
   texture.anisotropy = 8
+  // The pixels are needed only until the GPU has them; the flight and the variant change only the material.
+  texture.onUpdate = () => {
+    texture.image.data = null
+  }
   texture.needsUpdate = true
   const material = new THREE.MeshBasicMaterial({
     color: '#000000',
@@ -295,7 +344,7 @@ export function createContactShadow(radiusM: number): THREE.Mesh {
     toneMapped: false,
   })
   material.name = 'contact-shadow'
-  const geometry = new THREE.CircleGeometry(radiusM, 64)
+  const geometry = new THREE.CircleGeometry(radiusM * SHADOW_SPAN, 64)
   geometry.rotateX(-Math.PI / 2)
   const shadow = new THREE.Mesh(geometry, material)
   shadow.name = 'contact-shadow'

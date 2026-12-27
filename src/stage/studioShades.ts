@@ -73,10 +73,18 @@ export const fillShade: Shade = (rightM, upM) => {
   return Math.max(sides, high, level * across * along)
 }
 
-// The floor bounce is full low down, where the heel of the base mirrors it as a bright line, and faint where
-// it reaches up behind: the cap's underside mirrors just below eye level there, and was a black hole.
+// The floor bounce is full low down, past the slot below, and faint where it reaches up behind: the cap's
+// underside mirrors just below eye level there, and was a black hole.
 const FLOOR_EDGES = softBox(0.25, 0.15) // the shares of the width and the height that fade at the edges
 const FLOOR_UP = [-0.52, 0.38] as const // metres above the panel's middle: full light below, faint above
 const FLOOR_FALL = 0.93 // the share of its light the bounce has lost above that
-export const floorShade: Shade = (rightM, upM, widthM, heightM) =>
-  (1 - FLOOR_FALL * smoothstep(...FLOOR_UP, upM)) * FLOOR_EDGES(rightM, upM, widthM, heightM)
+// A dark slot down the middle of its lower part, which the heel's bottom edge mirrors: without it the bounce
+// drew a pale line under the whole base, like an outline. What is left of that line is the clear glass itself,
+// which blurs what it shows far and wide at that sharp edge. The upper part keeps its light, for the cap's
+// underside. Metres from the panel's middle.
+const FLOOR_SLOT = { half: 0.475, fullAt: 0.3, depth: 1, upTo: [0.3, 0.45] as const }
+export const floorShade: Shade = (rightM, upM, widthM, heightM) => {
+  const across = 1 - smoothstep(FLOOR_SLOT.fullAt, FLOOR_SLOT.half, Math.abs(rightM))
+  const slot = 1 - FLOOR_SLOT.depth * across * (1 - smoothstep(...FLOOR_SLOT.upTo, upM))
+  return (1 - FLOOR_FALL * smoothstep(...FLOOR_UP, upM)) * FLOOR_EDGES(rightM, upM, widthM, heightM) * slot
+}
