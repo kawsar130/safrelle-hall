@@ -1331,3 +1331,37 @@ Round 4 is a pass by the rubric's rule: no blocker, every criterion at 7 or more
 A caution on reading it. Each round had a different critic, and the rubric describes only a 10, so each critic set its own scale for 7 to 9. The label paper, the label print, the foil and the shape each rose by a point in round 4, though the fourth round changed none of them; and the cap, which the fourth round did change, stayed at 7. So part of the rise from 7.6 to 8.1 is the critic and not the picture. What the picture gained for certain is measured: no pixel of the cap is within 8 of Saffron (the closest was 4.1), and the base and the floor no longer stand among the five worst things as "weak bottom of the picture" in the same form.
 
 Still open after four rounds, in the fourth critic's words: the oil looks lit from inside; the bottle stands on little; the cap's underside shows as a grey ring in `turned`, and its grooves fade at the side edges; the edge highlights look ruled; the label is lit evenly and its foil reads as brown ink from the front. The main glass's blurred fill line was not cured (no value the plan allows sharpens it).
+
+## The real-phone check
+
+Task 12, on 2026-12-27, on commit `85d7cbf`. The built site was served on the Wi-Fi (`npm run preview -- --host --port 4173`) and stopped after the check.
+
+**How it was done, and what that leaves open.** The owner has an Android phone and no iPhone. At the owner's wish the lead did the check on the phone over ADB: it sent the taps and swipes, took screenshots, and in Chrome read the page's own state through Chrome's remote debugging. Inside Instagram's browser only screenshots can be read. So:
+
+- **No iPhone was checked.** Safari on iOS, Instagram on iOS and Low Power Mode are open. The plan's pass rule names all four; the owner decides at gate G5.
+- **Nobody heard the sound in this check.** The lead saw that the mute button changes and that the browser holds a running sound stream after the first tap. The owner listens once.
+- **How the turn feels in the hand** was not judged: only that the bottle follows a swipe and stays where it is left.
+
+| What | Chrome | Inside Instagram |
+| --- | --- | --- |
+| Phone, system, browser | Motorola Edge 50 Fusion (Snapdragon 7s Gen 2, Adreno 710, 1080 × 2400, 90 Hz), Android 16, Chrome 159.0.8154.112 | The same phone; Instagram's own browser, opened from a link in a message |
+| Seconds until the bottle appears | 0.85 and 0.81 (two loads with the cache off, measured in the page) | Between 2.0 and 4.5 from the tap, read from screenshots: at 2.0 the page and the backdrop were there, the bottle not yet |
+| The stats line | frame 11.1 ms · render 3.7 ms · level 0 · calls 9 · tris 41796 · model · astc · ANGLE (Qualcomm, Adreno (TM) 710, OpenGL ES 3.2) | frame 11.1 to 22.3 ms · render 3.3 ms · level 1 or 2 · calls 9 · tris 41796 · model · astc · Adreno (TM) 710 |
+| Does it look like glass with oil in it? | Yes | Yes, but less sharp (see the finding) |
+| Turning | A sideways swipe turns the bottle; it stays where it is left | The same |
+| Scrolling | A swipe up that starts on the bottle scrolls the page | The same |
+| Closer view | "Look closer" and a double tap both work; the label is sharp and the paper's grain shows | Both work; the label can be read, but it is soft at level 2 |
+| Variant change | Late Harvest: golden oil and the brass band | The same |
+| Add to cart | The bottle flies to the badge; the count goes to 1 | The same |
+| Sound | The mute button changes; a sound stream runs after the first tap; not heard | The mute button changes; not heard |
+| Two minutes of use | 48 rounds of turning, zooming and switching: no reload, frame 11.1 ms, level 0, memory steady at 15 MB | 44 rounds: no reload (the cart count and the variant were kept); frame 11.1 to 12.3 ms while touched, 22.3 ms at rest; level 1 |
+| Landscape | The layout follows, with no sideways overflow. The stage is only 202 px high there, and the bar with the buttons covers the title until the page is scrolled | The layout follows |
+| Battery | 28.0 °C before and after | 28.0 °C |
+
+**The pass rule, on this phone.** Met in both: the stats say `model`; the frame time is at or under 33 ms; nothing reloaded in two minutes; turning, the closer view, the variant change and add to cart work; the label is readable in the closer view.
+
+**Finding: the picture is less sharp inside Instagram.** Instagram's browser draws 90 pictures a second while a finger is on the screen and 45 at rest, which is 22.2 ms each on this 90 Hz screen. The quality scaler (`src/device/qualityScaler.ts`) calls anything over 22 ms slow, so at rest it steps the phone down, to a pixel ratio of 1.5 (level 1) and then 1 (level 2), though drawing one frame costs only 3.3 ms. It steps back up at most twice. Chrome on the same phone stays at level 0 (pixel ratio 2). In the closer view the difference shows: sharp print and paper grain in Chrome, soft print and no grain in Instagram at level 2. The pass rule is still met. A cure would be a change to the quality scaler, so that a steady half rate of the screen with a small drawing cost does not count as slow; it is not part of this task.
+
+**Noted, not a fault of this plan:** in landscape the stage is small and the title sits under the bar with the buttons; inside Instagram the title first shows in a fallback font for a moment.
+
+**Gate G5.** The owner passed the phone check on 2026-12-27 on the Android phone alone, knowing that no iPhone was checked and that the sound was not heard in the check. The fix for the sharpness inside Instagram follows as its own pull request before the release, with a recheck on the phone inside Instagram.
