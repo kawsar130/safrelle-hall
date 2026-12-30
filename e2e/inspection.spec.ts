@@ -68,7 +68,8 @@ test('survives a missing label', async ({ page }) => {
     aborted += 1
     return route.abort()
   })
-  await page.goto('/')
+  // The stand-in bottle wears this image; the real bottle never asks for it.
+  await page.goto('/?model=standin')
   await rendered(page)
   await expect(page.getByRole('region', { name: 'Product details' })).toBeVisible()
   expect(errors).toEqual([])
@@ -234,6 +235,203 @@ test('no face of the bottle is blown out to white', async ({ page }, testInfo) =
         .annotations.push({ type: 'blown', description: `${variant} yaw ${yaw}: ${(fraction * 100).toFixed(2)}%` })
       expect(fraction, `${variant} at yaw ${yaw}`).toBeLessThan(0.03)
     }
+  }
+})
+
+/** Fails on the stand-in: these tests are about the real bottle. */
+const onStage = async (page: Page) => expect(await page.evaluate(() => window.__stage!.stats().source)).toBe('model')
+
+// The plain glass adds its reflections on top of what is behind it, so it can clip where the clear glass does
+// not. Phones draw it, and a desktop does at its lower quality levels.
+test('no face of the bottle is blown out to white through the plain glass', async ({ page }, testInfo) => {
+  const quality = testInfo.project.name === 'desktop' ? '&quality=3' : ''
+  for (const variant of ['early-harvest', 'late-harvest']) {
+    for (const yaw of [0, 70, 110, 160, 250, 340]) {
+      await openStage(page, `variant=${variant}&yaw=${yaw}${quality}`)
+      await onStage(page)
+      const transmission = await page.evaluate(
+        () => (window.scene!.getObjectByName('glass') as any).material.transmission as number,
+      )
+      expect(transmission).toBe(0)
+      const fraction = await blownFraction(page)
+      test
+        .info()
+        .annotations.push({ type: 'blown', description: `${variant} yaw ${yaw}: ${(fraction * 100).toFixed(2)}%` })
+      expect(fraction, `${variant} at yaw ${yaw}`).toBeLessThan(0.03)
+    }
+  }
+})
+
+test("the oil's light on the floor follows the variant", async ({ page }) => {
+  await openStage(page, 'variant=late-harvest')
+  await onStage(page)
+  const colours = () =>
+    page.evaluate(() => {
+      const colourOf = (name: string) => (window.scene!.getObjectByName(name) as any).material.color.toArray()
+      return { floor: colourOf('contact-shadow') as number[], oil: colourOf('liquid') as number[] }
+    })
+  const lit = async () => {
+    const { floor, oil } = await colours()
+    expect(floor[0]).toBeGreaterThan(0)
+    // The oil's own hue.
+    expect(floor[1] / floor[0]).toBeCloseTo(oil[1] / oil[0], 5)
+    return floor
+  }
+  const late = await lit()
+  await page.getByRole('radio', { name: 'Early Harvest' }).click()
+  await expect.poll(async () => (await colours()).floor[0]).not.toBe(late[0])
+  await lit()
+})
+
+// The key is upper left, so the light falls a little across the paper, as in a product photograph.
+test('the light falls across the label from its upper left to its lower right', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await openStage(page, 'zoom=1')
+  await onStage(page)
+  // Bare paper just inside two opposite corners of the 44 by 118.8 mm label, outside its frame.
+  const fall = await page.evaluate(() => {
+    const renderer = window.__renderer__!
+    const camera = window.__THREE_CAMERA__!
+    renderer.render(window.scene!, camera)
+    const gl = renderer.getContext()
+    const { width, height } = renderer.domElement
+    const luminance = (x: number, y: number) => {
+      const point = camera.position.clone().set(x, y, 0.02915).project(camera)
+      const pixel = new Uint8Array(4)
+      const [px, py] = [((point.x + 1) / 2) * width, ((point.y + 1) / 2) * height]
+      gl.readPixels(Math.floor(px), Math.floor(py), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      const [r, g, b] = [...pixel].map((v) => (v / 255 <= 0.04045 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    return 1 - luminance(0.0208, 0.0309) / luminance(-0.0208, 0.1473)
+  })
+  test.info().annotations.push({ type: 'fall', description: `${(fall * 100).toFixed(1)}%` })
+  expect(fall).toBeGreaterThan(0.1)
+  expect(fall).toBeLessThan(0.15)
+})
+
+test('the foil reads as a smooth stamp, not as glitter', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop only')
+  await openStage(page, 'zoom=1')
+  await onStage(page)
+  // Along the top line of the frame (0.4 mm of foil), the darkest pixel of each step across it: a stamp is even,
+  // while the paper's grain under it made it sparkle.
+  const spread = await page.evaluate(() => {
+    const renderer = window.__renderer__!
+    const camera = window.__THREE_CAMERA__!
+    renderer.render(window.scene!, camera)
+    const gl = renderer.getContext()
+    const { width, height } = renderer.domElement
+    const at = (x: number, y: number) => {
+      const point = camera.position.clone().set(x, y, 0.02915).project(camera)
+      return [Math.floor(((point.x + 1) / 2) * width), Math.floor(((point.y + 1) / 2) * height)]
+    }
+    // The line is 25 of the artwork's 1190 units below the label's top, from 25 to 415 across its 440.
+    const lineY = 0.0297 + (1 - 25 / 1190) * 0.1188
+    const [left, row] = at((60 / 440 - 0.5) * 0.044, lineY)
+    const [right] = at((380 / 440 - 0.5) * 0.044, lineY)
+    const column = new Uint8Array(4 * 7)
+    const darkest: number[] = []
+    for (let x = left; x < right; x++) {
+      gl.readPixels(x, row - 3, 1, 7, gl.RGBA, gl.UNSIGNED_BYTE, column)
+      const luminances = Array.from({ length: 7 }, (_, i) => {
+        const [r, g, b] = [...column.slice(4 * i, 4 * i + 3)].map((v) =>
+          v / 255 <= 0.04045 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+        )
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      })
+      const luminance = Math.min(...luminances)
+      darkest.push(luminance > 0.008856 ? 116 * Math.cbrt(luminance) - 16 : 903.3 * luminance) // CIE L*
+    }
+    const mean = darkest.reduce((sum, v) => sum + v, 0) / darkest.length
+    return Math.sqrt(darkest.reduce((sum, v) => sum + (v - mean) ** 2, 0) / darkest.length)
+  })
+  testInfo.annotations.push({ type: 'foil spread', description: `L* ${spread.toFixed(2)}` })
+  expect(spread).toBeLessThan(3.5)
+})
+
+test('leaving the stage frees the studio the label mirrors', async ({ page }) => {
+  await openStage(page, '')
+  await onStage(page)
+  const freed = await page.evaluate(() => {
+    const environment = (window.scene!.getObjectByName('label') as any).material.envMap
+    let times = 0
+    environment.addEventListener('dispose', () => times++)
+    window.__stage!.dispose()
+    return `${environment.name} freed ${times} times`
+  })
+  expect(freed).toBe('label-environment freed 1 times')
+})
+
+// Behind the glass's base, below the oil, the floor has the shadow and the oil's light on it.
+test('the floor shows through the base of the glass', async ({ page }) => {
+  await openStage(page, '')
+  await onStage(page)
+  // A point of the base below the oil and right of the middle, where the oil's light falls behind it.
+  const base = () =>
+    page.evaluate(() => {
+      const renderer = window.__renderer__!
+      const camera = window.__THREE_CAMERA__!
+      renderer.render(window.scene!, camera)
+      const point = camera.position.clone().set(0.02, 0.004, 0.029).project(camera)
+      const { width, height } = renderer.domElement
+      const gl = renderer.getContext()
+      const pixel = new Uint8Array(4)
+      const [x, y] = [((point.x + 1) / 2) * width, ((point.y + 1) / 2) * height]
+      gl.readPixels(Math.floor(x), Math.floor(y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      return [...pixel]
+    })
+  const lit = await base()
+  // The flight to the cart fades the floor shadow by its opacity, which must still take it away.
+  await page.evaluate(() => {
+    const floor = window.scene!.getObjectByName('contact-shadow') as { material: { opacity: number } } & object
+    floor.material.opacity = 0
+  })
+  const faded = await base()
+  await page.evaluate(() => void (window.scene!.getObjectByName('contact-shadow')!.visible = false))
+  const bare = await base()
+  const apart = (a: number[], b: number[]) => Math.max(...[0, 1, 2].map((c) => Math.abs(a[c] - b[c])))
+  expect(apart(lit, bare)).toBeGreaterThan(8)
+  expect(apart(faded, bare)).toBeLessThan(2)
+})
+
+// three draws see-through meshes farthest first, by the middle of their geometry. The glass's middle is half
+// way up the bottle, so tilting the top away once put it behind the floor shadow, and the shadow vanished
+// from view through the base of the plain glass.
+test('the floor shadow is drawn before the plain glass at every tilt', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phones draw the plain glass')
+  await page.goto('/')
+  await rendered(page)
+  await onStage(page)
+  const pitch = () => page.evaluate(() => window.scene!.getObjectByName('product')!.rotation.x)
+  const drawOrder = () =>
+    page.evaluate(() => {
+      const order: string[] = []
+      window.scene!.traverse((o: any) => {
+        if (o.isMesh) o.onBeforeRender = () => void order.push(o.name)
+      })
+      window.__renderer__!.render(window.scene!, window.__THREE_CAMERA__!)
+      return order
+    })
+  const shadowFirst = async () => {
+    const order = await drawOrder()
+    expect(order).toContain('contact-shadow')
+    expect(order.indexOf('contact-shadow'), order.join(' > ')).toBeLessThan(order.indexOf('glass'))
+  }
+  await shadowFirst()
+  const canvas = await canvasBox(page)
+  const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2]
+  // Up tilts the top away, down towards the visitor. A slow computer takes longer to tilt it: the loop caps
+  // each step's time.
+  const slow = { timeout: 15_000 }
+  for (const dy of [-60, 60]) {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + dy, { steps: 5 })
+    await expect.poll(async () => (await pitch()) * Math.sign(dy), slow).toBeGreaterThan(0.15)
+    await shadowFirst()
+    await page.mouse.up()
+    await expect.poll(async () => Math.abs(await pitch()), slow).toBeLessThan(0.02)
   }
 })
 
@@ -864,4 +1062,140 @@ test('the cost of one frame stays out of the frame timing', async ({ page }) => 
   })
   // Counted as one of the 60 frames, the blocked interval would add blocked / 60 to the average.
   expect(after - before).toBeLessThan(blocked / 60 / 2)
+})
+
+const source = (page: Page) => page.evaluate(() => window.__stage!.stats().source)
+
+/** Aborts the loads of files with this ending, but not the module request that gives their address. Counts the aborts. */
+const abortFiles = async (page: Page, ending: 'glb' | 'ktx2') => {
+  const count = { aborted: 0 }
+  await page.route(new RegExp(`\\.${ending}(\\?|$)`), (route) => {
+    if (route.request().resourceType() === 'script') return route.continue()
+    count.aborted += 1
+    return route.abort()
+  })
+  return count
+}
+
+const sizeMm = (page: Page, name: string) =>
+  page.evaluate((n) => {
+    window.scene!.updateMatrixWorld(true)
+    const lo = [Infinity, Infinity, Infinity]
+    const hi = [-Infinity, -Infinity, -Infinity]
+    window.scene!.getObjectByName(n)!.traverse((m: any) => {
+      if (!m.geometry) return
+      m.geometry.computeBoundingBox()
+      const box = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)
+      box.min.toArray().forEach((v: number, i: number) => (lo[i] = Math.min(lo[i], v)))
+      box.max.toArray().forEach((v: number, i: number) => (hi[i] = Math.max(hi[i], v)))
+    })
+    const mm = (v: number) => Math.round(v * 10000) / 10 + 0
+    return { w: mm(hi[0] - lo[0]), h: mm(hi[1] - lo[1]), bottom: mm(lo[1]), top: mm(hi[1]) }
+  }, name)
+
+test('shows the real bottle', async ({ page }) => {
+  await openStage(page, '')
+  expect(await source(page)).toBe('model')
+})
+
+test('the real bottle keeps the stand-in sizes', async ({ page }) => {
+  await openStage(page, '')
+  expect(await sizeMm(page, 'product')).toEqual({ w: 58, h: 275, bottom: 0, top: 275 })
+  expect(await sizeMm(page, 'label')).toEqual({ w: 44, h: 118.8, bottom: 29.7, top: 148.5 })
+})
+
+test('the parts are not scaled', async ({ page }) => {
+  // A scaled glass mesh would lose its thickness: three.js multiplies thickness by the mesh's scale.
+  await openStage(page, '')
+  const scales = await page.evaluate(() =>
+    ['glass', 'liquid', 'label', 'cap'].map((n) => {
+      const m = window.scene!.getObjectByName(n)!
+      window.scene!.updateMatrixWorld(true)
+      // The length of each column of the world matrix is the scale along that axis.
+      const e = m.matrixWorld.elements
+      return [0, 4, 8].map((i) => Math.round(Math.hypot(e[i], e[i + 1], e[i + 2]) * 1000) / 1000)
+    }),
+  )
+  expect(scales).toEqual([
+    [1, 1, 1],
+    [1, 1, 1],
+    [1, 1, 1],
+    [1, 1, 1],
+  ])
+})
+
+test('falls back to the stand-in when the model is missing', async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', (e) => errors.push(e))
+  const files = await abortFiles(page, 'glb')
+  await openStage(page, '')
+  expect(files.aborted).toBeGreaterThan(0)
+  expect(await source(page)).toBe('standin')
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await expect(page.getByRole('button', { name: 'Cart, 1 item' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('keeps a plain label when its textures are missing', async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', (e) => errors.push(e))
+  const files = await abortFiles(page, 'ktx2')
+  await openStage(page, '')
+  expect(files.aborted).toBeGreaterThan(0)
+  expect(await source(page)).toBe('model')
+  expect(await page.evaluate(() => (window.scene!.getObjectByName('label') as any).material.map)).toBeNull()
+  expect(errors).toEqual([])
+})
+
+test('the label texture stays compressed on the GPU', async ({ page }) => {
+  await openStage(page, '')
+  const s = await page.evaluate(() => window.__stage!.stats())
+  expect(s.labelFormat).not.toBe('')
+  expect(s.labelFormat).not.toBe('rgba')
+})
+
+test('the stand-in can be asked for', async ({ page }) => {
+  await openStage(page, 'model=standin')
+  expect(await source(page)).toBe('standin')
+})
+
+test('a variant change on the real bottle swaps the label texture', async ({ page }) => {
+  await openStage(page, '')
+  // The label is plain, with no texture, until the new variant's textures have arrived. An empty name is
+  // polled again; a throw would end the poll at once.
+  const name = () =>
+    page.evaluate(() => ((window.scene!.getObjectByName('label') as any).material.map?.name ?? '') as string)
+  expect(await name()).toContain('early-harvest')
+  await page.getByRole('radio', { name: 'Late Harvest' }).click()
+  await expect.poll(name).toContain('late-harvest')
+})
+
+test('adding before the bottle has arrived plays no flight', async ({ page }) => {
+  // The model is held back until the test lets it through.
+  let arrive!: () => void
+  const held = new Promise<void>((r) => (arrive = r))
+  await page.route(/\.glb(\?|$)/, async (route) => {
+    if (route.request().resourceType() !== 'script') await held
+    await route.continue()
+  })
+  await page.goto('/')
+  await page.waitForFunction(() => !!window.__stage)
+  const rest = await sample(page)
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await expect(page.getByRole('button', { name: 'Cart, 1 item' })).toBeVisible()
+  // Through the time of a flight nothing moves, and the shadow does not fade.
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(100)
+    expectAtRest(await sample(page), rest)
+  }
+  expect(await source(page)).toBe('loading')
+
+  arrive()
+  await rendered(page)
+  expectAtRest(await sample(page), rest)
+  // With the bottle there, the next add flies as usual.
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  const flight = await sampleFlight(page)
+  expect(Math.min(...flight.map((f) => f.s.scale))).toBeLessThan(0.3)
+  await expect(page.getByRole('button', { name: 'Cart, 2 items' })).toBeVisible()
 })

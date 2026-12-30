@@ -10,6 +10,7 @@ All notable changes to this project are written here. The format follows [Keep a
 - Label textures in KTX2 for the real bottle.
 - The model of the olive oil bottle.
 - A size and triangle report for built assets, with limits that the checks enforce.
+- Brass foil and paper grain on the label.
 
 ### Changed
 
@@ -17,6 +18,8 @@ All notable changes to this project are written here. The format follows [Keep a
 - On GitHub, release tags can no longer be moved or deleted, and the required check must come from GitHub Actions.
 - The olive oil labels are the final artwork, in the brand's fonts, with a bottle number.
 - The label is now 44 mm wide and sits on the flat face of the bottle.
+- The inspection stage shows the real bottle (a Blender model with compressed textures), with the stand-in as the fallback.
+- The tone mapper and the glass tint are the owner's choice.
 
 ## [0.1.0] - 2026-12-23
 

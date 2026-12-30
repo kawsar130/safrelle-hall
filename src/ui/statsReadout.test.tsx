@@ -6,8 +6,17 @@ import { StatsReadout } from './StatsReadout'
 
 it('formats the stats on one line', () =>
   expect(
-    formatStats({ calls: 10, triangles: 3400, frameMs: 16.66, renderMs: 3.2, level: 0, renderer: 'Apple M3' }),
-  ).toBe('frame 16.7 ms · render 3.2 ms · level 0 · calls 10 · tris 3400 · Apple M3'))
+    formatStats({
+      calls: 10,
+      triangles: 3400,
+      frameMs: 16.66,
+      renderMs: 3.2,
+      level: 0,
+      renderer: 'Apple M3',
+      source: 'model',
+      labelFormat: 'astc',
+    }),
+  ).toBe('frame 16.7 ms · render 3.2 ms · level 0 · calls 10 · tris 3400 · model · astc · Apple M3'))
 it('shows nothing without a stage', () => {
   render(<StatsReadout stage={null} />)
   expect(screen.getByTestId('stats-readout')).toHaveTextContent('')

@@ -22,6 +22,17 @@ function part(group: THREE.Group, name: string): THREE.Mesh {
   return group.getObjectByName(name) as THREE.Mesh
 }
 
+/** The colour of the oil in a variant's bottle, the real one and the stand-in. */
+export function liquidColour(variant: Variant): string {
+  return variant.colors?.liquid ?? DEFAULT_LIQUID
+}
+
+/** Colours the oil, and its faint glow, for a variant. */
+export function setLiquidColour(liquid: THREE.MeshPhysicalMaterial, variant: Variant): void {
+  liquid.color.set(liquidColour(variant))
+  liquid.emissive.copy(liquid.color)
+}
+
 function mesh(name: string, geometry: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh {
   const m = new THREE.Mesh(geometry, material)
   m.name = name
@@ -66,7 +77,7 @@ export function createOilBottle(
 ): THREE.Group {
   const { height, width, depth } = product.size_mm
   const dims = bottleDimensions({ height, width, depth })
-  const materials = createBottleMaterials(quality, variant.colors?.liquid ?? DEFAULT_LIQUID)
+  const materials = createBottleMaterials(quality, liquidColour(variant))
 
   const group = new THREE.Group()
   group.name = 'product'
@@ -81,9 +92,7 @@ export function createOilBottle(
 }
 
 export function setBottleVariant(bottle: THREE.Group, variant: Variant, loadTexture: LoadTexture): void {
-  const liquid = part(bottle, 'liquid').material as THREE.MeshPhysicalMaterial
-  liquid.color.set(variant.colors?.liquid ?? DEFAULT_LIQUID)
-  liquid.emissive.copy(liquid.color)
+  setLiquidColour(part(bottle, 'liquid').material as THREE.MeshPhysicalMaterial, variant)
   resetLabel(part(bottle, 'label').material as THREE.MeshPhysicalMaterial)
   loadLabel(bottle, variant, loadTexture)
 }

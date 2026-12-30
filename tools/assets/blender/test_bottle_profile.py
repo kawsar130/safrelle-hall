@@ -311,10 +311,11 @@ class CapTests(unittest.TestCase):
         self.assertAlmostEqual(area, math.pi * 15.75**2, delta=0.5)
 
     def test_it_has_72_upright_grooves_0_35_deep(self):
-        # The grip runs from 255 to 271, and each groove slopes in and out over its own depth.
+        # The grip runs from 255 to 271, and each groove slopes in and out over 3: gentle enough that its ends
+        # show no row of dark dots.
         heights = sorted({round(p[1], 6) for p in self.mesh.positions})
-        self.assertEqual(heights, [251.0, 255.0, 255.35, 270.65, 271.0, 273.8, 275.0])
-        band = [255.35, 270.65]
+        self.assertEqual(heights, [251.0, 255.0, 258.0, 268.0, 271.0, 273.8, 275.0])
+        band = [258.0, 268.0]
         for height in band:
             ring = at_height(self.mesh, height, height)
             angles = {round(math.atan2(p[2], p[0]), 9): round(radius(p), 6) for p in ring}
@@ -409,6 +410,13 @@ class SkinTests(unittest.TestCase):
                     turn = angle(face_normal(corners(mesh, first)), face_normal(corners(mesh, second)))
                     if turn > 40.0:
                         self.assertTrue(is_hard(mesh, edge, (first, second)), f'{name} at {turn:.1f}')
+
+    def test_no_texture_coordinate_leaves_the_picture_even_by_rounding(self):
+        # One value just below 0 and the build leaves that part's coordinates out of the compression.
+        for name, mesh in {**self.parts, 'label': label_mesh()}.items():
+            with self.subTest(name):
+                values = [c for face in mesh.uvs for uv in face for c in uv]
+                self.assertEqual((min(values) >= 0, max(values) <= 1), (True, True))
 
     def test_texture_coordinates_stay_inside_the_picture(self):
         for name, mesh in {**self.parts, 'label': label_mesh()}.items():

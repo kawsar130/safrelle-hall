@@ -52,6 +52,15 @@ These are installed from npm and are not copied into this repository. The built 
 | [@fontsource/cormorant-garamond](https://fontsource.org/fonts/cormorant-garamond) | Display font | SIL Open Font License 1.1 |
 | [@fontsource/inter](https://fontsource.org/fonts/inter) | Interface font | SIL Open Font License 1.1 |
 
+The `three` package carries other people's code inside it. These parts also ship to visitors, and each has its own licence:
+
+| Part of three | Used for | Licence |
+| --- | --- | --- |
+| [Basis Universal](https://github.com/BinomialLLC/basis_universal) texture decoder | Turns the label textures into a format the visitor's GPU reads | Apache License 2.0 |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) decoder, Copyright (C) 2016-2026 Arseny Kapoulkine | Unpacks the bottle model | MIT |
+| [Zstandard](https://github.com/facebook/zstd) decoder, in the [zstddec](https://github.com/donmccurdy/zstddec) wrapper | Part of three's texture loader, and shipped with it. It unpacks the Zstandard data of texture files that are not Basis textures; the label files do not use it | BSD 3-Clause for the decoder (Facebook), MIT for the wrapper. Both licence names are from the zstddec project's own page, as the shipped file states none |
+| [ktx-parse](https://github.com/donmccurdy/ktx-parse) | Part of three's texture loader: reads the structure of the label files | MIT |
+
 Development tools (Vite, Vitest, Playwright, TypeScript, oxlint and others) are listed in `package.json` and are not shipped to visitors.
 
 A licence file that ships with the built site is planned as part of the production workflow.

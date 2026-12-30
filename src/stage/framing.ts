@@ -6,6 +6,25 @@ export function cameraDistanceForFill(objectHeightM: number, fovDeg: number, fil
   return objectHeightM / fill / 2 / Math.tan(halfFov)
 }
 
+// How far toward the camera, from the bottle's upright axis, its highest and lowest points as drawn reach: the
+// front edge of the cap (13 mm on the stand-in, 15.75 mm on the model) and the front of the rounded foot, about
+// 4 mm inside the front face. Both are nearer than the axis, so they are drawn larger than it.
+const CAP_FRONT_M = 0.015
+const FOOT_INSET_M = 0.004
+
+/**
+ * Camera distance, level with the bottle's middle, at which the bottle as drawn fills `fill` (0–1) of the
+ * view's height.
+ */
+export function cameraDistanceForBottle(heightM: number, depthM: number, fovDeg: number, fill: number): number {
+  // fill = (height / 2 / (d - top) + height / 2 / (d - foot)) / (2 tan(fov / 2)), solved for the larger d.
+  const k = 2 * fill * Math.tan((fovDeg * Math.PI) / 180 / 2)
+  const [top, foot] = [CAP_FRONT_M, depthM / 2 - FOOT_INSET_M]
+  const b = k * (top + foot) + heightM
+  const c = k * top * foot + (heightM / 2) * (top + foot)
+  return (b + Math.sqrt(b * b - 4 * k * c)) / (2 * k)
+}
+
 /** In the closer view the label fills at most this share of the stage's height… */
 export const CLOSER_LABEL_FILL = 0.74
 /** …unless that would make it wider than this share of the stage's width. */
@@ -28,7 +47,7 @@ export function cameraPose(
   aspect: number,
   zoom: number,
 ): { y: number; z: number } {
-  const far = cameraDistanceForFill(dims.heightM, fovDeg, fill)
+  const far = cameraDistanceForBottle(dims.heightM, dims.depthM, fovDeg, fill)
   const tanHalfFov = Math.tan((fovDeg * Math.PI) / 180 / 2)
   const byHeight = cameraDistanceForFill(dims.labelHeightM, fovDeg, closerFill)
   const byWidth = dims.labelWidthM / CLOSER_LABEL_WIDTH_FILL / 2 / (tanHalfFov * aspect)

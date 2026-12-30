@@ -1,15 +1,15 @@
 import { defineConfig } from '@playwright/test'
 
-// The @visual screenshots run only when asked for with --grep @visual; a config-level grepInvert would
-// otherwise filter them out even then.
-const visualRun = process.argv.some((arg) => arg.includes('@visual'))
+// The @visual screenshot comparison and the @look pictures run only when the command line names their tag
+// (--grep @visual, --grep @look); a config-level grepInvert would otherwise filter them out even then.
+const leftOut = ['@visual', '@look'].filter((tag) => !process.argv.some((arg) => arg.includes(tag)))
 
 // One worker: there is one GPU and 8 GB of memory, and parallel browsers would distort the frame-time test.
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,
   fullyParallel: false,
-  grepInvert: visualRun ? undefined : /@visual/,
+  grepInvert: leftOut.map((tag) => new RegExp(tag)),
   snapshotPathTemplate: 'e2e/baselines/{arg}-{projectName}{ext}',
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.001, threshold: 0.1, animations: 'disabled' },
